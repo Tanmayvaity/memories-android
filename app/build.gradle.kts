@@ -225,5 +225,6 @@ dependencies {
 
     "firebaseImplementation"(platform(libs.google.firebase.bom))
     "firebaseImplementation"(libs.firebase.auth)
+    "firebaseImplementation"(libs.firebase.firestore)
 
 }

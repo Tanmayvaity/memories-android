@@ -10,4 +10,6 @@ sealed interface FirebaseEvents {
     data class LocalRetentionChanged(val retention: LocalRetention) : FirebaseEvents
     data class SyncOverCellularChanged(val enabled: Boolean) : FirebaseEvents
     data class SyncHiddenMemoriesChanged(val enabled: Boolean) : FirebaseEvents
+    data class UsernameChanged(val username: String) : FirebaseEvents
+    data class UsernameSubmitted(val username: String, val displayName: String) : FirebaseEvents
 }

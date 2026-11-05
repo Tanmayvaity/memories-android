@@ -111,6 +111,7 @@ io-mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "coreKtxVersion" }
 google-firebase-bom = {module = "com.google.firebase:firebase-bom",version.ref = "firebase-bom"}
 firebase-auth = {module = "com.google.firebase:firebase-auth"}
+firebase-firestore = {module = "com.google.firebase:firebase-firestore"}
 
 
 [plugins]

@@ -17,6 +17,10 @@ import com.example.memories.feature.feature_firebase.domain.usecase.IsUserLogged
 import com.example.memories.feature.feature_firebase.domain.usecase.RemoteSyncUseCaseWrapper
 import com.example.memories.feature.feature_firebase.domain.usecase.SignInWithEmailAndPasswordUseCase
 import com.example.memories.feature.feature_firebase.domain.usecase.SignOutUseCase
+import com.example.memories.feature.feature_firebase.domain.usecase.UpdateDisplayNameUseCase
+import com.example.memories.feature.feature_firebase.domain.usecase.CheckUsernameAvailableUseCase
+import com.example.memories.feature.feature_firebase.domain.usecase.ClaimUsernameUseCase
+import com.example.memories.feature.feature_firebase.domain.usecase.GetProfileUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -46,12 +50,17 @@ object FirebaseModule {
         memoryMediaRepository: MemoryMediaRepository,
         tagRepository: TagRepository,
     ): RemoteSyncUseCaseWrapper {
+        val updateDisplayNameUseCase = UpdateDisplayNameUseCase(remoteSyncRepository)
         return RemoteSyncUseCaseWrapper(
             createUserWithEmailAndPasswordUseCase = CreateUserWithEmailAndPasswordUseCase(remoteSyncRepository),
             signInWithEmailAndPasswordUseCase = SignInWithEmailAndPasswordUseCase(remoteSyncRepository),
             isUserLoggedInUseCase = IsUserLoggedInUseCase(remoteSyncRepository),
             getCurrentUserUseCase = GetCurrentUserUseCase(remoteSyncRepository),
             signOutUseCase = SignOutUseCase(remoteSyncRepository, appSettingRepository),
+            updateDisplayNameUseCase = updateDisplayNameUseCase,
+            getProfileUseCase = GetProfileUseCase(remoteSyncRepository),
+            checkUsernameAvailableUseCase = CheckUsernameAvailableUseCase(remoteSyncRepository),
+            claimUsernameUseCase = ClaimUsernameUseCase(remoteSyncRepository, updateDisplayNameUseCase),
             updateCurrentUserUseCase = UpdateCurrentUserUseCase(
                 appSettingRepository,
                 memoryRepository,

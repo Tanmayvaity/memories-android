@@ -55,6 +55,8 @@ import com.example.memories.feature.feature_firebase.presentation.components.Log
 import com.example.memories.feature.feature_firebase.presentation.components.ManageBackupsCard
 import com.example.memories.feature.feature_firebase.presentation.components.SignedOutCard
 import com.example.memories.feature.feature_firebase.presentation.components.SyncSettingRow
+import com.example.memories.feature.feature_firebase.presentation.components.UsernameSheet
+import com.example.memories.feature.feature_firebase.presentation.components.displayTitle
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -66,6 +68,7 @@ fun FirebaseRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var isCredentialsError by remember { mutableStateOf(false) }
+    var showUsernameSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.oneTimeUiEvents.collect { event ->
@@ -73,6 +76,8 @@ fun FirebaseRoot(
                 is FirebaseUiEvent.ShowToast ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 FirebaseUiEvent.InvalidCredentials -> isCredentialsError = true
+                FirebaseUiEvent.ShowUsernameSheet -> showUsernameSheet = true
+                FirebaseUiEvent.UsernameSaved -> showUsernameSheet = false
             }
         }
     }
@@ -84,6 +89,8 @@ fun FirebaseRoot(
         onBack = onBack,
         isCredentialsError = isCredentialsError,
         onCredentialsErrorCleared = { isCredentialsError = false },
+        showUsernameSheet = showUsernameSheet,
+        onShowUsernameSheetChange = { showUsernameSheet = it },
     )
 }
 
@@ -96,6 +103,8 @@ fun FirebaseScreen(
     onBack: () -> Unit = {},
     isCredentialsError: Boolean = false,
     onCredentialsErrorCleared: () -> Unit = {},
+    showUsernameSheet: Boolean = false,
+    onShowUsernameSheetChange: (Boolean) -> Unit = {},
 ) {
     var showLogoutSheet by rememberSaveable { mutableStateOf(false) }
     var showAuthSheet by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +122,8 @@ fun FirebaseScreen(
         if (state.isSignedIn) {
             showAuthSheet = false
             showLogoutSheet = false
+        } else {
+            onShowUsernameSheetChange(false)
         }
     }
 
@@ -149,6 +160,24 @@ fun FirebaseScreen(
                 onCredentialsErrorCleared()
                 showAuthSheet = false
             }
+        )
+    }
+
+    if (showUsernameSheet && signedInUser != null) {
+        UsernameSheet(
+            defaultName = signedInUser.displayTitle(),
+            currentUsername = signedInUser.username,
+            currentDisplayName = signedInUser.displayName,
+            availability = state.usernameAvailability,
+            isSaving = state.isSavingUsername,
+            onUsernameChange = { onEvent(FirebaseEvents.UsernameChanged(it)) },
+            onSave = { username, displayName ->
+                onEvent(FirebaseEvents.UsernameSubmitted(username, displayName))
+            },
+            onDismiss = {
+                onEvent(FirebaseEvents.UsernameChanged(""))
+                onShowUsernameSheetChange(false)
+            },
         )
     }
 
@@ -218,8 +247,12 @@ fun FirebaseScreen(
                     AccountCardState.SignedIn -> {
                         AccountCard(
                             user = signedInUser,
+                            username = signedInUser?.username,
+                            showSetUsername = state.isProfileLoaded && signedInUser?.username == null,
                             connectedProviders = connectedProviders,
                             onSignOutClick = { showLogoutSheet = true },
+                            onSetUsernameClick = { onShowUsernameSheetChange(true) },
+                            onEditUsernameClick = { onShowUsernameSheetChange(true) },
                         )
                     }
 

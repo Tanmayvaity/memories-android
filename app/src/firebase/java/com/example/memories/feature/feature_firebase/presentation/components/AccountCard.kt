@@ -1,5 +1,6 @@
 package com.example.memories.feature.feature_firebase.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,17 +32,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.example.memories.R
 import com.example.memories.core.util.noRippleClickable
 import com.example.memories.feature.feature_firebase.domain.model.FirebaseUserData
 import com.example.memories.feature.feature_firebase.domain.model.SocialProvider
+import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
 fun AccountCard(
     user: FirebaseUserData?,
     connectedProviders: Set<SocialProvider>,
     onSignOutClick: () -> Unit,
+    username: String? = null,
+    // Signed in without a handle: offer to pick one ("set it later" after skipping the sheet).
+    showSetUsername: Boolean = false,
+    onSetUsernameClick: () -> Unit = {},
+    onEditUsernameClick: () -> Unit = {},
     isLoading: Boolean = false,
     loadingMessage: String = "Signing in…",
 ) {
@@ -98,6 +109,25 @@ fun AccountCard(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
+                        AnimatedVisibility(username != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "@$username",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_edit),
+                                    contentDescription = "Edit username",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .noRippleClickable(onClick = onEditUsernameClick)
+                                )
+                            }
+                        }
                         Text(
                             text = user?.email.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -126,6 +156,39 @@ fun AccountCard(
                             )
                         }
                     }
+                }
+            }
+            if (!isLoading && showSetUsername) {
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .noRippleClickable(onClick = onSetUsernameClick)
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Set username",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Needed to be found, share and comment",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
             if (!isLoading) {
@@ -159,7 +222,8 @@ fun AccountCard(
     }
 }
 
-private fun FirebaseUserData.displayTitle(): String {
+/** The name shown on the card: the display name, else the capitalised part of the email before '@'. */
+fun FirebaseUserData.displayTitle(): String {
     displayName?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
     val localPart = email?.substringBefore("@").orEmpty()
     if (localPart.isNotBlank()) {
@@ -177,5 +241,61 @@ private fun FirebaseUserData.initials(): String {
         parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
         source.isNotBlank() -> source.take(2).uppercase()
         else -> "?"
+    }
+}
+
+private val previewUser = FirebaseUserData(
+    uid = "preview-user-123",
+    email = "tanmay@example.com",
+    displayName = "Tanmay Vaity",
+    username = "tanmay.v",
+)
+
+@Composable
+private fun AccountCardPreviewSurface(content: @Composable () -> Unit) {
+    MemoriesTheme {
+        Surface {
+            Box(modifier = Modifier.padding(16.dp)) { content() }
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun AccountCardWithUsernamePreview() {
+    AccountCardPreviewSurface {
+        AccountCard(
+            user = previewUser,
+            username = previewUser.username,
+            connectedProviders = setOf(SocialProvider.GOOGLE),
+            onSignOutClick = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun AccountCardWithoutUsernamePreview() {
+    AccountCardPreviewSurface {
+        AccountCard(
+            user = previewUser.copy(displayName = null, username = null),
+            connectedProviders = SocialProvider.entries.toSet(),
+            onSignOutClick = {},
+            showSetUsername = true,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun AccountCardLoadingPreview() {
+    AccountCardPreviewSurface {
+        AccountCard(
+            user = null,
+            connectedProviders = emptySet(),
+            onSignOutClick = {},
+            isLoading = true,
+            loadingMessage = "Creating account…",
+        )
     }
 }

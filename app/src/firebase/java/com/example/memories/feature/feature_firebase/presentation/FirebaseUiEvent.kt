@@ -7,4 +7,10 @@ sealed interface FirebaseUiEvent {
 
     /** Sign-in rejected with wrong email or password: shown inline on the auth fields. */
     data object InvalidCredentials : FirebaseUiEvent
+
+    /** After sign-up, or a sign-in to an account without a handle: offer the username sheet. */
+    data object ShowUsernameSheet : FirebaseUiEvent
+
+    /** The handle was claimed: close the username sheet. */
+    data object UsernameSaved : FirebaseUiEvent
 }

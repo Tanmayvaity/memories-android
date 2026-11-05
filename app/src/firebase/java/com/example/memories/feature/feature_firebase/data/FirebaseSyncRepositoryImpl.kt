@@ -2,6 +2,7 @@ package com.example.memories.feature.feature_firebase.data
 
 import com.example.memories.feature.feature_firebase.domain.model.FirebaseUserData
 import com.example.memories.feature.feature_firebase.domain.model.SignUpResult
+import com.example.memories.feature.feature_firebase.domain.model.UsernameResult
 import com.example.memories.feature.feature_firebase.domain.repository.RemoteSyncRepository
 
 class FirebaseSyncRepositoryImpl(
@@ -15,6 +16,21 @@ class FirebaseSyncRepositoryImpl(
     override fun signOut() {
         firebaseManager.signOut()
     }
+
+    override suspend fun updateDisplayName(displayName: String) {
+        firebaseManager.updateDisplayName(displayName)
+    }
+
+    override suspend fun getProfile(uid: String): FirebaseUserData? = firebaseManager.getProfile(uid)
+
+    override suspend fun isUsernameAvailable(username: String, uid: String): Boolean =
+        firebaseManager.isUsernameAvailable(username, uid)
+
+    override suspend fun claimUsername(
+        uid: String,
+        username: String,
+        displayName: String?,
+    ): UsernameResult = firebaseManager.claimUsername(uid, username, displayName)
 
     override suspend fun createUserWithEmailAndPassword(
         email: String,

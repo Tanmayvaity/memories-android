@@ -33,7 +33,7 @@ import com.example.memories.core.presentation.ThemeViewModel
 import com.example.memories.core.presentation.components.CustomSettingRow
 import com.example.memories.core.presentation.components.LoadingIconItem
 import com.example.memories.core.util.RevealBottomBarWhenNotScrollable
-import com.example.memories.feature.feature_firebase.navigation.IS_FIREBASE_ENABLED
+import com.example.memories.feature.feature_remote_sync.navigation.IS_REMOTE_SYNC_ENABLED
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.AppInfoSettingType
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
@@ -70,7 +70,7 @@ fun OtherRoot(
     onNavigateToHiddenMemory: (AppScreen.HiddenMemory) -> Unit,
     onNavigateToStorage: (AppScreen.Storage) -> Unit,
     onNavigateToAnalytics: (AppScreen.Analytics) -> Unit,
-    onNavigateToFirebase: (AppScreen.RemoteSync) -> Unit,
+    onNavigateToRemoteSync: (AppScreen.RemoteSync) -> Unit,
     onBottomBarVisibilityToggle : (Boolean) -> Unit,
     themeViewModel: ThemeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
     otherViewModel: OtherViewModel = hiltViewModel()
@@ -163,7 +163,7 @@ fun OtherRoot(
                 }
 
                 SettingClickEvent.REMOTE_SYNC_ITEM_CLICK -> {
-                    onNavigateToFirebase(AppScreen.RemoteSync)
+                    onNavigateToRemoteSync(AppScreen.RemoteSync)
                 }
 
                 SettingClickEvent.HIDDEN_ITEM_CLICK -> {
@@ -353,7 +353,7 @@ fun OtherScreen(
                 )
             }
 
-            if (IS_FIREBASE_ENABLED) {
+            if (IS_REMOTE_SYNC_ENABLED) {
                 CustomSettingRow(
                     drawableRes = R.drawable.ic_remote_sync,
                     contentDescription = "Remote Sync Details",

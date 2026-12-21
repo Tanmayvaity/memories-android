@@ -55,7 +55,7 @@ fun NavGraphBuilder.createOtherGraph(
             onNavigateToAnalytics = { route ->
                 navController.navigate(route)
             },
-            onNavigateToFirebase = { route ->
+            onNavigateToRemoteSync = { route ->
                 navController.navigate(route)
             },
             onBottomBarVisibilityToggle = { visibility ->

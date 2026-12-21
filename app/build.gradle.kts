@@ -59,8 +59,19 @@ android {
             applicationIdSuffix = ".firebase"
             versionNameSuffix = "-firebase"
         }
+        create("springboot"){
+            dimension = "backend"
+            applicationIdSuffix = ".springboot"
+            versionNameSuffix = "-springboot"
+        }
+    }
 
-
+    // Code shared by the flavors that have a remote backend; base doesn't compile it.
+    sourceSets {
+        listOf("firebase", "springboot").forEach { flavor ->
+            getByName(flavor).kotlin.directories.add("src/remote/java")
+            getByName("test${flavor.replaceFirstChar(Char::uppercase)}").kotlin.directories.add("src/testRemote/java")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

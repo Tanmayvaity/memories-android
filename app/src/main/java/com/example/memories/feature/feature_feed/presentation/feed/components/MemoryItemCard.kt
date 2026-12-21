@@ -58,7 +58,7 @@ import com.example.memories.core.presentation.MenuItem
 import com.example.memories.core.presentation.components.ActionSelectorBottomSheet
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.util.formatTime
-import com.example.memories.feature.feature_firebase.navigation.IS_FIREBASE_ENABLED
+import com.example.memories.feature.feature_remote_sync.navigation.IS_REMOTE_SYNC_ENABLED
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.launch
 
@@ -301,7 +301,7 @@ private fun SyncStatusIcon(
     onPhoto: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (!IS_FIREBASE_ENABLED || status != SyncStatus.SYNC_FAILED) return
+    if (!IS_REMOTE_SYNC_ENABLED || status != SyncStatus.SYNC_FAILED) return
 
     Icon(
         painter = painterResource(R.drawable.ic_cloud_off),

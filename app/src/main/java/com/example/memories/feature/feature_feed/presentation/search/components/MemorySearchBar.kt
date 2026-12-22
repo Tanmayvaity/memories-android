@@ -3,9 +3,11 @@ package com.example.memories.feature.feature_feed.presentation.search.components
 import android.R.attr.contentDescription
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,11 +52,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
@@ -62,14 +64,17 @@ import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItem
+import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
 import com.example.memories.feature.feature_feed.presentation.search.SearchEvents
 import com.example.memories.feature.feature_feed.presentation.search.SearchState
 import com.example.memories.feature.feature_feed.presentation.search.SearchStatus
 import com.example.memories.navigation.AppScreen
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.launch
 import kotlin.math.exp
+
+private val SearchBarShape = RoundedCornerShape(20.dp)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -85,20 +90,21 @@ fun MemorySearchBar(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val horizontalPadding by animateDpAsState(
-        targetValue = if (expanded) 0.dp else 16.dp,
+        targetValue = if (expanded) 0.dp else 20.dp,
         label = "searchBarPadding"
     )
     val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.not_found))
 
     SearchBar(
         tonalElevation = 0.dp,
+        shape = SearchBarShape,
         modifier = modifier
             .padding(horizontal = horizontalPadding),
         colors = SearchBarDefaults.colors(
             containerColor = if (expanded) {
                 MaterialTheme.colorScheme.surface
             } else {
-                SearchBarDefaults.colors().containerColor
+                MaterialTheme.colorScheme.surfaceContainerLow
             },
             dividerColor = Color.Transparent,
         ),
@@ -114,7 +120,7 @@ fun MemorySearchBar(
                 onExpandedChange = {
                     expanded = it
                 },
-                placeholder = { Text("Search") },
+                placeholder = { Text("Search memories") },
 
                 trailingIcon = {
 
@@ -150,7 +156,12 @@ fun MemorySearchBar(
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (expanded) Modifier
+                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, SearchBarShape)
+                    )
             )
         },
         expanded = expanded,
@@ -162,30 +173,40 @@ fun MemorySearchBar(
         Box(modifier = Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp)
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // The previous list stays visible while a search runs, so it gets no label until the status settles.
+                val label = when (status) {
+                    SearchStatus.IDLE -> "Recent searches"
+                    SearchStatus.SETTLED -> "Results"
+                    else -> null
+                }
+                if (label != null && state.searchResults.isNotEmpty()) {
+                    item(key = "label") { SectionLabel(text = label) }
+                }
                 items(
                     items = state.searchResults,
                     key = { it.memory.memoryId }
                 ) { item ->
-                    MemoryItem(
-                        modifier = Modifier
-                            .animateItem()
-                            .padding(bottom = 5.dp),
-                        onClick = {
-                            onItemClick(item.memory.memoryId)
+                    MemoryRowCard(
+                        modifier = Modifier.animateItem(),
+                        memoryItem = item,
+                        onClick = { onItemClick(item.memory.memoryId) },
+                        trailingContent = {
+                            // Only recent searches can be removed; a search result has nothing to remove.
+                            if (searchText.isBlank()) {
+                                IconButton(onClick = { onCrossClick(item.memory.memoryId) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Remove ${item.memory.title} from recent searches",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
                         },
-                        type = item.mediaList.firstOrNull()?.type,
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        title = item.memory.title,
-                        content = item.memory.content,
-                        imageUri = item.mediaList.firstOrNull()?.uri,
-                        memoryForTimeStamp = item.memory.memoryForTimeStamp ?: 0L,
-                        onIconClick = {
-                            onCrossClick(item.memory.memoryId)
-                        }
                     )
                 }
             }
@@ -197,14 +218,14 @@ fun MemorySearchBar(
                 ) {
                     LottieAnimation(
                         composition = composition,
-                        modifier = Modifier.height(400.dp),
+                        modifier = Modifier.height(260.dp),
                         speed = 2f,
                         iterations = 1
                     )
                     Text(
-                        text = "No Memories Found",
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.headlineLarge,
+                        text = "No memories found",
+                        fontFamily = Fraunces,
+                        fontSize = 23.sp,
                     )
                 }
             }

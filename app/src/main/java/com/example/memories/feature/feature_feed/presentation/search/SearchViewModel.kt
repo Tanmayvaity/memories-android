@@ -80,7 +80,7 @@ class SearchViewModel @Inject constructor(
         when {
             query.isBlank() && recentState is SectionState.Success -> {
                 status.update { SearchStatus.IDLE }
-                flowOf(recentState.data.reversed())
+                flowOf(recentState.data)
             }
 
             query.isBlank() -> {

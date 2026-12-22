@@ -1,27 +1,27 @@
 package com.example.memories.feature.feature_feed.presentation.search.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.example.memories.core.domain.model.TagModel
-import com.example.memories.core.presentation.components.HeadingText
-import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.core.presentation.components.TagChip
 import com.example.memories.core.presentation.components.ErrorStateCard
+import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
 import com.example.memories.ui.theme.MemoriesTheme
@@ -29,84 +29,85 @@ import com.example.memories.ui.theme.MemoriesTheme
 @Composable
 fun ExploreByCategorySection(
     tagsState: SectionState<List<TagModel>>,
-    selectedIndex: Int,
-    onTagSelected: (Int, TagModel) -> Unit = { _, _ -> },
-    onCreateTagClick : () -> Unit = {},
+    selectedTagId: String?,
     modifier: Modifier = Modifier,
-    lazyListState: LazyListState = rememberLazyListState()
+    onTagSelected: (TagModel) -> Unit = {},
+    onCreateTagClick: () -> Unit = {},
+    lazyListState: LazyListState = rememberLazyListState(),
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth()
-    ) {
-        HeadingText(
-            title = "Explore by Category",
-            modifier = Modifier.height(48.dp),
-            textStyle = MaterialTheme.typography.headlineSmall
-        )
-
-        AnimatedContent(
-            targetState = tagsState
-        ) { state ->
-            SectionStateContainer(
-                state = state,
-                loadingContent = {
-                    LoadingIndicator(
-                        showText = true,
-                        text = "Loading Categories",
-                        modifier = Modifier.height(64.dp)
-                    )
-                },
-                emptyContent = {
-                    EmptyResultPlaceHolder(
-                        emptyText = "No categories found",
-                        buttonText = "Create Tag",
-                        onButtonClick = onCreateTagClick,
-                        height = 150.dp
-                    )
-                },
-                errorContent = { errorText ->
-                    ErrorStateCard(
-                        reasonText = errorText ?: "Check your connection",
-                        onRetryClick = {}
-                    )
-                },
-                successContent = { tags ->
-                    LazyRow(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        state = lazyListState
-                    ) {
-                        itemsIndexed(tags) { index, tag ->
-                            TagChip(
-                                tag = tag,
-                                selected = index == selectedIndex,
-                                showBorder = true
-                            ) {
-                                onTagSelected(index, tag)
-                            }
-                        }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel(text = "Explore by tag", modifier = Modifier.padding(horizontal = 20.dp))
+        SectionStateContainer(
+            state = tagsState,
+            loadingContent = {
+                LoadingIndicator(text = "Loading Tags", modifier = Modifier.height(64.dp))
+            },
+            emptyContent = {
+                EmptyResultPlaceHolder(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    emptyText = "No tags yet",
+                    buttonText = "Create tag",
+                    onButtonClick = onCreateTagClick,
+                    height = 150.dp,
+                )
+            },
+            errorContent = { errorText ->
+                ErrorStateCard(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    reasonText = errorText ?: "Check your connection",
+                    onRetryClick = {},
+                )
+            },
+            successContent = { tags ->
+                LazyRow(
+                    state = lazyListState,
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(tags, key = { it.tagId }) { tag ->
+                        TagFilterChip(
+                            label = tag.label,
+                            selected = tag.tagId == selectedTagId,
+                            onClick = { onTagSelected(tag) },
+                        )
                     }
-                },
-            )
-        }
+                }
+            },
+        )
     }
 }
 
-@Preview
+@Composable
+private fun TagFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) colors.primary else colors.surfaceContainerLow,
+        contentColor = if (selected) colors.onPrimary else colors.onSurface,
+        border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Text(
+            text = "#$label",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@PreviewLightDark
 @Composable
 private fun ExploreByCategorySectionPreview() {
+    val tags = listOf("travel", "family", "anime").map { TagModel(label = it) }
     MemoriesTheme {
-        ExploreByCategorySection(
-            modifier = Modifier.background(MaterialTheme.colorScheme.background),
-//            tagsState = SectionState.Success(
-//                listOf(
-//                    TagModel(label = "Anime"),
-//                    TagModel(label = "Another")
-//                )
-//            ),
-            tagsState = SectionState.Loading,
-            selectedIndex = 0,
-        )
+        Surface {
+            ExploreByCategorySection(
+                tagsState = SectionState.Success(tags),
+                selectedTagId = tags.first().tagId,
+            )
+        }
     }
 }

@@ -284,6 +284,7 @@ private fun MemoryCardActions(
                     title = "Delete",
                     content = "Permanently remove this memory and its media",
                     icon = R.drawable.ic_delete,
+                    isDestructive = true,
                     onClick = { dismissThen(onDeleteClick) },
                 ),
             ),

@@ -1,38 +1,41 @@
 package com.example.memories.core.presentation.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.R
 import com.example.memories.core.presentation.MenuItem
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
-
+/** Sheet with a title and one card per action. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionSelectorBottomSheet(
@@ -44,95 +47,124 @@ fun ActionSelectorBottomSheet(
     showLoading: Boolean = false,
     loadingItemIndex: Int? = null
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     ModalBottomSheet(
+        onDismissRequest = onDismiss,
         sheetState = sheetState,
-        onDismissRequest = {
-            onDismiss()
-        },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = sheetTitle,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                fontFamily = Fraunces,
+                fontSize = 20.sp,
+                letterSpacing = 0.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                modifier = Modifier.padding(start = 2.dp, end = 2.dp, bottom = 8.dp),
             )
-            Spacer(modifier = Modifier.height(16.dp))
             items.forEachIndexed { index, item ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .clickable(
-                            onClick = item.onClick,
-                            indication = null,
-                            interactionSource = interactionSource
-                        )
-                ) {
-                    IconItem(
-                        drawableRes = item.icon,
-                        contentDescription = item.iconContentDescription,
-                        alpha = 0.3f,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            lineHeight = 20.sp
-                        )
-                        item.content?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                fontSize = 12.sp,
-                                lineHeight = 20.sp
-                            )
-                        }
-                    }
-                    if (showLoading && loadingItemIndex == index) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                ActionRow(
+                    item = item,
+                    isLoading = showLoading && loadingItemIndex == index,
+                )
             }
-
         }
     }
-
 }
 
+@Composable
+private fun ActionRow(item: MenuItem, isLoading: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = item.onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, top = 14.dp, end = 8.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .background(
+                        color = if (item.isDestructive) colors.errorContainer else colors.secondaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(item.icon),
+                    contentDescription = item.iconContentDescription.ifEmpty { null },
+                    tint = if (item.isDestructive) colors.onErrorContainer else colors.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (item.isDestructive) colors.onErrorContainer else colors.onSurface,
+                )
+                item.content?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        letterSpacing = 0.sp,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            if (isLoading) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(20.dp),
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview
+@PreviewLightDark
 @Composable
 private fun ActionSelectorBottomSheetPreview() {
     MemoriesTheme {
         ActionSelectorBottomSheet(
+            sheetTitle = "Trip to the Hills",
             showLoading = true,
+            loadingItemIndex = 0,
             items = listOf(
                 MenuItem(
+                    title = "Hide",
+                    content = "Move this memory to Hidden memories",
+                    icon = R.drawable.ic_hidden,
+                ),
+                MenuItem(
                     title = "Delete",
+                    content = "Permanently remove this memory and its media",
                     icon = R.drawable.ic_delete,
-                )
-
+                    isDestructive = true,
+                ),
             )
         )
     }

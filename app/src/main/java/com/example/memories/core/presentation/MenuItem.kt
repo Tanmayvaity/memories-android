@@ -9,6 +9,8 @@ data class MenuItem(
     val content : String? = null,
     @DrawableRes val icon : Int,
     val iconContentDescription : String = "",
+    // Drawn in the error colors, for actions like Delete.
+    val isDestructive : Boolean = false,
     val onClick : () -> Unit = {}
 )
 

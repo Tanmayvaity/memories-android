@@ -1,6 +1,5 @@
 package com.example.memories.feature.feature_other.presentation.screens.developer_info
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,13 +41,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.LocalTheme
 import com.example.memories.R
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.domain.model.GithubUserInfo
+import com.example.memories.feature.feature_other.presentation.screens.components.LightStatusBarIcons
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.DeveloperInfoSkeleton
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.DeveloperLinks
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.DeveloperProfileCard
@@ -239,18 +237,6 @@ private fun RetryButton(onClick: () -> Unit) {
                 Text(text = "Try again", fontWeight = FontWeight.SemiBold)
             }
         }
-    }
-}
-
-/** Keeps the status bar icons light over the dark header, and restores them on leaving. */
-@Composable
-private fun LightStatusBarIcons() {
-    val window = LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        val previous = controller.isAppearanceLightStatusBars
-        controller.isAppearanceLightStatusBars = false
-        onDispose { controller.isAppearanceLightStatusBars = previous }
     }
 }
 

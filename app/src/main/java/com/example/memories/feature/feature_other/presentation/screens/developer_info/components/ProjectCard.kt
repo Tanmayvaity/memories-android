@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.R
 
-private const val PROJECT_URL = "https://github.com/$GITHUB_HANDLE/memories-android"
+internal const val PROJECT_URL = "https://github.com/$GITHUB_HANDLE/memories-android"
 private val KotlinPurple = Color(0xFF7F52FF)
 
 /** The app's own repository; tapping it opens GitHub. */

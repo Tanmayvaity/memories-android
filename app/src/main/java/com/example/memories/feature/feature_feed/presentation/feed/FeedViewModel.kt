@@ -79,6 +79,7 @@ class FeedViewModel @Inject constructor(
                         orderByType = state.value.orderByType
                     )
                 }
+                _state.update { it.copy(appliedSortType = it.sortType) }
             }
 
             is FeedEvents.ChangeFetchType -> {

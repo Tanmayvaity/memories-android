@@ -43,6 +43,8 @@ fun <T : Any> PagedListContainer(
     },
     itemKey: ((T) -> Any)? = null,
     itemContentType: ((T) -> Any?)? = null,
+    // Drawn above an item; gets the item before it (null for the first) to decide if a header is due.
+    itemHeader: @Composable LazyItemScope.(previous: T?, item: T) -> Unit = { _, _ -> },
     itemContent: @Composable LazyItemScope.(T) -> Unit
 ) {
     val refresh = items.loadState.refresh
@@ -78,7 +80,10 @@ fun <T : Any> PagedListContainer(
                     key = itemKey?.let { items.itemKey(it) },
                     contentType = itemContentType?.let { items.itemContentType(it) } ?: {null}
                 ) { index ->
-                    items[index]?.let { item -> itemContent(item) }
+                    items[index]?.let { item ->
+                        itemHeader(if (index > 0) items.peek(index - 1) else null, item)
+                        itemContent(item)
+                    }
                 }
 
                 item {

@@ -2,9 +2,11 @@ package com.example.memories.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.memories.R
 
 // Set of Material typography styles to start with
 val Typography = Typography(
@@ -32,3 +34,6 @@ val Typography = Typography(
     )
     */
 )
+
+/** Serif for screen titles, dates and memory titles; everything else keeps the default font. */
+val Fraunces = FontFamily(Font(R.font.fraunces_semibold, FontWeight.SemiBold))

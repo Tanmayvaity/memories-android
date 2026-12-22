@@ -206,3 +206,15 @@ fun String.toUriOrNull(): Uri? =
 
 val Any.TAG: String
     get() = this::class.java.simpleName
+
+
+fun Long.isSameDayAs(other: Long): Boolean =
+    formatTime(format = "yyyyMMdd") == other.formatTime(format = "yyyyMMdd")
+
+/** "Wed · Today" for [now]'s day, "Tue" within its month, "Fri · Aug" within its year, else "Fri · Aug 2025". */
+fun Long.dayHeaderLabel(now: Long = System.currentTimeMillis()): String = when {
+    isSameDayAs(now) -> "${formatTime(format = "EEE")} · Today"
+    formatTime(format = "yyyyMM") == now.formatTime(format = "yyyyMM") -> formatTime(format = "EEE")
+    formatTime(format = "yyyy") == now.formatTime(format = "yyyy") -> formatTime(format = "EEE · MMM")
+    else -> formatTime(format = "EEE · MMM yyyy")
+}

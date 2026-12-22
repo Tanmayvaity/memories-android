@@ -1,8 +1,10 @@
 package com.example.memories.feature.feature_feed.presentation.feed
 
-import com.example.memories.feature.feature_feed.presentation.feed.components.SyncStatusCard
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.slideInVertically
+import com.example.memories.feature.feature_feed.presentation.feed.components.DayHeader
+import com.example.memories.feature.feature_feed.presentation.feed.components.FeedTopBar
+import com.example.memories.feature.feature_feed.presentation.feed.components.SyncStatusBanner
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedVisibility
@@ -12,18 +14,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,12 +56,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -68,22 +67,21 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.memories.LocalTheme
-import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
-import com.example.memories.core.presentation.components.AppTopBar
 import com.example.memories.core.presentation.components.FilterActionSheet
 import com.example.memories.core.presentation.components.GeneralAlertSheet
-import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
 import com.example.memories.core.util.RevealBottomBarWhenNotScrollable
 import com.example.memories.core.util.hideWithCallback
+import com.example.memories.core.util.isSameDayAs
 import com.example.memories.core.util.rememberActiveItemKey
 import com.example.memories.core.util.rememberSettledActiveKey
 import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
+import com.example.memories.feature.feature_feed.presentation.common.groupDay
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItemCard
 import com.example.memories.feature.feature_feed.presentation.hidden.HiddenMemoryEvents
@@ -195,50 +193,27 @@ fun FeedScreen(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            AppTopBar(
-                scrollBehavior = scrollBehavior,
-                title = {
-                    Text(
-                        "Memories",
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center,
-                        style = TextStyle(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                        )
-                    )
-                },
-                showDivider = false,
-                showNavigationIcon = false,
-                navigationContent = {
-                    IconItem(
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        color = MaterialTheme.colorScheme.primary,
-                        drawableRes = R.drawable.ic_filter_list,
-                        contentDescription = "Camera",
-                        onClick = {
-                            showSheet = true
-                        }
-                    )
-                }
-            )
-        },
-        bottomBar = {
             val summary = state.syncSummary
             // Keep the last non-null summary so the exit animation doesn't render an empty card.
             var lastSummary by remember { mutableStateOf(summary) }
             if (summary != null) lastSummary = summary
-            AnimatedVisibility(
-                visible = summary != null && summary.pendingCount > 0 && !state.isSyncCardDismissed,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-            ) {
-                val shown = lastSummary ?: return@AnimatedVisibility
-                SyncStatusCard(
-                    summary = shown,
-                    onClick = onNavigateToSyncStatus,
-                    onDismiss = { onEvent(FeedEvents.DismissSyncCard) },
+            Column {
+                FeedTopBar(
+                    onFilterClick = { showSheet = true },
+                    scrollBehavior = scrollBehavior,
                 )
+                AnimatedVisibility(
+                    visible = summary != null && summary.pendingCount > 0 && !state.isSyncCardDismissed,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    val shown = lastSummary ?: return@AnimatedVisibility
+                    SyncStatusBanner(
+                        summary = shown,
+                        onClick = onNavigateToSyncStatus,
+                        onDismiss = { onEvent(FeedEvents.DismissSyncCard) },
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -265,15 +240,21 @@ fun FeedScreen(
                         checked = expandFab,
                         onCheckedChange = {
                             expandFab = it
-                        }
+                        },
+                        containerColor = ToggleFloatingActionButtonDefaults.containerColor(
+                            initialColor = MaterialTheme.colorScheme.tertiary,
+                            finalColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        containerSize = { 62.dp },
+                        containerCornerRadius = { 22.dp },
                     ) {
                         Icon(
-                            imageVector = if (!expandFab) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                            contentDescription = "Create Memory",
+                            imageVector = if (expandFab) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = if (expandFab) "Close create menu" else "Create a memory",
                             tint = if (expandFab) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
-                                MaterialTheme.colorScheme.onPrimaryContainer
+                                MaterialTheme.colorScheme.onTertiary
                             }
                         )
                     }
@@ -305,6 +286,8 @@ fun FeedScreen(
                                 contentDescription = null
                             )
                         },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
@@ -315,8 +298,17 @@ fun FeedScreen(
             items = memories,
             modifier = Modifier.padding(innerPadding),
             lazyListState = lazyListState,
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             itemKey = { item -> item.memory.memoryId },
-            itemContentType = { "memory_item" }
+            itemContentType = { "memory_item" },
+            itemHeader = { previous, item ->
+                val day = item.memory.groupDay(state.appliedSortType)
+                val previousDay = previous?.memory?.groupDay(state.appliedSortType)
+                if (day != null && (previousDay == null || !day.isSameDayAs(previousDay))) {
+                    DayHeader(timestamp = day, modifier = Modifier.animateItem())
+                }
+            }
         ) { memory ->
             val isPlayerActive = activeKey.value == memory.memory.memoryId
 
@@ -324,9 +316,7 @@ fun FeedScreen(
                 modifier = Modifier.animateItem(),
                 memoryItem = memory,
                 isPlayerActive = isPlayerActive,
-                backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                elevation = 0,
-                shape = RoundedCornerShape(16.dp),
+                headerDay = memory.memory.groupDay(state.appliedSortType),
                 onClick = {
                     onNavigateToMemoryDetail(AppScreen.MemoryDetail(memory.memory.memoryId))
                 },
@@ -416,7 +406,6 @@ fun FeedScreen(
         }
     }
 }
-
 
 @Preview
 @Composable

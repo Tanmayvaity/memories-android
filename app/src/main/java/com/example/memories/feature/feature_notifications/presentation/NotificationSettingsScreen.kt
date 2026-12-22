@@ -7,37 +7,26 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -47,18 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewDynamicColors
 import androidx.compose.ui.unit.dp
@@ -68,14 +47,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.memories.R
 import com.example.memories.core.data.data_source.notification.NotificationService
-import com.example.memories.core.presentation.components.AppTopBar
-import com.example.memories.core.presentation.components.PermissionAlert
-import com.example.memories.core.presentation.components.SettingCard
 import com.example.memories.core.util.createSettingsIntent
 import com.example.memories.core.util.formatTime
+import com.example.memories.feature.feature_notifications.presentation.components.PermissionWarning
 import com.example.memories.feature.feature_notifications.presentation.components.ReminderTimePickerDialog
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -102,7 +81,6 @@ fun NotificationSettingsScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val cardColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var canScheduleExactAlarms by remember { mutableStateOf(false) }
     var isCheckingPermission by remember { mutableStateOf(true) }
@@ -140,137 +118,110 @@ fun NotificationSettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val canUseReminders = !isCheckingPermission && canScheduleExactAlarms &&
+            isDailyReminderChannelAllowed && isNotificationPermissionAllowed
+
     Scaffold(
         topBar = {
-            AppTopBar(
-                showDivider = false,
+            TopAppBar(
                 title = {
                     Text(
-                        text = "Notification Settings",
-                        style = MaterialTheme.typography.titleMedium
+                        text = "Notifications",
+                        fontFamily = Fraunces,
+                        fontSize = 25.sp
                     )
                 },
-                showNavigationIcon = true,
-                onNavigationIconClick = onBack,
-                showAction = true,
-                actionContent = {
-                    AnimatedVisibility(isCheckingPermission){
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp).padding(end = 3.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            strokeWidth = 3.dp
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
                         )
                     }
-
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                )
             )
-        },
-        containerColor = MaterialTheme.colorScheme.background
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Enable All Notifications
-            SettingCard(containerColor = cardColor) {
-                NotificationToggleRow(
-                    title = "Enable All Notifications",
+            SettingsSection {
+                SettingsSwitchRow(
+                    title = "Enable all notifications",
                     description = "Globally pause or resume all alerts",
                     checked = state.allNotificationsEnabled,
-                    showDivider = false,
+                    enabled = isNotificationPermissionAllowed && isOnThisDayChannelAllowed && isDailyReminderChannelAllowed && !isCheckingPermission,
                     onCheckedChange = { onEvent(NotificationsEvents.SetAllNotifications(it)) },
-                    enabled = isNotificationPermissionAllowed && isOnThisDayChannelAllowed && isDailyReminderChannelAllowed && !isCheckingPermission
+                    showDivider = false
                 )
             }
 
-            // My Memories Section
-            SectionHeader(title = "MY MEMORIES")
-            SettingCard(containerColor = cardColor) {
-                NotificationToggleRow(
-                    title = "Reminders",
-                    description = "Get nudged to record a memory if you haven't in a while.",
-                    checked = state.reminderNotificationEnabled,
-                    enabled = !isCheckingPermission && canScheduleExactAlarms && isDailyReminderChannelAllowed && isNotificationPermissionAllowed,
-                    showTimeChip = true,
-                    timeChipValue = formatTime(state.reminderHour, state.reminderMinute),
-                    onTimeChipClick = { showTimePicker = true },
-                    showPermissionAlert = !isCheckingPermission && !canScheduleExactAlarms,
-                    onCheckedChange = { onEvent(NotificationsEvents.SetReminderNotification(it)) },
-                    onTapToFixClick = {
-                        openExactAlarmSettings(context)
-                    }
-                )
-                NotificationToggleRow(
-                    title = "On This Day",
-                    description = "See what happened on this date in previous years.",
-                    checked = state.onThisDayNotificationEnabled,
-                    showDivider = false,
-                    enabled  = isNotificationPermissionAllowed && isOnThisDayChannelAllowed && !isCheckingPermission,
-                    onCheckedChange = { onEvent(NotificationsEvents.SetOnThisDayNotification(it)) }
-                )
-            }
+            if (!isCheckingPermission) {
+                when {
+                    !isNotificationPermissionAllowed -> PermissionWarning(
+                        text = "Notifications are turned off for Memories.",
+                        onManageClick = { createSettingsIntent(context) }
+                    )
 
-            // Updates & Offers Section
-            SectionHeader(title = "UPDATES & OFFERS")
-            SettingCard(containerColor = cardColor) {
-                NotificationToggleRow(
-                    title = "App Updates",
-                    description = "Stay informed about new features and improvements.",
-                    checked = false,
-                    showDivider = false,
-                    onCheckedChange = { /* TODO */ }
-                )
-            }
+                    !canScheduleExactAlarms -> PermissionWarning(
+                        text = "Exact alarm permission is required for daily reminders.",
+                        onManageClick = { openExactAlarmSettings(context) }
+                    )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            AnimatedVisibility(!isNotificationPermissionAllowed && !isCheckingPermission){
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(8.dp),
-                    tonalElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(8.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_warning),
-                            contentDescription = "Warning",
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = "Notification Permission has not been granted",
-                            modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Start
-                        )
-                    }
+                    !isDailyReminderChannelAllowed || !isOnThisDayChannelAllowed -> PermissionWarning(
+                        text = "Some notifications are turned off for Memories.",
+                        onManageClick = { createSettingsIntent(context) }
+                    )
                 }
             }
 
+            SettingsSection(title = "My memories") {
+                SettingsSwitchRow(
+                    title = "On this day",
+                    description = "See what happened on this date in previous years.",
+                    checked = state.onThisDayNotificationEnabled,
+                    enabled = isNotificationPermissionAllowed && isOnThisDayChannelAllowed && !isCheckingPermission,
+                    onCheckedChange = { onEvent(NotificationsEvents.SetOnThisDayNotification(it)) }
+                )
+                SettingsSwitchRow(
+                    title = "Reminders",
+                    description = "Get nudged to record a memory if you haven't in a while.",
+                    checked = state.reminderNotificationEnabled,
+                    enabled = canUseReminders,
+                    onCheckedChange = { onEvent(NotificationsEvents.SetReminderNotification(it)) }
+                )
+                ReminderTimeRow(
+                    time = formatTime(state.reminderHour, state.reminderMinute, format = "h:mm a"),
+                    enabled = canUseReminders,
+                    onClick = { showTimePicker = true }
+                )
+            }
 
-            Spacer(modifier = Modifier.weight(1f))
-
-
-            ManageInSystemSettingsButton(
-                onClick = { createSettingsIntent(context) },
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
+            SettingsSection(title = "Updates & offers") {
+                SettingsSwitchRow(
+                    title = "App updates",
+                    description = "Stay informed about new features and improvements.",
+                    checked = false,
+                    // Not built yet.
+                    enabled = false,
+                    onCheckedChange = {},
+                    showDivider = false
+                )
+            }
         }
 
         if (showTimePicker) {
-            ReminderTimePicker(
+            ReminderTimePickerDialog(
                 initialHour = state.reminderHour,
                 initialMinute = state.reminderMinute,
                 onDismiss = { showTimePicker = false },
@@ -283,193 +234,41 @@ fun NotificationSettingsScreen(
     }
 }
 
-// region Components
-
-
-
 @Composable
-fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-    )
-}
-
-@Composable
-fun NotificationToggleRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-    showDivider: Boolean = true,
-    showTimeChip: Boolean = false,
-    timeChipValue: String = "",
-    onTimeChipClick: () -> Unit = {},
-    showPermissionAlert: Boolean = false,
-    onTapToFixClick : () -> Unit = {}
-) {
-    Column(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 16.dp,
-                    top = 16.dp,
-                    end = 16.dp,
-                    bottom = if (showTimeChip) 0.dp else 16.dp
-                ),
-            horizontalArrangement = Arrangement
-                .SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                TitleRow(icon = icon, title = title)
-                Spacer(modifier = Modifier.height(4.dp))
-                DescriptionText(description = description)
-
-                AnimatedVisibility(showPermissionAlert) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    PermissionAlert(
-                        initialText = "Exact alarm permission is required.",
-                        onTapToFixClick = {
-                            onTapToFixClick()
-                        }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = enabled
-            )
-        }
-
-        if (showTimeChip) {
-            TimeChip(
-                value = timeChipValue,
-                enabled = enabled,
-                onClick = onTimeChipClick
-            )
-        }
-
-        if (showDivider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun TitleRow(icon: ImageVector?, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        icon?.let {
-            Icon(
-                imageVector = it,
-                contentDescription = null,
-                tint = Color(0xFF00A2E8),
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-//        Text(
-//            text = title,
-//            style = MaterialTheme.typography.bodyLarge,
-//            fontWeight = FontWeight.SemiBold,
-//            color = MaterialTheme.colorScheme.onSurface
-//        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-@Composable
-private fun DescriptionText(description: String) {
-    Text(
-        text = description,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        lineHeight = 16.sp
-    )
-}
-
-@Composable
-private fun TimeChip(
-    value: String,
+private fun ReminderTimeRow(
+    time: String,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    AssistChip(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        onClick = onClick,
-        enabled = enabled,
-        label = { Text(text = value) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_timer),
-                contentDescription = "Reminder time"
-            )
-        }
-    )
-}
-
-
-
-@Composable
-private fun ManageInSystemSettingsButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    TextButton(onClick = onClick, modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 15.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Reminder time",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            shape = CircleShape,
+            color = colors.secondaryContainer,
+            contentColor = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f)
+        ) {
             Text(
-                text = "Manage in System Settings",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
+                text = time,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReminderTimePicker(
-    initialHour: Int,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (hour: Int, minute: Int) -> Unit
-) {
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = false
-    )
-
-    ReminderTimePickerDialog(
-        onDismiss = onDismiss,
-        onConfirm = { onConfirm(timePickerState.hour, timePickerState.minute) },
-        timePickerState = timePickerState
-    )
 }
 
 private fun canScheduleExactAlarmsCompat(context: Context): Boolean {

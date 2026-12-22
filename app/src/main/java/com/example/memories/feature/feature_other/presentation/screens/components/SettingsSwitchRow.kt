@@ -31,6 +31,7 @@ fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     showDivider: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
@@ -38,7 +39,12 @@ fun SettingsSwitchRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange
+                )
                 .padding(15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)
@@ -63,12 +69,16 @@ fun SettingsSwitchRow(
                 checked = checked,
                 // The row handles the tap.
                 onCheckedChange = null,
+                enabled = enabled,
                 // An icon-sized thumb content keeps the thumb full size when the switch is off.
                 thumbContent = { Spacer(Modifier.size(SwitchDefaults.IconSize)) },
                 colors = SwitchDefaults.colors(
                     uncheckedThumbColor = colors.surfaceContainerLow,
                     uncheckedTrackColor = colors.outline,
-                    uncheckedBorderColor = Color.Transparent
+                    uncheckedBorderColor = Color.Transparent,
+                    disabledUncheckedThumbColor = colors.surfaceContainerLow,
+                    disabledUncheckedTrackColor = colors.outlineVariant,
+                    disabledUncheckedBorderColor = Color.Transparent
                 )
             )
         }

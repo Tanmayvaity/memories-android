@@ -45,4 +45,16 @@ class DeveloperScreenViewModelTest {
         viewModel.fetchUser()
         assertEquals(UiState.Success(user), viewModel.state.value)
     }
+
+    @Test
+    fun refreshAsksForAFreshProfile() {
+        val refreshed = mockk<GithubUserInfo>()
+        coEvery { service.getUserInfo(forceRefresh = false) } returns user
+        coEvery { service.getUserInfo(forceRefresh = true) } returns refreshed
+
+        val viewModel = DeveloperScreenViewModel(service)
+        viewModel.fetchUser(forceRefresh = true)
+
+        assertEquals(UiState.Success(refreshed), viewModel.state.value)
+    }
 }

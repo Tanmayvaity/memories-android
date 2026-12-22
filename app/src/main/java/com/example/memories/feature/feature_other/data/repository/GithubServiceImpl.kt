@@ -8,7 +8,7 @@ import javax.inject.Inject
 class GithubServiceImpl @Inject constructor(
     private val service: GithubService
 ) : RemoteUserService {
-    override suspend fun getUserInfo(): GithubUserInfo {
-        return service.getUserInfo()
+    override suspend fun getUserInfo(forceRefresh: Boolean): GithubUserInfo {
+        return service.getUserInfo(cacheControl = if (forceRefresh) "no-cache" else null)
     }
 }

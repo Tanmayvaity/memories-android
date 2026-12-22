@@ -129,6 +129,7 @@ import com.example.memories.feature.feature_notifications.domain.usecase.SetAllN
 import com.example.memories.feature.feature_notifications.domain.usecase.SetOnThisDayNotificationUseCase
 import com.example.memories.feature.feature_notifications.domain.usecase.SetReminderNotificationUseCase
 import com.example.memories.feature.feature_notifications.domain.usecase.SetReminderTimeUseCase
+import com.example.memories.feature.feature_other.data.remote.GithubCacheInterceptor
 import com.example.memories.feature.feature_other.data.remote.GithubService
 import com.example.memories.feature.feature_other.data.repository.GithubServiceImpl
 import com.example.memories.feature.feature_other.data.repository.SystemRepositoryImpl
@@ -148,8 +149,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
+import java.io.File
 import javax.inject.Singleton
 import kotlin.jvm.java
 import retrofit2.converter.gson.GsonConverterFactory
@@ -616,9 +619,15 @@ object AppModule {
     @Provides
     @Singleton
     @GithubApi
-    fun provideGithubRetrofit(): Retrofit {
+    fun provideGithubRetrofit(@ApplicationContext context: Context): Retrofit {
+        val client = OkHttpClient.Builder()
+            .cache(Cache(File(context.cacheDir, "github"), maxSize = 1024L * 1024L))
+            .addInterceptor(GithubCacheInterceptor())
+            .build()
+
         return Retrofit.Builder()
             .baseUrl("https://api.github.com/")
+            .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
     }

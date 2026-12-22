@@ -78,7 +78,7 @@ fun DeveloperInfoRoot(
     DeveloperInfoScreen(
         state = state,
         onBack = onBack,
-        onRefresh = viewModel::fetchUser
+        onRefresh = { viewModel.fetchUser(forceRefresh = true) }
     )
 }
 

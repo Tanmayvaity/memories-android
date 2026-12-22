@@ -34,12 +34,12 @@ class DeveloperScreenViewModel @Inject constructor(
         fetchUser()
     }
 
-    fun fetchUser() {
+    fun fetchUser(forceRefresh: Boolean = false) {
         viewModelScope.launch {
             state.update { UiState.Loading }
 
             try {
-                val user = githubService.getUserInfo()
+                val user = githubService.getUserInfo(forceRefresh)
                 Log.d(TAG, "fetchUser: $user")
                 state.update { UiState.Success(user) }
 

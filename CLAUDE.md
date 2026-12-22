@@ -73,8 +73,8 @@ Bottom-bar visibility is controlled by `onBottomBarVisibilityChange: (Boolean) -
 
 ### Room database
 
-- `MemoryDatabase` (version 8, `core/data/data_source/room/database/`) holds `MemoryEntity`, `MediaEntity`, `TagEntity`, `MemoryTagCrossRef`, `SearchEntity`.
-- Migrations 1→2 through 7→8 live in `core/data/data_source/room/migrations/` and are registered in `AppModule.providesMemoryDatabase`. **When bumping `version` on `@Database`, add a new `MEMORY_MIGRATION_N_M` and add it to the `addMigrations(...)` call** — schema dumps in `app/schemas/` are KSP-generated (`room.schemaLocation` arg set in `app/build.gradle.kts`). New enum columns also need a `@TypeConverter` registered in the `@TypeConverters` list on `MemoryDatabase`.
+- `MemoryDatabase` (version 9, `core/data/data_source/room/database/`) holds `MemoryEntity`, `MediaEntity`, `TagEntity`, `MemoryTagCrossRef`, `SearchEntity`.
+- Migrations 1→2 through 8→9 live in `core/data/data_source/room/migrations/` and are registered in `AppModule.providesMemoryDatabase`. **When bumping `version` on `@Database`, add a new `MEMORY_MIGRATION_N_M` and add it to the `addMigrations(...)` call** — schema dumps in `app/schemas/` are KSP-generated (`room.schemaLocation` arg set in `app/build.gradle.kts`). New enum columns also need a `@TypeConverter` registered in the `@TypeConverters` list on `MemoryDatabase`.
 - DB name is `"memory-db"`. A query callback logs every SQL statement to logcat tag `MemoryDatabase`.
 
 ### Background work

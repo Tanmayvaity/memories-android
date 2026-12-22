@@ -88,7 +88,12 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContent {
             val viewmodel = hiltViewModel<ThemeViewModel>()
-            val isDarkModeEnabled by viewmodel.isDarkModeEnabled.collectAsStateWithLifecycle()
+            val themeType by viewmodel.isDarkModeEnabled.collectAsStateWithLifecycle()
+            val isDarkModeEnabled = when (themeType) {
+                ThemeTypes.LIGHT -> false
+                ThemeTypes.DARK -> true
+                ThemeTypes.SYSTEM -> isSystemInDarkTheme()
+            }
             val lifecycleOwner = LocalLifecycleOwner.current
             val navController = rememberNavController()
             var showPermissionDeniedDialog by remember {
@@ -153,8 +158,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 },
                 label = "ThemeTransition"
-            ) { isDark ->
-                val themeState = (isDark == ThemeTypes.DARK)
+            ) { themeState ->
                 CompositionLocalProvider(
                     LocalTheme provides themeState
                 ) {

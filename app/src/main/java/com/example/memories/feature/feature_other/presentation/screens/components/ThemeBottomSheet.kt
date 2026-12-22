@@ -3,169 +3,184 @@ package com.example.memories.feature.feature_other.presentation.screens.componen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.memories.core.presentation.MenuItem
-import com.example.memories.ui.theme.MemoriesTheme
-import com.example.memories.R
-import com.example.memories.core.presentation.ThemeViewModel
-import com.example.memories.core.presentation.components.CustomSettingRow
-import com.example.memories.core.presentation.components.HeadingText
+import com.example.memories.core.presentation.components.SheetButtons
 import com.example.memories.feature.feature_other.presentation.ThemeTypes
+import com.example.memories.ui.theme.Fraunces
+import com.example.memories.ui.theme.Ink
+import com.example.memories.ui.theme.MemoriesTheme
+import com.example.memories.ui.theme.Paper
 
+/** Lets the user pick a theme; nothing changes until Apply is tapped. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeBottomSheet(
+    currentTheme: ThemeTypes,
+    onApplyTheme: (ThemeTypes) -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    heading : String,
-    subHeading : String,
-    themeOptions : List<MenuItem>,
-    onApplyTheme : () -> Unit = {},
-    onDismiss : () -> Unit = {},
-    state : SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    isDarkMode : ThemeTypes = ThemeTypes.DARK,
-    btnText : String = ""
+    state: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
-    var isSelected  by remember { mutableStateOf(false) }
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.LightGray.copy(alpha = 0.5f)
-    val containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    var selectedTheme by rememberSaveable { mutableStateOf(currentTheme) }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = state
+        sheetState = state,
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
         ) {
-            HeadingText(
-                title = heading.toString(),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                textStyle = TextStyle(
-                    textAlign = TextAlign.Center,
-                    fontSize = 22.sp
-                )
+            Text(
+                text = "Change theme",
+                fontFamily = Fraunces,
+                fontSize = 22.sp,
+                lineHeight = 26.sp,
+                letterSpacing = 0.sp,
+                modifier = Modifier.padding(horizontal = 2.dp),
             )
-            themeOptions.forEachIndexed { index,item ->
-                Card(
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if(index == isDarkMode.toIndex()) MaterialTheme.colorScheme.primary else Color.LightGray.copy(alpha = 0.5f)
-                    ),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if(index == isDarkMode.toIndex())MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    ),
-                ) {
-                    CustomSettingRow(
-                        drawableRes = item.icon,
-                        contentDescription = item.iconContentDescription?: "",
-                        heading = item.title,
-                        content = item.content ?: "",
-                        onClick = {
-                            item.onClick()
-                        },
-                        endContent = {
-                            RadioButton(
-                                selected = index == isDarkMode.toIndex(),
-                                onClick = {
-                                    item.onClick()
-                                }
-                            )
-                        },
-                        modifier = Modifier
-                            .background(containerColor)
-                            .border(width = 1.dp,color = borderColor)
-                            .padding(10.dp)
-
+            Text(
+                text = "Choose your preferred theme",
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+                letterSpacing = 0.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp, top = 6.dp, end = 2.dp),
+            )
+            Row(
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                ThemeTypes.entries.forEach { theme ->
+                    ThemeOption(
+                        theme = theme,
+                        isSelected = theme == selectedTheme,
+                        onClick = { selectedTheme = theme },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
-            Button(
-                onClick = onApplyTheme,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 32.dp)
-                ,
-            ) {
-                Text(
-                    text = btnText,
-                    modifier = Modifier.padding(10.dp)
-                )
-
-            }
-
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Cancel",
-                    fontSize = 14.sp
-                )
-            }
-
+            SheetButtons(
+                confirmText = "Apply theme",
+                onCancel = onDismiss,
+                onConfirm = { onApplyTheme(selectedTheme) },
+                modifier = Modifier.padding(top = 20.dp),
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@PreviewLightDark
 @Composable
-fun ThemeBottomSheetPreview(modifier: Modifier = Modifier) {
+private fun ThemeOption(
+    theme: ThemeTypes,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        selected = isSelected,
+        onClick = onClick,
+        modifier = modifier.semantics { role = Role.RadioButton },
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+        border = if (isSelected) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outline),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ThemeSwatch(theme = theme)
+            Text(
+                text = theme.title,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.sp,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+    }
+}
+
+/** Shows the theme's background color; System is half light, half dark. */
+@Composable
+private fun ThemeSwatch(theme: ThemeTypes) {
+    val shape = RoundedCornerShape(12.dp)
+    val swatchColors = when (theme) {
+        ThemeTypes.LIGHT -> listOf(Paper)
+        ThemeTypes.DARK -> listOf(Ink)
+        ThemeTypes.SYSTEM -> listOf(Paper, Ink)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape),
+    ) {
+        swatchColors.forEach { color ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(color)
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeBottomSheetPreview() {
     MemoriesTheme {
         ThemeBottomSheet(
-            btnText = "Apply Theme",
-            heading = "Change Theme",
-            subHeading = "Choose your prefered theme",
-            themeOptions = listOf(
-                MenuItem(
-                    title = "Light Mode",
-                    icon = R.drawable.ic_light_mode,
-                    iconContentDescription = "Light Mode Icon",
-                    onClick = {}
-                ),
-                MenuItem(
-                    title = "Dark Mode",
-                    icon = R.drawable.ic_night_mode,
-                    iconContentDescription = "Dark Mode Icon",
-                    onClick = {}
-                ),
-                MenuItem(
-                    title = "System Default Mode",
-                    icon = R.drawable.ic_theme,
-                    iconContentDescription = "Light Mode Icon",
-                    onClick = {}
-                )
-
-            )
+            currentTheme = ThemeTypes.SYSTEM,
+            onApplyTheme = {},
+            onDismiss = {}
         )
     }
 }

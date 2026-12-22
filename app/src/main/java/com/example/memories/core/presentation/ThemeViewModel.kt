@@ -8,7 +8,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -17,7 +16,7 @@ import javax.inject.Inject
 class ThemeViewModel @Inject constructor(
     val themeUseCase: ThemeUseCase
 ) : ViewModel(){
-    private val _isDarkModeEnabled = MutableStateFlow<ThemeTypes>(ThemeTypes.LIGHT)
+    private val _isDarkModeEnabled = MutableStateFlow<ThemeTypes>(ThemeTypes.SYSTEM)
     val isDarkModeEnabled = _isDarkModeEnabled.asStateFlow()
 
     init {
@@ -28,23 +27,26 @@ class ThemeViewModel @Inject constructor(
         when(event){
             ThemeEvents.GetTheme ->{
                 viewModelScope.launch {
-                    val isDarkMode = themeUseCase.getThemeUseCase().collectLatest { value ->
-                        _isDarkModeEnabled.update { if(value) ThemeTypes.DARK else ThemeTypes.LIGHT }
-
+                    themeUseCase.getThemeUseCase().collectLatest { value ->
+                        _isDarkModeEnabled.update {
+                            when (value) {
+                                true -> ThemeTypes.DARK
+                                false -> ThemeTypes.LIGHT
+                                null -> ThemeTypes.SYSTEM
+                            }
+                        }
                     }
 
                 }
             }
-            is ThemeEvents.ChangeThemeType -> {
-                _isDarkModeEnabled.update {
-                    event.themeType
-                }
-            }
             is ThemeEvents.SetTheme -> {
-                if(isDarkModeEnabled.value == ThemeTypes.SYSTEM)return
                 viewModelScope.launch {
                     themeUseCase.setThemeUseCase(
-                        isDarkModeEnabled.value == ThemeTypes.DARK
+                        when (event.themeType) {
+                            ThemeTypes.DARK -> true
+                            ThemeTypes.LIGHT -> false
+                            ThemeTypes.SYSTEM -> null
+                        }
                     )
                 }
 

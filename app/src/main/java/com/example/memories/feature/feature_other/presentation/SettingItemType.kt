@@ -45,7 +45,7 @@ enum class GeneralSettingType(
         SettingClickEvent.TAG_ITEM_CLICK
     ),
     THEME(
-        "Change theme", "Light or dark", R.drawable.ic_theme,
+        "Change theme", "Light, dark or system", R.drawable.ic_theme,
         SettingClickEvent.THEME_ITEM_CLICK
     ),
     DATABASE_BACKUP(

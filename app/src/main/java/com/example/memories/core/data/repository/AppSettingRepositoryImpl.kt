@@ -29,12 +29,12 @@ class AppSettingRepositoryImpl @Inject constructor(
         get() = otherSettingsDatastore.hiddenMemoriesLockDuration
     override val isCustomPinSet: Flow<Boolean>
         get() = otherSettingsDatastore.isCustomPinSet()
-    override val isDarkModeEnabled: Flow<Boolean>
+    override val isDarkModeEnabled: Flow<Boolean?>
         get() = otherSettingsDatastore.isDarkModeEnabled
     override val currentUser: Flow<String>
         get() = otherSettingsDatastore.currentUser
 
-    override suspend fun setDarkMode(toDarkMode: Boolean) {
+    override suspend fun setDarkMode(toDarkMode: Boolean?) {
         otherSettingsDatastore.setDarkMode(toDarkMode)
     }
 

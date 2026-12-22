@@ -44,7 +44,7 @@ class AppSettingRepositoryImplTest {
         assertTrue(repo.reminderNotificationAllowed.first())
         assertFalse(repo.onThisDayNotificationAllowed.first())
         assertEquals(450, repo.reminderTime.first())
-        assertTrue(repo.isDarkModeEnabled.first())
+        assertEquals(true, repo.isDarkModeEnabled.first())
         assertTrue(repo.isCustomPinSet.first())
         assertEquals("firebase-uid", repo.currentUser.first())
     }

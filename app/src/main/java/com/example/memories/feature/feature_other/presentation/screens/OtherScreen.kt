@@ -26,9 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.memories.R
 import com.example.memories.core.domain.model.SyncSummary
-import com.example.memories.core.presentation.MenuItem
 import com.example.memories.core.presentation.ThemeEvents
 import com.example.memories.core.presentation.ThemeViewModel
 import com.example.memories.core.util.RevealBottomBarWhenNotScrollable
@@ -41,7 +39,6 @@ import com.example.memories.feature.feature_other.presentation.GeneralSettingTyp
 import com.example.memories.feature.feature_other.presentation.PrivacySettingType
 import com.example.memories.feature.feature_other.presentation.SettingClickEvent
 import com.example.memories.feature.feature_other.presentation.SettingItemType
-import com.example.memories.feature.feature_other.presentation.ThemeTypes
 import com.example.memories.feature.feature_other.presentation.screens.components.LockMethodRequiredBottomSheet
 import com.example.memories.feature.feature_other.presentation.screens.components.RemoteSyncCard
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
@@ -214,49 +211,15 @@ fun OtherRoot(
 
     if (showThemeBottomSheet) {
         ThemeBottomSheet(
-            btnText = "Apply Theme",
-            heading = "Change Theme",
-            subHeading = "Choose your prefered theme",
-            isDarkMode = themeState,
-            onApplyTheme = {
+            currentTheme = themeState,
+            onApplyTheme = { theme ->
                 showThemeBottomSheet = false
-                themeViewModel.onEvent(
-                    ThemeEvents.SetTheme
-                )
+                themeViewModel.onEvent(ThemeEvents.SetTheme(theme))
             },
-            themeOptions = listOf(
-                MenuItem(
-                    title = "Light Mode",
-                    icon = R.drawable.ic_light_mode,
-                    iconContentDescription = "Light Mode Icon",
-                    onClick = {
-                        themeViewModel.onEvent(
-                            ThemeEvents.ChangeThemeType(
-                                ThemeTypes.LIGHT
-
-                            )
-                        )
-                    }
-                ),
-                MenuItem(
-                    title = "Dark Mode",
-                    icon = R.drawable.ic_night_mode,
-                    iconContentDescription = "Dark Mode Icon",
-                    onClick = {
-                        themeViewModel.onEvent(
-                            ThemeEvents.ChangeThemeType(
-                                ThemeTypes.DARK
-
-                            )
-                        )
-                    }
-                ),
-            ),
             onDismiss = {
                 showThemeBottomSheet = false
             }
         )
-
     }
 
 

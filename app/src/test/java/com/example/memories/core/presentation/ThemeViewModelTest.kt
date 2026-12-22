@@ -43,44 +43,37 @@ class ThemeViewModelTest {
     }
 
     @Test
-    fun changeThemeType_setsStateDirectly() {
-        every { getThemeUseCase() } returns flowOf(false)
-        val vm = viewModel()
+    fun init_mapsNoSavedChoiceToSystem() {
+        every { getThemeUseCase() } returns flowOf(null)
 
-        vm.onEvent(ThemeEvents.ChangeThemeType(ThemeTypes.SYSTEM))
+        val vm = viewModel()
 
         assertEquals(ThemeTypes.SYSTEM, vm.isDarkModeEnabled.value)
     }
 
     @Test
-    fun setTheme_whenSystem_doesNotPersist() = runTest {
-        every { getThemeUseCase() } returns flowOf(false)
-        val vm = viewModel()
-        vm.onEvent(ThemeEvents.ChangeThemeType(ThemeTypes.SYSTEM))
+    fun setTheme_whenSystem_persistsNull() = runTest {
+        every { getThemeUseCase() } returns flowOf(true)
 
-        vm.onEvent(ThemeEvents.SetTheme)
+        viewModel().onEvent(ThemeEvents.SetTheme(ThemeTypes.SYSTEM))
 
-        coVerify(exactly = 0) { setThemeUseCase(any()) }
+        coVerify { setThemeUseCase(null) }
     }
 
     @Test
     fun setTheme_whenDark_persistsTrue() = runTest {
-        every { getThemeUseCase() } returns flowOf(false)
-        val vm = viewModel()
-        vm.onEvent(ThemeEvents.ChangeThemeType(ThemeTypes.DARK))
+        every { getThemeUseCase() } returns flowOf(null)
 
-        vm.onEvent(ThemeEvents.SetTheme)
+        viewModel().onEvent(ThemeEvents.SetTheme(ThemeTypes.DARK))
 
         coVerify { setThemeUseCase(true) }
     }
 
     @Test
     fun setTheme_whenLight_persistsFalse() = runTest {
-        every { getThemeUseCase() } returns flowOf(false)
-        val vm = viewModel()
-        vm.onEvent(ThemeEvents.ChangeThemeType(ThemeTypes.LIGHT))
+        every { getThemeUseCase() } returns flowOf(null)
 
-        vm.onEvent(ThemeEvents.SetTheme)
+        viewModel().onEvent(ThemeEvents.SetTheme(ThemeTypes.LIGHT))
 
         coVerify { setThemeUseCase(false) }
     }

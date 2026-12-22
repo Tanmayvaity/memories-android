@@ -6,7 +6,7 @@ import javax.inject.Inject
 class SetThemeUseCase @Inject constructor(
     val repository: AppSettingRepository
 ) {
-    suspend operator fun invoke( toDarkMode : Boolean){
+    suspend operator fun invoke( toDarkMode : Boolean?){
          repository.setDarkMode(toDarkMode)
     }
 

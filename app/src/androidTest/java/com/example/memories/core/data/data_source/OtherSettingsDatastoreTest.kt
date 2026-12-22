@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -28,7 +29,7 @@ class OtherSettingsDatastoreTest {
 
         // reset to defaults since the DataStore file persists across test runs on device
         runBlocking {
-            datastore.setDarkMode(false)
+            datastore.setDarkMode(null)
             datastore.enableAllNotifications(true)
             datastore.enableReminderNotification(true)
             datastore.enableOnThisDayNotification(true)
@@ -42,14 +43,21 @@ class OtherSettingsDatastoreTest {
     }
 
     @Test
-    fun darkMode_defaultsToFalse() = runTest {
-        assertFalse(datastore.isDarkModeEnabled.first())
+    fun darkMode_defaultsToNull() = runTest {
+        assertNull(datastore.isDarkModeEnabled.first())
     }
 
     @Test
     fun setDarkMode_persistsValue() = runTest {
         datastore.setDarkMode(true)
-        assertTrue(datastore.isDarkModeEnabled.first())
+        assertEquals(true, datastore.isDarkModeEnabled.first())
+    }
+
+    @Test
+    fun setDarkMode_null_clearsSavedChoice() = runTest {
+        datastore.setDarkMode(true)
+        datastore.setDarkMode(null)
+        assertNull(datastore.isDarkModeEnabled.first())
     }
 
     @Test

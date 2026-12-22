@@ -19,13 +19,14 @@ interface AppSettingRepository {
 
     val isCustomPinSet : Flow<Boolean>
 
-    val isDarkModeEnabled : Flow<Boolean>
+    /** Null when the theme follows the phone. */
+    val isDarkModeEnabled : Flow<Boolean?>
     val currentUser: Flow<String>
     val localRetention: Flow<LocalRetention>
     val syncOverCellular: Flow<Boolean>
     val syncHiddenMemories: Flow<Boolean>
 
-    suspend fun setDarkMode( toDarkMode : Boolean)
+    suspend fun setDarkMode( toDarkMode : Boolean?)
     suspend fun updateCurrentUser(userId: String)
     suspend fun setLocalRetention(retention: LocalRetention)
     suspend fun setSyncOverCellular(enabled: Boolean)

@@ -45,8 +45,9 @@ class OtherSettingsDatastore(
         val SYNC_HIDDEN_MEMORIES = booleanPreferencesKey("sync_hidden_memories")
     }
 
-    val isDarkModeEnabled = context.datastore.data.map { preferences ->
-        preferences[DARK_MODE_KEY] ?: false
+    /** Null when the theme follows the phone, which is the default. */
+    val isDarkModeEnabled: Flow<Boolean?> = context.datastore.data.map { preferences ->
+        preferences[DARK_MODE_KEY]
     }
 
     val allNotificationAllowed = context.datastore.data.map { preferences ->
@@ -135,11 +136,14 @@ class OtherSettingsDatastore(
         }
     }
 
-    suspend fun setDarkMode(toDarkMode: Boolean) {
+    /** Pass null to follow the phone. */
+    suspend fun setDarkMode(toDarkMode: Boolean?) {
         context.datastore.edit { preferences ->
-//            val enable = preferences[DARK_MODE_KEY] ?: false
-            preferences[DARK_MODE_KEY] = toDarkMode
-//            Log.d(TAG, "setDarkMode: ${!enable} ")
+            if (toDarkMode == null) {
+                preferences.remove(DARK_MODE_KEY)
+            } else {
+                preferences[DARK_MODE_KEY] = toDarkMode
+            }
         }
     }
 

@@ -7,7 +7,7 @@ import javax.inject.Inject
 class GetThemeUseCase @Inject constructor(
     private val repository: AppSettingRepository
 ) {
-    operator fun invoke() : Flow<Boolean>{
+    operator fun invoke() : Flow<Boolean?>{
         return repository.isDarkModeEnabled
     }
 

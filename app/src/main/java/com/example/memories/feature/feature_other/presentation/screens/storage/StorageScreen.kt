@@ -1,68 +1,80 @@
 package com.example.memories.feature.feature_other.presentation.screens.storage
 
 import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.paging.PagingData
-import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.collectAsLazyPagingItems
-import kotlinx.coroutines.flow.flowOf
-import com.example.memories.core.domain.model.MemoryWithMediaModel
-import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
-import com.example.memories.feature.feature_feed.presentation.common.SectionState
-import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageDataChoiceSheet
-import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageUserDataSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.memories.R
-import com.example.memories.core.presentation.components.AppTopBar
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.example.memories.LocalTheme
+import com.example.memories.core.domain.model.MemoryWithMediaModel
+import com.example.memories.core.presentation.UiState
 import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.core.presentation.components.SettingCard
+import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
+import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_other.domain.model.StorageStats
-import com.example.memories.feature.feature_other.presentation.viewmodels.StorageState
-import com.example.memories.feature.feature_other.presentation.viewmodels.StorageViewModel
-import com.example.memories.ui.theme.MemoriesTheme
-import androidx.compose.ui.res.painterResource
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageDataChoiceSheet
+import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageUserDataSheet
 import com.example.memories.feature.feature_other.presentation.viewmodels.StorageEvents
-import kotlin.math.roundToInt
+import com.example.memories.feature.feature_other.presentation.viewmodels.StorageViewModel
+import com.example.memories.ui.theme.ChartBlue
+import com.example.memories.ui.theme.ChartBlueDark
+import com.example.memories.ui.theme.Fraunces
+import com.example.memories.ui.theme.MemoriesTheme
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun StorageRoot(
@@ -98,7 +110,7 @@ fun StorageRoot(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StorageScreen(
-    state: StorageState = StorageState(),
+    state: UiState<StorageStats> = UiState.Loading,
     onEvent : (StorageEvents) -> Unit = {},
     onBack: () -> Unit = {},
     isDeletingCache : Boolean = false,
@@ -117,40 +129,57 @@ fun StorageScreen(
 
     Scaffold(
         topBar = {
-            AppTopBar(
-                showDivider = false,
-                showNavigationIcon = true,
-                onNavigationIconClick = onBack,
+            TopAppBar(
                 title = {
                     Text(
                         text = "Storage",
-                        fontWeight = FontWeight.SemiBold
+                        fontFamily = Fraunces,
+                        fontSize = 25.sp
                     )
-                }
-            )
-        }
-    ) { innerPadding ->
-        when {
-            state.isLoading -> {
-                LoadingIndicator(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    text = "Calculating storage"
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
                 )
-            }
-
-            else -> {
-                StorageContent(
-                    modifier = Modifier.padding(innerPadding),
-                    stats = state.stats,
+            )
+        },
+        bottomBar = {
+            if (state is UiState.Success) {
+                StorageActions(
+                    cacheBytes = state.data.cacheBytes,
                     isDeletingCache = isDeletingCache,
                     onManageData = { showChoiceSheet = true },
-                    onClearCache = {
-                        onEvent(StorageEvents.DeleteCache)
-                    }
+                    onClearCache = { onEvent(StorageEvents.DeleteCache) }
                 )
             }
+        }
+    ) { innerPadding ->
+        when (state) {
+            is UiState.Loading -> LoadingIndicator(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                text = "Calculating storage"
+            )
+
+            is UiState.Success -> StorageContent(
+                stats = state.data,
+                modifier = Modifier.padding(innerPadding)
+            )
+
+            is UiState.Error -> StorageError(
+                message = state.message,
+                onRetry = { onEvent(StorageEvents.Refresh) },
+                modifier = Modifier.padding(innerPadding)
+            )
         }
     }
 
@@ -204,253 +233,246 @@ fun StorageScreen(
 }
 
 @Composable
-private fun StorageContent(
-    modifier: Modifier = Modifier,
-    stats: StorageStats?,
-    isDeletingCache : Boolean = false,
-    onManageData: () -> Unit,
-    onClearCache: () -> Unit
-) {
+private fun StorageContent(stats: StorageStats, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-
-    val cacheBytes = stats?.cacheBytes ?: 0L
-    val userDataBytes = ((stats?.dataBytes ?: 0L) - cacheBytes).coerceAtLeast(0L)
-    val totalBytes = stats?.total ?: 0L
-    val allocated = userDataBytes + cacheBytes
-    val usedFraction = if (allocated > 0L) userDataBytes.toFloat() / allocated else 0f
-    val usedPercent = (usedFraction * 100).roundToInt()
+    val colors = MaterialTheme.colorScheme
+    val memoriesColor = colors.tertiary
+    val cacheColor = if (LocalTheme.current) ChartBlueDark else ChartBlue
+    val appColor = colors.outline
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 20.dp)
+            .padding(top = 18.dp, bottom = 20.dp)
     ) {
-        TotalSizeCard(
-            totalSize = Formatter.formatShortFileSize(context, totalBytes),
-            progress = usedFraction,
-            usedPercent = usedPercent
+        TotalSize(size = Formatter.formatFileSize(context, stats.total))
+        Spacer(modifier = Modifier.height(20.dp))
+        StorageBar(
+            segments = listOf(
+                stats.userBytes to memoriesColor,
+                stats.cacheBytes to cacheColor,
+                stats.appBytes to appColor
+            )
         )
-
+        Spacer(modifier = Modifier.height(24.dp))
+        SettingsSection(title = "Storage breakdown") {
+            BreakdownRow(
+                color = memoriesColor,
+                title = "User memories",
+                description = "Photos, videos & entries",
+                size = Formatter.formatShortFileSize(context, stats.userBytes)
+            )
+            BreakdownRow(
+                color = cacheColor,
+                title = "Cache",
+                description = "Temporary files & preloads",
+                size = Formatter.formatShortFileSize(context, stats.cacheBytes)
+            )
+            BreakdownRow(
+                color = appColor,
+                title = "App",
+                description = "The installed app itself",
+                size = Formatter.formatShortFileSize(context, stats.appBytes),
+                showDivider = false
+            )
+        }
+        Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = "Storage Breakdown",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 8.dp)
-        )
-
-        BreakdownCard(
-            iconRes = R.drawable.ic_database,
-            iconTint = MaterialTheme.colorScheme.primary,
-            iconBackground = MaterialTheme.colorScheme.primaryContainer,
-            title = "User Memories",
-            subtitle = "Photos, Videos & Entries",
-            size = Formatter.formatShortFileSize(context, userDataBytes),
-            action = {
-                TextButton(
-                    onClick = onManageData,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(text = "Manage Data")
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Icon(
-                        painter = painterResource(R.drawable.ic_right),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        )
-
-        BreakdownCard(
-            iconRes = R.drawable.ic_cache,
-            iconTint = MaterialTheme.colorScheme.secondary,
-            iconBackground = MaterialTheme.colorScheme.secondaryContainer,
-            title = "System Cache",
-            subtitle = "Temporary Files & Preloads",
-            size = Formatter.formatShortFileSize(context, cacheBytes),
-            action = {
-                Button(
-                    onClick = onClearCache,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    )
-                ) {
-                    if(!isDeletingCache){
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = "Clear Cache")
-                    }else{
-                        LoadingIndicator(
-                            showText = false,
-                            modifier = Modifier.size(36.dp),
-                        )
-                    }
-
-                }
-            }
-        )
-
-        Text(
-            text = "Clearing cache will free up space on your device but will not delete your " +
-                    "saved memories, journal entries, or account information.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+            text = "Clearing the cache never removes saved memories, journal entries, or " +
+                "account information.",
+            fontSize = 13.sp,
+            lineHeight = 20.sp,
+            color = colors.onSurfaceVariant,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .background(colors.surfaceVariant, RoundedCornerShape(20.dp))
+                .padding(16.dp)
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TotalSizeCard(
-    totalSize: String,
-    progress: Float,
-    usedPercent: Int
-) {
-    SettingCard(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = null
+private fun TotalSize(size: String) {
+    val colors = MaterialTheme.colorScheme
+    // "1.42 GB" is drawn as a large number with a small unit.
+    val unitStart = size.indexOfLast { it.isWhitespace() }.takeIf { it >= 0 } ?: size.length
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Total App Size",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(
+            text = "TOTAL APP SIZE",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.8.sp,
+            color = colors.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = buildAnnotatedString {
+                append(size.substring(0, unitStart))
+                withStyle(
+                    SpanStyle(
+                        fontFamily = FontFamily.Default,
+                        fontSize = 24.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                ) {
+                    append(size.substring(unitStart))
+                }
+            },
+            fontFamily = Fraunces,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 56.sp,
+            lineHeight = 64.sp
+        )
+    }
+}
+
+/** One bar split by size; an empty segment is left out. */
+@Composable
+private fun StorageBar(segments: List<Pair<Long, Color>>) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(14.dp)
+            .clip(CircleShape),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        segments.filter { (bytes, _) -> bytes > 0L }.forEach { (bytes, color) ->
+            Box(
+                modifier = Modifier
+                    .weight(bytes.toFloat())
+                    .fillMaxHeight()
+                    .background(color, RoundedCornerShape(2.dp))
             )
-            Text(
-                text = totalSize,
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            LinearWavyProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "$usedPercent% of allocated storage used",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LegendItem(
-                    color = MaterialTheme.colorScheme.primary,
-                    label = "User Data"
-                )
-                LegendItem(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    label = "Cache"
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun LegendItem(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun BreakdownRow(
+    color: Color,
+    title: String,
+    description: String,
+    size: String,
+    showDivider: Boolean = true
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
         Box(
             modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(color)
+                .size(11.dp)
+                .background(color, RoundedCornerShape(3.dp))
         )
-        Spacer(modifier = Modifier.size(6.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = size,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+    if (showDivider) {
+        HorizontalDivider(
+            color = colors.outlineVariant,
+            modifier = Modifier.padding(horizontal = 15.dp)
         )
     }
 }
 
 @Composable
-private fun BreakdownCard(
-    iconRes: Int,
-    iconTint: Color,
-    iconBackground: Color,
-    title: String,
-    subtitle: String,
-    size: String,
-    action: @Composable () -> Unit
+private fun StorageActions(
+    cacheBytes: Long,
+    isDeletingCache: Boolean,
+    onManageData: () -> Unit,
+    onClearCache: () -> Unit
 ) {
-    SettingCard(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = null
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(iconBackground),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(28.dp)
+    val colors = MaterialTheme.colorScheme
+    val cacheSize = Formatter.formatShortFileSize(LocalContext.current, cacheBytes)
+    Surface(color = colors.background) {
+        Column(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = onManageData,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                Text(text = "Manage data", fontWeight = FontWeight.SemiBold)
+            }
+            OutlinedButton(
+                onClick = onClearCache,
+                enabled = !isDeletingCache,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, colors.outline),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                if (isDeletingCache) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
                     )
-                }
-                Spacer(modifier = Modifier.size(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = size,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                } else {
+                    Text(text = "Clear cache · $cacheSize", fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            action()
         }
     }
 }
+
+@Composable
+private fun StorageError(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+    ) {
+        Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onRetry, shape = RoundedCornerShape(18.dp)) {
+            Text(text = "Try again")
+        }
+    }
+}
+
+private val previewStats = StorageStats(
+    appBytes = 230_000_000L,
+    dataBytes = 1_210_000_000L,
+    cacheBytes = 318_000_000L,
+    total = 1_440_000_000L
+)
 
 @PreviewLightDark
 @Composable
 private fun StorageScreenPreview() {
     MemoriesTheme {
-        StorageScreen(
-            state = StorageState(
-                isLoading = false,
-                stats = StorageStats(
-                    appBytes = 60L * 1024 * 1024,
-                    dataBytes = 1_450L * 1024 * 1024,
-                    cacheBytes = 250L * 1024 * 1024,
-                    total = 1_510L * 1024 * 1024
-                )
-            )
-        )
+        StorageScreen(state = UiState.Success(previewStats))
     }
 }
 
@@ -458,6 +480,14 @@ private fun StorageScreenPreview() {
 @Composable
 private fun StorageScreenLoadingPreview() {
     MemoriesTheme {
-        StorageScreen(state = StorageState(isLoading = true,), isDeletingCache = true)
+        StorageScreen(state = UiState.Loading)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun StorageScreenErrorPreview() {
+    MemoriesTheme {
+        StorageScreen(state = UiState.Error("Couldn't read the app's storage"))
     }
 }

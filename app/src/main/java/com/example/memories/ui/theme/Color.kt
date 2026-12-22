@@ -22,6 +22,8 @@ val Sage = Color(0xFF3F6B4A)
 val SageTint = Color(0xFFE2EAE0)
 val SageDeep = Color(0xFF2F5238)
 
+val ChartBlue = Color(0xFF3A5EA8)
+
 // Dark: ink ground (Ink above), paper text
 val CardDark = Color(0xFF1E1A15)
 val SheetDark = Color(0xFF262118)
@@ -41,3 +43,5 @@ val FailedTintDark = Color(0xFF36211C)
 
 val SageDark = Color(0xFF7FB08C)
 val SageTintDark = Color(0xFF1E2B22)
+
+val ChartBlueDark = Color(0xFF7FA8E8)

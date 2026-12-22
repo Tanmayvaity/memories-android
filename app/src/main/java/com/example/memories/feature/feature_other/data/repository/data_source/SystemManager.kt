@@ -41,18 +41,13 @@ class SystemManager(
     suspend fun deleteCacheData() : Result<Long>{
         return withContext(Dispatchers.IO){
             runCatching {
-                val baseDir = context.cacheDir
-                    ?: throw IllegalStateException("Cache dir not available")
-                val dirs = listOf(
-                    File(baseDir, "images"),
-                    File(baseDir, "videos")
-                )
+                // The same folders Android counts in StorageStats.cacheBytes.
+                val dirs = listOf(context.cacheDir, context.codeCacheDir) +
+                    context.externalCacheDirs.filterNotNull()
                 var freed = 0L
                 dirs.forEach { dir ->
-                    if (dir.exists()) {
-                        freed += dir.dirSize()
-                        dir.deleteRecursively()
-                    }
+                    freed += dir.dirSize()
+                    dir.deleteContents()
                 }
                 freed
             }.fold(

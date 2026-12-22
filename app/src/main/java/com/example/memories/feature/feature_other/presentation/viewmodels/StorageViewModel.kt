@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.example.memories.core.domain.model.MemoryWithMediaModel
+import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
@@ -20,6 +21,7 @@ import com.example.memories.feature.feature_feed.presentation.tags.SortBy
 import com.example.memories.feature.feature_other.domain.model.StorageStats
 import com.example.memories.feature.feature_other.domain.usecase.SystemUseCaseWrapper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -51,19 +53,12 @@ class StorageViewModel @Inject constructor(
     val deletingCache : StateFlow<Boolean>
         field = MutableStateFlow(false)
 
-    val state : StateFlow<StorageState> = refresh
-        .mapLatest {
-            val stats = systemUseCase.getStorageStatsUseCase()
-            StorageState(
-                isLoading = false,
-                isSupported = true,
-                stats = stats
-            )
-        }
+    val state : StateFlow<UiState<StorageStats>> = refresh
+        .mapLatest { loadStats() }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = StorageState()
+            initialValue = UiState.Loading
         )
 
     /* ----------------------------- Manage data ----------------------------- */
@@ -117,8 +112,19 @@ class StorageViewModel @Inject constructor(
                 initialValue = SectionState.Loading
             )
 
+    private suspend fun loadStats(): UiState<StorageStats> =
+        try {
+            UiState.Success(systemUseCase.getStorageStatsUseCase())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            UiState.Error("Couldn't read the app's storage", e)
+        }
+
     fun onEvent(event : StorageEvents){
         when(event){
+            is StorageEvents.Refresh -> refresh.update { it + 1 }
+
             is StorageEvents.DeleteCache -> {
                 viewModelScope.launch {
                     deletingCache.update { true }
@@ -171,14 +177,8 @@ class StorageViewModel @Inject constructor(
 
 }
 
-data class StorageState(
-    val isLoading: Boolean = true,
-    val isSupported: Boolean = true,
-    val stats: StorageStats? = null,
-)
-
-
 sealed interface StorageEvents{
+    object Refresh : StorageEvents
     object DeleteCache : StorageEvents
 
     data class MemoryQueryChange(val query: String) : StorageEvents

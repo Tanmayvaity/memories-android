@@ -6,4 +6,7 @@ data class StorageStats(
     val dataBytes : Long,
     val cacheBytes : Long,
     val total : Long
-)
+) {
+    /** Everything the user saved: the app's data without its cache. */
+    val userBytes: Long get() = (dataBytes - cacheBytes).coerceAtLeast(0L)
+}

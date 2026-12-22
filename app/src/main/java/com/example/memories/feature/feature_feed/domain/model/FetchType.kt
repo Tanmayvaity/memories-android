@@ -17,7 +17,7 @@ enum class FetchType(
     override val icon: Int
 ) : FilterOption {
     ALL("All", "All Memories", R.drawable.ic_feed),
-    FAVORITE("Favorite", "Favorite Memories", R.drawable.ic_favourite),
+    FAVORITE("Favourites", "Favorite Memories", R.drawable.ic_favourite),
 //    HIDDEN("Hidden", "Hidden Memories", R.drawable.ic_hidden)
 }
 
@@ -26,8 +26,8 @@ enum class SortType(
     override val description: String,
     override val icon: Int
 ) : FilterOption {
-    CreatedForDate("Created For Date", "Sort Memories by Date Created", R.drawable.ic_calender),
-    DateAdded("Date Added", "Sort Memories by Date Added", R.drawable.ic_timer),
+    CreatedForDate("Created for date", "Sort Memories by Date Created", R.drawable.ic_calender),
+    DateAdded("Date added", "Sort Memories by Date Added", R.drawable.ic_timer),
     Title("Title", "Sort Memories by Title", R.drawable.ic_title)
 }
 

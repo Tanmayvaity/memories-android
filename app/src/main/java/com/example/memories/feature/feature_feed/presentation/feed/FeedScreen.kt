@@ -78,7 +78,6 @@ import com.example.memories.core.util.isSameDayAs
 import com.example.memories.core.util.rememberActiveItemKey
 import com.example.memories.core.util.rememberSettledActiveKey
 import com.example.memories.feature.feature_feed.domain.model.FetchType
-import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
 import com.example.memories.feature.feature_feed.presentation.common.groupDay
@@ -388,7 +387,7 @@ fun FeedScreen(
                     }
                 },
                 state = state,
-                title = "Filter & Sort Posts",
+                title = "Filter & sort",
                 sheetState = sheetState,
                 onFetchTypeClick = { type ->
                     onEvent(FeedEvents.ChangeFetchType(type))
@@ -401,7 +400,6 @@ fun FeedScreen(
                 },
                 fetchTypeEntries = FetchType.entries,
                 sortByEntries = SortType.entries,
-                orderByEntries = SortOrder.entries
             )
         }
     }

@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.sp
 import com.example.memories.R
 import com.example.memories.ui.theme.MemoriesTheme
 
-/** A small uppercase label above one card of [SettingsRow]s. */
+/** One card of [SettingsRow]s, under a small uppercase label when [title] is set. */
 @Composable
 fun SettingsSection(
-    title: String,
+    title: String? = null,
     modifier: Modifier = Modifier,
     rows: @Composable ColumnScope.() -> Unit
 ) {
@@ -43,16 +43,18 @@ fun SettingsSection(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = title.uppercase(),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.8.sp,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier
-                .padding(horizontal = 2.dp)
-                .semantics { heading() }
-        )
+        title?.let {
+            Text(
+                text = it.uppercase(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.8.sp,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(horizontal = 2.dp)
+                    .semantics { heading() }
+            )
+        }
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = colors.surfaceContainerLow,
@@ -64,15 +66,16 @@ fun SettingsSection(
     }
 }
 
-/** One tappable row. [highlighted] tints the icon tile clay; [isLoading] replaces the arrow with a spinner. */
+/** One tappable row. [highlighted] tints the icon tile clay, [isDestructive] the whole row; [isLoading] replaces the arrow with a spinner. */
 @Composable
 fun SettingsRow(
     @DrawableRes icon: Int,
     title: String,
-    description: String,
+    description: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    isDestructive: Boolean = false,
     isLoading: Boolean = false,
     showDivider: Boolean = true
 ) {
@@ -88,8 +91,16 @@ fun SettingsRow(
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (highlighted) colors.tertiaryContainer else colors.secondaryContainer,
-                contentColor = if (highlighted) colors.onTertiaryContainer else colors.onSecondaryContainer,
+                color = when {
+                    isDestructive -> colors.errorContainer
+                    highlighted -> colors.tertiaryContainer
+                    else -> colors.secondaryContainer
+                },
+                contentColor = when {
+                    isDestructive -> colors.onErrorContainer
+                    highlighted -> colors.onTertiaryContainer
+                    else -> colors.onSecondaryContainer
+                },
                 modifier = Modifier.size(38.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -105,13 +116,15 @@ fun SettingsRow(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface
+                    color = if (isDestructive) colors.onErrorContainer else colors.onSurface
                 )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
+                description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
             if (isLoading) {
                 CircularProgressIndicator(

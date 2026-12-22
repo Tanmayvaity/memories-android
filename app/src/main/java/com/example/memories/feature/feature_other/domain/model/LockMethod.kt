@@ -7,16 +7,16 @@ enum class LockMethod(
     val description: String,
     val icon: Int
 ) {
-    DEVICE_BIOMETRIC(title = "Device Biometrics","Fingerprint or Face Unlock",R.drawable.ic_biometric),
-    DEVICE_PATTERN("Device Credentials","Pin,Pattern or Password",R.drawable.ic_pattern),
+    DEVICE_BIOMETRIC(title = "Device biometrics","Fingerprint or face unlock",R.drawable.ic_biometric),
+    DEVICE_PATTERN("Device credentials","PIN, pattern or password",R.drawable.ic_pattern),
     CUSTOM_PIN("Custom PIN","Set your own PIN",R.drawable.ic_custom_app_pin),
-    NONE("None","No lock",R.drawable.ic_none)
+    NONE("None","Anyone using this phone can open them",R.drawable.ic_none)
 }
 
 enum class LockDuration(
     val title : String
 ){
     IMMEDIATELY("Immediately"),
-    ONE_MINUTE("After 1 minutes"),
+    ONE_MINUTE("After 1 minute"),
     THIRTY_MINUTES("After 30 minutes")
 }

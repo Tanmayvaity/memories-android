@@ -34,7 +34,7 @@ fun PinDot(
     )
 
     val scale by animateFloatAsState(
-        targetValue = if (isFilled) 1f else 0.7f,
+        targetValue = if (isFilled) 1f else 0.85f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -46,7 +46,7 @@ fun PinDot(
         shape = CircleShape,
         color = color,
         modifier = Modifier
-            .size(12.dp)
+            .size(15.dp)
             .scale(scale)
     ) {}
 }
@@ -58,8 +58,8 @@ fun PinDotRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-        modifier = modifier.padding(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        modifier = modifier
     ) {
         (0 until 4).forEach { it ->
             PinDot(

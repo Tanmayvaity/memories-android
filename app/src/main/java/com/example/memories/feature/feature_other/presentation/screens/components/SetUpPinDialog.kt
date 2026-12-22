@@ -6,22 +6,25 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,11 +35,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -53,7 +61,6 @@ enum class PinDismissReason {
     SUCCESS       // pin setup/verification completed
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SetupPinDialog(
     modifier: Modifier = Modifier,
@@ -61,7 +68,8 @@ fun SetupPinDialog(
     onPinChange: (String) -> Unit = {},
     pinType: PinType = PinType.SETUP,
     hasErrorOccured : Boolean = false,
-    showChecking : Boolean = false
+    showChecking : Boolean = false,
+    unlockMessage: String = "Enter your PIN to open your hidden memories."
 ) {
     var pin by rememberSaveable { mutableStateOf("") }
     var confirmPin by rememberSaveable { mutableStateOf("") }
@@ -69,6 +77,7 @@ fun SetupPinDialog(
     val scope = rememberCoroutineScope()
 
     var isError by remember { mutableStateOf(false) }
+    var errorText by rememberSaveable { mutableStateOf("") }
 
     val shakeOffset = remember { Animatable(0f) }
 
@@ -86,6 +95,7 @@ fun SetupPinDialog(
     LaunchedEffect(hasErrorOccured) {
         if (hasErrorOccured) {
             isError = true
+            errorText = "Wrong PIN. Try again."
             pin = ""
         }
     }
@@ -94,52 +104,43 @@ fun SetupPinDialog(
         onDismissRequest = {
             onDismiss(PinDismissReason.CANCELLED)
         },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        ),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = when (currentPinType) {
-                                PinType.SETUP -> "Create a PIN"
-                                PinType.CONFIRM -> "Confirm Your PIN"
-                                PinType.UNLOCK -> "Enter Your PIN"
-                            }
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            onDismiss(PinDismissReason.CANCELLED)
-                        }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
-                    },
-                    actions = {
-                        if(showChecking){
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .size(16.dp)
-                                ,
-                                strokeWidth = 3.dp
-                            )
-                        }
-                    }
-                )
-            },
-        ) { innerPadding ->
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier
+                .padding(20.dp)
+                .widthIn(max = 380.dp)
+        ) {
             Column(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 24.dp)
             ) {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset(x = 12.dp)
+                ) {
+                    if (showChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                    }
+                    IconButton(onClick = { onDismiss(PinDismissReason.CANCELLED) }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
 
                 AnimatedContent(
                     targetState = currentPinType,
@@ -148,32 +149,58 @@ fun SetupPinDialog(
                     },
                     label = "pinTypeText"
                 ) { type ->
-                    Text(
-                        text = when (type) {
-                            PinType.SETUP -> "This PIN will be used to protect your hidden memories"
-                            PinType.CONFIRM -> "Please re-enter your PIN to confirm"
-                            PinType.UNLOCK -> "Please enter your PIN to unlock"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = when (type) {
+                                PinType.SETUP -> "Create a PIN"
+                                PinType.CONFIRM -> "Confirm your PIN"
+                                PinType.UNLOCK -> "Enter your PIN"
+                            },
+                            fontFamily = Fraunces,
+                            fontSize = 24.sp,
+                            lineHeight = 29.sp,
+                            letterSpacing = 0.sp
+                        )
+                        Text(
+                            text = when (type) {
+                                PinType.SETUP -> "This PIN will be used to protect your hidden memories."
+                                PinType.CONFIRM -> "Enter the same PIN again."
+                                PinType.UNLOCK -> unlockMessage
+                            },
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            letterSpacing = 0.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
                 }
 
                 PinDotRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 32.dp)
+                        .padding(top = 24.dp)
                         .offset(x = shakeOffset.value.dp),
                     pin = if (currentPinType == PinType.CONFIRM) confirmPin else pin
                 )
 
+                // Always takes up its line, so the pad doesn't jump when an error shows.
+                Text(
+                    text = errorText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                )
+
                 PinPad(
-                    modifier = Modifier,
                     onDigitClick = { digit ->
                         val currentPin = if (currentPinType == PinType.CONFIRM) confirmPin else pin
                         if (currentPin.length >= 4) return@PinPad
+                        errorText = ""
 
                         scope.launch {
                             when (currentPinType) {
@@ -194,6 +221,7 @@ fun SetupPinDialog(
                                             onDismiss(PinDismissReason.SUCCESS)
                                         } else {
                                             isError = true
+                                            errorText = "The PINs don't match. Try again."
                                             confirmPin = ""
                                         }
                                     }
@@ -205,13 +233,6 @@ fun SetupPinDialog(
                                         delay(300)
                                         onPinChange(pin)
                                         onDismiss(PinDismissReason.SUCCESS)
-//                                        if (pin == confirmPin) {
-//
-////                                            onDismiss(PinDismissReason.SUCCESS)
-//                                        } else {
-//                                            isError = true
-//                                            confirmPin = ""
-//                                        }
                                     }
                                 }
                             }

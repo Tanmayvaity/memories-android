@@ -2,6 +2,7 @@ package com.example.memories.core.presentation.components
 
 import android.R.attr.dialogTitle
 import android.R.attr.text
+import androidx.annotation.DrawableRes
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ fun GeneralAlertDialog(
 }
 
 
-/** Asks to confirm a deletion; while [isLoading] both buttons are disabled. */
+/** Asks to confirm a deletion, or another action if not [isDestructive]; [isLoading] disables both buttons. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GeneralAlertSheet(
@@ -96,7 +97,10 @@ fun GeneralAlertSheet(
     state: SheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     ),
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    @DrawableRes icon: Int = R.drawable.ic_delete,
+    confirmText: String = "Delete",
+    isDestructive: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
@@ -116,13 +120,16 @@ fun GeneralAlertSheet(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .background(colors.errorContainer, RoundedCornerShape(15.dp)),
+                    .background(
+                        color = if (isDestructive) colors.errorContainer else colors.secondaryContainer,
+                        shape = RoundedCornerShape(15.dp)
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_delete),
+                    painter = painterResource(icon),
                     contentDescription = null,
-                    tint = colors.onErrorContainer,
+                    tint = if (isDestructive) colors.onErrorContainer else colors.onSecondaryContainer,
                     modifier = Modifier.size(21.dp),
                 )
             }
@@ -143,18 +150,18 @@ fun GeneralAlertSheet(
                 modifier = Modifier.padding(top = 8.dp),
             )
             SheetButtons(
-                confirmText = "Delete",
+                confirmText = confirmText,
                 loadingText = "Deleting…",
                 onCancel = onDismiss,
                 onConfirm = onConfirm,
                 cancelEnabled = !isLoading,
                 isLoading = isLoading,
-                confirmColors = ButtonDefaults.buttonColors(
+                confirmColors = if (isDestructive) ButtonDefaults.buttonColors(
                     containerColor = colors.error,
                     contentColor = colors.onError,
                     disabledContainerColor = colors.error.copy(alpha = 0.75f),
                     disabledContentColor = colors.onError,
-                ),
+                ) else ButtonDefaults.buttonColors(),
                 modifier = Modifier.padding(top = 22.dp),
             )
         }

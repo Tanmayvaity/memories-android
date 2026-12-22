@@ -69,6 +69,13 @@ class HiddenMemorySettingViewModel @Inject constructor(
                 }
             }
 
+            is HiddenMemorySettingEvents.CheckPin -> {
+                viewModelScope.launch {
+                    val isCorrect = appSettingRepository.isCustomPinCorrect(event.pin)
+                    _events.send(HiddenScreenOneTimeEvent.PinChecked(isCorrect))
+                }
+            }
+
             HiddenMemorySettingEvents.DeleteAllHiddenMemories -> {
                 viewModelScope.launch {
                     memoryRepository.deleteAllHiddenMemories()
@@ -94,6 +101,8 @@ sealed class HiddenMemorySettingEvents {
     data class SetLockDuration(val duration : LockDuration) : HiddenMemorySettingEvents()
 
     data class SetCustomPin(val pin : String) : HiddenMemorySettingEvents()
+
+    data class CheckPin(val pin: String) : HiddenMemorySettingEvents()
     
     object DeleteAllHiddenMemories : HiddenMemorySettingEvents()
     
@@ -104,6 +113,7 @@ sealed class HiddenMemorySettingEvents {
 
 sealed interface HiddenScreenOneTimeEvent {
     data class ShowToast(val message: String) : HiddenScreenOneTimeEvent
+    data class PinChecked(val isCorrect: Boolean) : HiddenScreenOneTimeEvent
 }
 
 

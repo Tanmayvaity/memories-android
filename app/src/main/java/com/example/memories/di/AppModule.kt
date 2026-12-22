@@ -442,11 +442,20 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun providesGetSyncSummaryUseCase(
+        appSettingRepository: AppSettingRepository,
+        memoryRepository: MemoryRepository
+    ): GetSyncSummaryUseCase {
+        return GetSyncSummaryUseCase(appSettingRepository, memoryRepository)
+    }
+
+    @Provides
+    @Singleton
     fun providesFeedUseCases(
         repository: MemoryRepository,
         tagRepository: TagRepository,
         mediaRepository: MediaRepository,
-        appSettingRepository: AppSettingRepository,
+        getSyncSummaryUseCase: GetSyncSummaryUseCase,
     ): FeedUseCaseWrapper {
         return FeedUseCaseWrapper(
             getFeedUseCase = GetFeedUseCase(repository),
@@ -464,7 +473,7 @@ object AppModule {
             downloadVideoUseCase = DownloadVideoUseCase(mediaRepository),
             saveBitmapToCacheUseCase = SaveBitmapToCacheUseCase(mediaRepository),
             downloadBitmapToSharedUseCase = DownloadBitmapToSharedUseCase(mediaRepository),
-            getSyncSummaryUseCase = GetSyncSummaryUseCase(appSettingRepository, repository),
+            getSyncSummaryUseCase = getSyncSummaryUseCase,
         )
 
     }

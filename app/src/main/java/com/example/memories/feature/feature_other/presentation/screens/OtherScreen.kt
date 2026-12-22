@@ -1,18 +1,18 @@
 package com.example.memories.feature.feature_other.presentation.screens
 
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,17 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.R
+import com.example.memories.core.domain.model.SyncSummary
 import com.example.memories.core.presentation.MenuItem
 import com.example.memories.core.presentation.ThemeEvents
 import com.example.memories.core.presentation.ThemeViewModel
-import com.example.memories.core.presentation.components.CustomSettingRow
-import com.example.memories.core.presentation.components.LoadingIconItem
 import com.example.memories.core.util.RevealBottomBarWhenNotScrollable
 import com.example.memories.feature.feature_remote_sync.navigation.IS_REMOTE_SYNC_ENABLED
 import com.example.memories.feature.feature_other.domain.model.LockMethod
@@ -41,8 +40,12 @@ import com.example.memories.feature.feature_other.presentation.BiometricResult
 import com.example.memories.feature.feature_other.presentation.GeneralSettingType
 import com.example.memories.feature.feature_other.presentation.PrivacySettingType
 import com.example.memories.feature.feature_other.presentation.SettingClickEvent
+import com.example.memories.feature.feature_other.presentation.SettingItemType
 import com.example.memories.feature.feature_other.presentation.ThemeTypes
 import com.example.memories.feature.feature_other.presentation.screens.components.LockMethodRequiredBottomSheet
+import com.example.memories.feature.feature_other.presentation.screens.components.RemoteSyncCard
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.ThemeBottomSheet
 import com.example.memories.feature.feature_other.presentation.screens.components.PinDismissReason
 import com.example.memories.feature.feature_other.presentation.screens.components.PinType
@@ -51,6 +54,8 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.OtherE
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherState
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherViewModel
 import com.example.memories.navigation.AppScreen
+import com.example.memories.ui.theme.Fraunces
+import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.delay
 
 
@@ -282,13 +287,13 @@ fun OtherRoot(
     }
 }
 
-@Preview
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtherScreen(
     onSettingEvent: (SettingClickEvent) -> Unit = {},
     state: OtherState = OtherState(),
-    onBottomBarVisibilityToggle: (Boolean) -> Unit = {}
+    onBottomBarVisibilityToggle: (Boolean) -> Unit = {},
+    showRemoteSync: Boolean = IS_REMOTE_SYNC_ENABLED
 ) {
     val scrollState = rememberScrollState()
 
@@ -299,112 +304,97 @@ fun OtherScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
-            CenterAlignedTopAppBar(
+            TopAppBar(
                 title = {
                     Text(
                         text = "Settings",
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = Fraunces,
+                        fontSize = 32.sp,
+                        lineHeight = 36.sp
                     )
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
+                expandedHeight = 76.dp,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                )
             )
-        },
-
-        ) { innerPadding ->
-
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
                 .verticalScroll(state = scrollState)
-                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 20.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-
-            Text(
-                text = "GENERAL",
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-
-            GeneralSettingType.entries.forEach { item ->
-                CustomSettingRow(
-                    drawableRes = item.icon,
-                    contentDescription = item.description ?: "",
-                    heading = item.title,
-                    content = item.description ?: "",
-                    onClick = {
-                        onSettingEvent(item.onClickEvent)
-                    },
-                    endContent = if (item == GeneralSettingType.HIDDEN_MEMORIES) {
-                        {
-                            LoadingIconItem(
-                                isLoading = state.lockMethod == null,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f),
-                                drawableRes = R.drawable.ic_right,
-                                contentDescription = "Right Icon",
-                                alpha = 0f
-                            )
-                        }
-                    } else {
-                        null
-                    }
+            if (showRemoteSync) {
+                RemoteSyncCard(
+                    status = state.syncStatusText(),
+                    onClick = { onSettingEvent(SettingClickEvent.REMOTE_SYNC_ITEM_CLICK) }
                 )
             }
-
-            if (IS_REMOTE_SYNC_ENABLED) {
-                CustomSettingRow(
-                    drawableRes = R.drawable.ic_remote_sync,
-                    contentDescription = "Remote Sync Details",
-                    heading = "Remote Sync Details",
-                    content = "Sync your memories to the cloud",
-                    onClick = {
-                        onSettingEvent(SettingClickEvent.REMOTE_SYNC_ITEM_CLICK)
-                    }
-                )
+            SettingsSection(title = "General") {
+                SettingRows(items = GeneralSettingType.entries, state = state, onSettingEvent = onSettingEvent)
             }
-
-            Text(
-                text = "PRIVACY AND SECURITY",
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-            PrivacySettingType.entries.forEach { item ->
-                CustomSettingRow(
-                    drawableRes = item.icon,
-                    contentDescription = item.description ?: "",
-                    heading = item.title,
-                    content = item.description ?: "",
-                    onClick = {
-                        onSettingEvent(item.onClickEvent)
-                    }
-                )
+            SettingsSection(title = "Privacy and security") {
+                SettingRows(items = PrivacySettingType.entries, state = state, onSettingEvent = onSettingEvent)
             }
-
-
-            Text(
-                text = "APP INFO",
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-            AppInfoSettingType.entries.forEach { item ->
-                CustomSettingRow(
-                    drawableRes = item.icon,
-                    contentDescription = item.description ?: "",
-                    heading = item.title,
-                    content = item.description ?: "",
-                    onClick = {
-                        onSettingEvent(item.onClickEvent)
-                    }
-                )
+            SettingsSection(title = "App info") {
+                SettingRows(items = AppInfoSettingType.entries, state = state, onSettingEvent = onSettingEvent)
             }
         }
-
-
     }
 }
 
+@Composable
+private fun SettingRows(
+    items: List<SettingItemType>,
+    state: OtherState,
+    onSettingEvent: (SettingClickEvent) -> Unit
+) {
+    items.forEachIndexed { index, item ->
+        val isHiddenMemories = item == PrivacySettingType.HIDDEN_MEMORIES
+        SettingsRow(
+            icon = item.icon,
+            title = item.title,
+            description = if (isHiddenMemories) state.unlockText() else item.description,
+            onClick = { onSettingEvent(item.onClickEvent) },
+            highlighted = isHiddenMemories,
+            isLoading = isHiddenMemories && state.lockMethod == null,
+            showDivider = index != items.lastIndex
+        )
+    }
+}
 
+private fun OtherState.unlockText(): String = when (lockMethod) {
+    null -> ""
+    LockMethod.DEVICE_BIOMETRIC -> "Fingerprint or face"
+    LockMethod.DEVICE_PATTERN -> "Device PIN, pattern or password"
+    LockMethod.CUSTOM_PIN -> "Custom PIN"
+    LockMethod.NONE -> "No lock set"
+}
+
+private fun OtherState.syncStatusText(): String = when {
+    // Settings are still loading, so we can't tell yet whether someone is signed in.
+    lockMethod == null -> ""
+    syncSummary == null -> "Not signed in"
+    syncSummary.isUploading -> "Signed in · syncing ${syncSummary.pendingCount}"
+    syncSummary.pendingCount > 0 -> "Signed in · ${syncSummary.pendingCount} waiting to sync"
+    else -> "Signed in · all synced"
+}
+
+@Preview
+@Composable
+private fun OtherScreenPreview() {
+    MemoriesTheme(darkTheme = false) {
+        OtherScreen(
+            state = OtherState(
+                lockMethod = LockMethod.DEVICE_BIOMETRIC,
+                syncSummary = SyncSummary(pendingCount = 0)
+            ),
+            showRemoteSync = true
+        )
+    }
+}

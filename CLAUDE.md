@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Memories is a single-module Android app (Kotlin + Jetpack Compose) for capturing photo/video/journal entries. Compose is the only UI layer — there are no XML view layouts to migrate. Min SDK 24, target/compile SDK 36, Java/JVM 17, AGP 9.
+Memories is a single-module Android app (Kotlin + Jetpack Compose) for capturing photo/video/journal entries. Compose is the only UI layer — there are no XML view layouts to migrate. Min SDK 31, target/compile SDK 36, Java/JVM 17, AGP 9.
 
 Notable Kotlin compiler flags in `app/build.gradle.kts`: `-Xexplicit-backing-fields` and `-XXLanguage:+ExplicitBackingFields` are enabled — code uses the explicit backing field syntax (`field: T`) for state properties, so don't "fix" these to look like plain Kotlin properties. Note that under AGP 9 the `kotlin { }` and `ksp { }` configuration blocks live **inside `androidComponents { }`**, not at the top level.
 

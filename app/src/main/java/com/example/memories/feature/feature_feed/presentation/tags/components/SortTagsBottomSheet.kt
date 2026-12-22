@@ -1,141 +1,95 @@
 package com.example.memories.feature.feature_feed.presentation.tags.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.example.memories.core.presentation.components.SelectableOptionRow
+import androidx.compose.ui.unit.sp
+import com.example.memories.core.presentation.components.OptionChips
+import com.example.memories.core.presentation.components.SectionLabel
+import com.example.memories.core.presentation.components.SheetButtons
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
+import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.tags.SortBy
 import com.example.memories.feature.feature_feed.presentation.tags.TagsState
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
-
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SortTagsBottomSheet(
     onDismiss: () -> Unit,
     onApply: () -> Unit,
-//    initialSortBy: SortBy = SortBy.Count,
-//    initialSortOrder: SortOrder = SortOrder.Descending,
     state : TagsState = TagsState(),
     onOrderBy : (SortOrder) -> Unit = {},
     onSortBy : (SortBy) -> Unit = {},
 ) {
-//    var selectedSortBy by remember { mutableStateOf(initialSortBy) }
-//    var selectedSortOrder by remember { mutableStateOf(initialSortOrder) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val orders = listOf(SortOrder.Descending, SortOrder.Ascending)
+    val selectedOrder = orders.indexOf(state.orderByType)
+    val orderPosition by animateFloatAsState(targetValue = selectedOrder.toFloat(), label = "order")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 24.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Sort Tags By",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Cancel")
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SortBy.entries.forEach { sortBy ->
-                    SelectableOptionRow(
-                        title = sortBy.title,
-                        description = sortBy.description,
-                        icon = sortBy.icon,
-                        isSelected = state.sortByType == sortBy,
-                        onSelect = { onSortBy(sortBy)}
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Order By",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth()
+                text = "Sort tags by",
+                fontFamily = Fraunces,
+                fontSize = 22.sp,
+                letterSpacing = 0.sp,
+                modifier = Modifier.padding(bottom = 10.dp),
             )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SortOrder.entries.forEach { sortOrder ->
-                    SelectableOptionRow(
-                        title = sortOrder.title,
-                        description = sortOrder.description,
-                        icon = sortOrder.icon,
-                        isSelected = state.orderByType == sortOrder,
-                        onSelect = { onOrderBy(sortOrder) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = onApply,
+            OptionChips(
+                options = SortBy.entries,
+                selected = state.sortByType,
+                onSelect = onSortBy,
+            )
+            SectionLabel(text = "Order by")
+            AnimatedSegmentedRow(
+                selectedIndex = selectedOrder,
+                options = orders.map { it.title },
+                onSelect = { onOrderBy(orders[it]) },
+                pagerPosition = orderPosition,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-//                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text(text = "Apply Sorting")
-            }
+                    .padding(top = 5.dp)
+                    .fillMaxWidth(),
+            )
+            SheetButtons(
+                confirmText = "Apply sorting",
+                onCancel = onDismiss,
+                onConfirm = onApply,
+                modifier = Modifier.padding(top = 20.dp),
+            )
         }
     }
 }
 
-@Preview(showBackground = true)
+@PreviewLightDark
 @Composable
-fun SortTagsBottomSheetPreview() {
+private fun SortTagsBottomSheetPreview() {
     MemoriesTheme {
         SortTagsBottomSheet(onDismiss = {}, onApply = { })
     }

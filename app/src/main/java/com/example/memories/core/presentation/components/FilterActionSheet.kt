@@ -130,8 +130,9 @@ fun FilterActionSheet(
     }
 }
 
+/** Small uppercase heading above a group of options in a sheet. */
 @Composable
-private fun SectionLabel(text: String) {
+fun SectionLabel(text: String) {
     Text(
         text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
@@ -142,9 +143,10 @@ private fun SectionLabel(text: String) {
     )
 }
 
+/** Single-choice chips, used by the filter and sort sheets. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T : FilterOption> OptionChips(
+fun <T : FilterOption> OptionChips(
     options: List<T>,
     selected: T,
     onSelect: (T) -> Unit,

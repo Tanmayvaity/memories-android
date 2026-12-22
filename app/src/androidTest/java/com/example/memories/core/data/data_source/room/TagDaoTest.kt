@@ -87,4 +87,51 @@ class TagDaoTest {
         assertEquals(1, counts.size)
         assertEquals(0, counts.first().memoryCount)
     }
+
+    @Test
+    fun getTagsWithMemoryCountByLabelAscending_countsOnlyTheTagsOwnVisibleMemories() = runTest {
+        val work = TestEntities.tag("t1", "work")
+        tagDao.insertTag(work)
+        memoryDao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("m1", hidden = false), emptyList(), listOf(work)
+        )
+        memoryDao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("m2", hidden = true), emptyList(), listOf(work)
+        )
+        memoryDao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("m3", hidden = false), emptyList(), emptyList()
+        )
+
+        val counts = tagDao.getTagsWithMemoryCountByLabelAscending().first()
+
+        assertEquals(1, counts.single().memoryCount)
+    }
+
+    @Test
+    fun updateTag_changesLabelAndColor() = runTest {
+        tagDao.insertTag(TestEntities.tag("t1", "work"))
+
+        tagDao.updateTag("t1", "office", "#3F6B4A")
+
+        val tag = tagDao.getAllTags().first().single()
+        assertEquals("office", tag.label)
+        assertEquals("#3F6B4A", tag.color)
+    }
+
+    @Test
+    fun getTagMemoryCount_ignoresHiddenMemories() = runTest {
+        val work = TestEntities.tag("t1", "work")
+        tagDao.insertTag(work)
+        memoryDao.insertMemoryWithMediaAndTag(TestEntities.memory("m1", hidden = false), emptyList(), listOf(work))
+        memoryDao.insertMemoryWithMediaAndTag(TestEntities.memory("m2", hidden = true), emptyList(), listOf(work))
+
+        assertEquals(1, tagDao.getTagMemoryCount("t1").first())
+    }
+
+    @Test
+    fun getTagMemoryCount_isZeroWithoutMemories() = runTest {
+        tagDao.insertTag(TestEntities.tag("t1", "unused"))
+
+        assertEquals(0, tagDao.getTagMemoryCount("t1").first())
+    }
 }

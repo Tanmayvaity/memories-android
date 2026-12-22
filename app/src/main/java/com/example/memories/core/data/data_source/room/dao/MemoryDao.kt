@@ -156,7 +156,7 @@ interface MemoryDao {
     fun getAllMemoriesWithMediaByTitleAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE memory_id IN (:memoryIds) AND hidden = 0")
+    @Query("SELECT * FROM MemoryEntity WHERE memory_id IN (:memoryIds) AND hidden = 0 ORDER BY memory_for_time_stamp DESC")
     fun getAllMemoriesWithMediaByTag(memoryIds: List<String>): PagingSource<Int, MemoryWithMedia>
 
     // ==================== PAGED QUERIES - FAVOURITES ====================

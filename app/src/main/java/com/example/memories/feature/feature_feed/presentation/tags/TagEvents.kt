@@ -13,9 +13,9 @@ sealed class TagEvents {
 
     data class InputTextChange(val value : String) : TagEvents()
 
-    data class CreateTag(val name : String) : TagEvents()
+    data class CreateTag(val name : String, val color : String) : TagEvents()
 
-    data class UpdateTag(val id : String, val name : String) : TagEvents()
+    data class UpdateTag(val id : String, val name : String, val color : String) : TagEvents()
 }
 
 sealed class TagUiEvent {

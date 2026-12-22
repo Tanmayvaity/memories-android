@@ -41,6 +41,11 @@ class TagWithMemoryViewModel @Inject constructor(
             _tagId.update { itemId }
             Log.d(TAG, "TagWithMemoryViewModel-saveStateHandle : ${itemId}")
             onEvent(TagWithMemoryEvents.Fetch(itemId))
+            viewModelScope.launch {
+                tagUseCase.getTagMemoryCountUseCase(itemId).collect { count ->
+                    _state.update { it.copy(memoryCount = count) }
+                }
+            }
         }
         savedStateHandle.get<String>("tagLabel")?.let { label ->
             Log.d(TAG, "TagWithMemoryViewModel-saveStateHandle tag label : ${label}")

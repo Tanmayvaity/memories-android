@@ -53,6 +53,13 @@ class TagRepositoryImplTest {
     }
 
     @Test
+    fun updateTag_passesLabelAndColorToDao() = runTest {
+        repository.updateTag("t1", "work", "#3F6B4A")
+
+        coVerify { tagDao.updateTag("t1", "work", "#3F6B4A") }
+    }
+
+    @Test
     fun deleteTag_delegatesToDao() = runTest {
         repository.deleteTag("t1")
 
@@ -69,7 +76,7 @@ class TagRepositoryImplTest {
         every { tagDao.getTagsWithMemoryCountBySearch(any()) } returns row("search")
     }
 
-    private fun row(label: String) = flowOf(listOf(TagWithMemoryCount("id", label, 1)))
+    private fun row(label: String) = flowOf(listOf(TagWithMemoryCount("id", label, 1, "#3F6B4A")))
 
     @Test
     fun getTagsWithMemoryCount_nonEmptyQuery_usesSearch() = runTest {

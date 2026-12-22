@@ -7,5 +7,6 @@ data class TagWithMemoryCount(
     val tagId: String,
     val label: String,
     @ColumnInfo("memory_count")
-    val memoryCount: Int
+    val memoryCount: Int,
+    val color: String
 )

@@ -36,6 +36,8 @@ mockk = "1.13.12"
 coreKtxVersion = "1.7.0"
 google-services = "4.5.0"
 firebase-bom = "34.16.0"
+# 1.2.0+ needs Compose 1.11 and Kotlin 2.4; 1.1.4 has the same picker code.
+colorpicker = "1.1.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -110,6 +112,7 @@ kotlinx-coroutines-test = {module = "org.jetbrains.kotlinx:kotlinx-coroutines-te
 io-mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "coreKtxVersion" }
 google-firebase-bom = {module = "com.google.firebase:firebase-bom",version.ref = "firebase-bom"}
+skydoves-colorpicker = {module = "com.github.skydoves:colorpicker-compose",version.ref = "colorpicker"}
 firebase-auth = {module = "com.google.firebase:firebase-auth"}
 firebase-firestore = {module = "com.google.firebase:firebase-firestore"}
 

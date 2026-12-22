@@ -9,7 +9,7 @@ import javax.inject.Inject
 class UpdateTagUseCase @Inject constructor(
     val tagRepository: TagRepository
 ) {
-    suspend operator fun invoke(id: String, label: String): Result<TagModel> {
+    suspend operator fun invoke(id: String, label: String, color: String): Result<TagModel> {
         return try {
             val trimmed = label.trim()
             if (trimmed.isEmpty()) {
@@ -20,8 +20,8 @@ class UpdateTagUseCase @Inject constructor(
                 Log.d(TAG, "Tag label already taken by: $existing")
                 return Result.Error(IllegalArgumentException("A tag named \"$trimmed\" already exists"))
             }
-            tagRepository.updateTag(id, trimmed)
-            val tag = TagModel(tagId = id, label = trimmed)
+            tagRepository.updateTag(id, trimmed, color)
+            val tag = TagModel(tagId = id, label = trimmed, color = color)
             Log.d(TAG, "Tag Updated Successfully : $tag")
             Result.Success(tag)
         } catch (e: Exception) {

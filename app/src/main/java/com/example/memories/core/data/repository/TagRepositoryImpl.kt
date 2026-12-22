@@ -31,8 +31,8 @@ class TagRepositoryImpl @Inject constructor(
         return tagDao.getTagByLabel(label)?.toDomain()
     }
 
-    override suspend fun updateTag(id: String, label: String) {
-        tagDao.updateTagLabel(id, label)
+    override suspend fun updateTag(id: String, label: String, color: String) {
+        tagDao.updateTag(id, label, color)
     }
 
     override suspend fun deleteTag(id: String) {
@@ -74,6 +74,10 @@ class TagRepositoryImpl @Inject constructor(
 
     override fun getTagsWithMemoryCountBySearch(query: String): Flow<List<TagWithMemoryCountModel>> {
         return tagDao.getTagsWithMemoryCountBySearch(query).map { tags -> tags.map { tag -> tag.toDomain() } }
+    }
+
+    override fun getTagMemoryCount(id: String): Flow<Int> {
+        return tagDao.getTagMemoryCount(id)
     }
 
     override suspend fun updateOwner(ownerId: String) {

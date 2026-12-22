@@ -14,7 +14,7 @@ interface TagRepository {
 
     suspend fun getTagByLabel(label: String): TagModel?
 
-    suspend fun updateTag(id: String, label: String)
+    suspend fun updateTag(id: String, label: String, color: String)
 
     suspend fun deleteTag(id: String)
 
@@ -28,6 +28,8 @@ interface TagRepository {
     fun getTagsWithMemoryCountBySearch(
         query: String
     ): Flow<List<TagWithMemoryCountModel>>
+
+    fun getTagMemoryCount(id: String): Flow<Int>
 
     suspend fun updateOwner(ownerId: String)
 }

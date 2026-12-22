@@ -7,4 +7,5 @@ data class TagWithMemoryState(
     val memories : List<MemoryWithMediaModel> = emptyList(),
     val error : String? = null,
     val label : String? = null,
+    val memoryCount : Int? = null,
 )

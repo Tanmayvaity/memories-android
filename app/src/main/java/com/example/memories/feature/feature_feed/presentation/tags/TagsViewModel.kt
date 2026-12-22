@@ -96,7 +96,7 @@ class TagsViewModel @Inject constructor(
                 _state.update { it.copy(isTagInserting = true) }
 
                 viewModelScope.launch {
-                    val result = tagsUseCase.addTagUseCase(event.name)
+                    val result = tagsUseCase.addTagUseCase(event.name, event.color)
                     _state.update { it.copy(isTagInserting = false) }
                     if (result is Result.Error) {
                         _uiEvent.send(
@@ -112,7 +112,7 @@ class TagsViewModel @Inject constructor(
                 _state.update { it.copy(isTagUpdating = true) }
 
                 viewModelScope.launch {
-                    val result = tagsUseCase.updateTagUseCase(event.id, event.name)
+                    val result = tagsUseCase.updateTagUseCase(event.id, event.name, event.color)
                     _state.update { it.copy(isTagUpdating = false) }
                     if (result is Result.Error) {
                         _uiEvent.send(

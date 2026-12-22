@@ -75,6 +75,7 @@ import com.example.memories.feature.feature_feed.domain.usecase.TagWithMemoryUse
 import com.example.memories.feature.feature_feed.domain.usecase.search_usecase.FetchMemoryByTagUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.search_usecase.FetchOnThisDayUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.tag_usecase.GetTagsWithMemoryCountBySearchUseCase
+import com.example.memories.feature.feature_feed.domain.usecase.tag_usecase.GetTagMemoryCountUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.tag_usecase.GetTagsWithMemoryCountUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.tag_usecase.TagUseCaseWrapper
 import com.example.memories.feature.feature_media_edit.domain.usecase.ComposeShaderUseCase
@@ -101,6 +102,7 @@ import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATI
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_6_7
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_7_8
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_8_9
+import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_9_10
 import com.example.memories.core.data.repository.AppSettingRepositoryImpl
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryNotificationScheduler
@@ -316,7 +318,8 @@ object AppModule {
                 MEMORY_MIGRATION_5_6,
                 MEMORY_MIGRATION_6_7,
                 MEMORY_MIGRATION_7_8,
-                MEMORY_MIGRATION_8_9
+                MEMORY_MIGRATION_8_9,
+                MEMORY_MIGRATION_9_10
             )
             .build()
     }
@@ -496,7 +499,8 @@ object AppModule {
     ): TagWithMemoryUseCaseWrapper {
         return TagWithMemoryUseCaseWrapper(
             fetchMemoryByTagUseCase = FetchMemoryByTagUseCase(memoryRepository),
-            deleteTagUseCase = DeleteTagUseCase(tagRepository)
+            deleteTagUseCase = DeleteTagUseCase(tagRepository),
+            getTagMemoryCountUseCase = GetTagMemoryCountUseCase(tagRepository)
         )
     }
 

@@ -3,6 +3,7 @@ package com.example.memories.core.data.data_source.room.Entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.memories.core.domain.model.DEFAULT_TAG_COLOR
 import com.example.memories.core.domain.model.LOCAL_OWNER
 import com.example.memories.core.domain.model.SyncStatus
 import java.util.UUID
@@ -17,4 +18,6 @@ data class TagEntity(
     val syncStatus: SyncStatus = SyncStatus.CREATE_SYNC_PENDING,
     @ColumnInfo(name = "owner", defaultValue = "'$LOCAL_OWNER'")
     val owner: String = LOCAL_OWNER,
+    @ColumnInfo(name = "color", defaultValue = "'$DEFAULT_TAG_COLOR'")
+    val color: String = DEFAULT_TAG_COLOR,
 )

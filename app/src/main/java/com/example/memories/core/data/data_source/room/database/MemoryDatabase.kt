@@ -24,7 +24,7 @@ import com.example.memories.core.data.data_source.room.dao.TagDao
         MemoryTagCrossRef::class,
         SearchEntity::class
                ],
-    version = 9
+    version = 10
 )
 @TypeConverters(
     MediaTypeConverter::class,

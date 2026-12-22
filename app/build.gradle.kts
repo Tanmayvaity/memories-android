@@ -216,6 +216,9 @@ dependencies {
     implementation(libs.androidx.window)
 
 
+    // color picker
+    implementation(libs.skydoves.colorpicker)
+
     // mlkit
     implementation(libs.mlkit.image.labeling)
 

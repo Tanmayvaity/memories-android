@@ -1,5 +1,6 @@
 package com.example.memories.core.domain.usecase
 
+import com.example.memories.core.domain.model.DEFAULT_TAG_COLOR
 import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.repository.TagRepository
@@ -47,6 +48,24 @@ class AddTagUseCaseTest {
 
         assertTrue(result is Result.Success)
         coVerify { repository.insertTag(match { it.label == "new" }) }
+    }
+
+    @Test
+    fun invoke_savesTheChosenColor() = runTest {
+        coEvery { repository.getTagByLabel("new") } returns null
+
+        useCase("new", "#3F6B4A")
+
+        coVerify { repository.insertTag(match { it.color == "#3F6B4A" }) }
+    }
+
+    @Test
+    fun invoke_withoutColorUsesTheDefault() = runTest {
+        coEvery { repository.getTagByLabel("new") } returns null
+
+        useCase("new")
+
+        coVerify { repository.insertTag(match { it.color == DEFAULT_TAG_COLOR }) }
     }
 
     @Test

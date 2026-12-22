@@ -13,12 +13,14 @@ fun TagEntity.toDomain() : TagModel {
     return TagModel(
         tagId = tagId,
         label = label,
+        color = color,
     )
 }
 fun TagModel.toEntity() : TagEntity {
     return TagEntity(
         tagId = tagId,
         label = label,
+        color = color,
     )
 }
 
@@ -26,7 +28,8 @@ fun TagWithMemoryCount.toDomain() : TagWithMemoryCountModel{
     return TagWithMemoryCountModel(
         tagId = tagId,
         tagLabel = label,
-        memoryCount = memoryCount
+        memoryCount = memoryCount,
+        color = color
     )
 }
 

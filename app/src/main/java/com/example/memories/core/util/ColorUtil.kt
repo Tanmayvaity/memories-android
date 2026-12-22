@@ -2,6 +2,8 @@ package com.example.memories.core.util
 
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.example.memories.core.domain.model.DEFAULT_TAG_COLOR
 import kotlin.random.Random
 import kotlin.math.max
 
@@ -79,3 +81,15 @@ object ColorUtils {
         return Color.hsl(hue, saturation, lightness)
     }
 }
+
+private val HEX_COLOR = Regex("#[0-9a-fA-F]{6}")
+
+/** "#RRGGBB" to a [Color]; anything else gives the default tag color. */
+fun String.toTagColor(): Color {
+    val hex = if (matches(HEX_COLOR)) this else DEFAULT_TAG_COLOR
+    return Color(0xFF000000 or hex.drop(1).toLong(16))
+}
+
+/** The color as "#RRGGBB", without its alpha. */
+fun Color.toHexString(): String =
+    "#" + (toArgb() and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()

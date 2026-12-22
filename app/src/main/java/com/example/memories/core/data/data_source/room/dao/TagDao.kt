@@ -37,8 +37,8 @@ interface TagDao {
     suspend fun insertTag(tag : TagEntity)
 
 
-    @Query("UPDATE TagEntity SET label = :label WHERE tag_id = :id")
-    suspend fun updateTagLabel(id : String, label : String)
+    @Query("UPDATE TagEntity SET label = :label, color = :color WHERE tag_id = :id")
+    suspend fun updateTag(id : String, label : String, color : String)
 
 
     @Transaction
@@ -56,6 +56,7 @@ interface TagDao {
 SELECT 
     t.tag_id,
     t.label,
+    t.color,
     COUNT(m.memory_id) AS memory_count
 FROM tagentity t
 LEFT JOIN MemoryTagCrossRef mt 
@@ -76,6 +77,7 @@ ORDER BY memory_count DESC
 SELECT 
     t.tag_id,
     t.label,
+    t.color,
     COUNT(m.memory_id) AS memory_count
 FROM tagentity t
 LEFT JOIN MemoryTagCrossRef mt 
@@ -97,6 +99,7 @@ ORDER BY label DESC
 SELECT 
     t.tag_id,
     t.label,
+    t.color,
     COUNT(m.memory_id) AS memory_count
 FROM tagentity t
 LEFT JOIN MemoryTagCrossRef mt 
@@ -117,12 +120,13 @@ ORDER BY memory_count ASC
 SELECT 
     t.tag_id,
     t.label,
-    COUNT(mt.memory_id) AS memory_count
+    t.color,
+    COUNT(m.memory_id) AS memory_count
 FROM tagentity t
 LEFT JOIN MemoryTagCrossRef mt 
     ON t.tag_id = mt.tag_id
 LEFT JOIN MemoryEntity m 
-    ON m.memory_id = m.memory_id
+    ON mt.memory_id = m.memory_id
     and hidden = 0
 GROUP BY t.tag_id, t.label
 ORDER BY label ASC
@@ -137,6 +141,7 @@ ORDER BY label ASC
     SELECT 
         t.tag_id,
         t.label,
+        t.color,
         COUNT(m.memory_id) AS memory_count
     FROM tagentity t
     LEFT JOIN MemoryTagCrossRef mt 
@@ -150,6 +155,17 @@ ORDER BY label ASC
     """
     )
     fun getTagsWithMemoryCountBySearch(query: String): Flow<List<TagWithMemoryCount>>
+
+    /** Number of the tag's visible memories. */
+    @Query(
+        """
+        SELECT COUNT(*)
+        FROM MemoryTagCrossRef mt
+        JOIN MemoryEntity m ON m.memory_id = mt.memory_id
+        WHERE mt.tag_id = :id AND m.hidden = 0
+        """
+    )
+    fun getTagMemoryCount(id: String): Flow<Int>
 
     /** Claims rows not yet owned by any account; rows owned by another user are left untouched. */
     @Query("UPDATE TagEntity SET owner = :ownerId WHERE owner = '$LOCAL_OWNER'")

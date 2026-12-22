@@ -49,7 +49,7 @@ fun MediaPageIndicatorLine(
             .height(30.dp)
             .wrapContentWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(0.3f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f))
         ,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

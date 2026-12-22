@@ -2,6 +2,8 @@ package com.example.memories.feature.feature_feed.presentation.feed_detail.compo
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,26 +12,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
@@ -40,6 +43,7 @@ import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.components.LoadingIconItem
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.util.formatTime
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlin.to
 
@@ -53,6 +57,7 @@ fun FullScreenMediaDialog(
     page: Int = 0,
     memoryTitle: String = "Summer Beach Trip",
     memoryTime: Long = System.currentTimeMillis(),
+    isFavourite: Boolean = false,
     onFavourite: () -> Unit = {},
     onDownload: (Uri, Type) -> Unit = {_,_ ->},
     onShare: (Uri) -> Unit = {},
@@ -62,7 +67,7 @@ fun FullScreenMediaDialog(
     onPlayIconClick : (Uri) -> Unit = {}
 ) {
 
-    val pagerState = rememberPagerState { uriList.size }
+    val pagerState = rememberPagerState(initialPage = page) { uriList.size }
     val previewMode = LocalInspectionMode.current
     val darkTheme = LocalTheme.current
     val scrollState = rememberScrollState()
@@ -82,10 +87,6 @@ fun FullScreenMediaDialog(
     }
 
 
-    LaunchedEffect(Unit) {
-        pagerState.scrollToPage(page)
-    }
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -99,7 +100,15 @@ fun FullScreenMediaDialog(
                 TopAppBar(
                     title = { Text("") },
                     navigationIcon = {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(
+                            onClick = onDismiss,
+                            shape = RoundedCornerShape(15.dp),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.padding(start = 12.dp)
+                        ) {
                             Icon(Icons.Default.Close, contentDescription = "Close")
                         }
                     },
@@ -130,6 +139,7 @@ fun FullScreenMediaDialog(
                 MediaPager(
                     modifier = Modifier.fillMaxWidth(),
                     uris = uriList,
+                    pagerHeight = 420.dp,
                     imageContentScale = contentScale,
                     pagerState = pagerState,
                     isActive = true
@@ -148,24 +158,28 @@ fun FullScreenMediaDialog(
                     ) {
                         Text(
                             text = memoryTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontFamily = Fraunces,
+                            fontSize = 19.sp,
+                            letterSpacing = 0.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = memoryTime.formatTime(format = "dd MMM yyyy"),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
                     }
-                    LoadingIconItem(
-                        drawableRes = R.drawable.ic_favourite,
+                    MediaActionButton(
+                        drawableRes = if (isFavourite) R.drawable.ic_favourite_filled else R.drawable.ic_favourite,
+                        contentDescription = if (isFavourite) "Remove from favourites" else "Add to favourites",
+                        highlighted = isFavourite,
                         onClick = onFavourite
                     )
-                    LoadingIconItem(
+                    MediaActionButton(
                         drawableRes = R.drawable.ic_download,
+                        contentDescription = "Save this item",
                         onClick = {
                             onActionsClickCallback { uri,type ->
                                 onDownload(uri,type)
@@ -173,8 +187,9 @@ fun FullScreenMediaDialog(
                         },
                         isLoading = isDownloading
                     )
-                    LoadingIconItem(
+                    MediaActionButton(
                         drawableRes = R.drawable.ic_share,
+                        contentDescription = "Share this item",
                         onClick = {
                             onActionsClickCallback { uri,_ ->
                                 onShare(uri)
@@ -184,10 +199,45 @@ fun FullScreenMediaDialog(
                         isLoading = isSharing
                     )
                 }
-
+                Text(
+                    text = "This saves or shares the one item you are looking at. The buttons on the memory share the whole card.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp)
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.secondaryContainer,
+                            RoundedCornerShape(18.dp)
+                        )
+                        .padding(horizontal = 15.dp, vertical = 13.dp)
+                )
             }
         }
     }
+}
+
+@Composable
+private fun MediaActionButton(
+    @DrawableRes drawableRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    isLoading: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    LoadingIconItem(
+        drawableRes = drawableRes,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        isLoading = isLoading,
+        enabled = !isLoading,
+        shape = RoundedCornerShape(15.dp),
+        backgroundColor = if (highlighted) colors.tertiaryContainer else colors.secondaryContainer,
+        alpha = 1f,
+        color = if (highlighted) colors.onTertiaryContainer else colors.onSecondaryContainer,
+        iconSize = 20.dp
+    )
 }
 
 

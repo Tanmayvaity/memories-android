@@ -299,6 +299,9 @@ interface MemoryDao {
     @Query("SELECT COUNT(*) FROM MemoryEntity WHERE hidden = 0")
     fun getTotalMemoryCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM MemoryEntity WHERE hidden = 1")
+    fun getHiddenMemoryCount(): Flow<Int>
+
     /** Claims rows not yet owned by any account; rows owned by another user are left untouched. */
     @Query("UPDATE MemoryEntity SET owner = :ownerId WHERE owner = '$LOCAL_OWNER'")
     suspend fun updateOwner(ownerId: String)

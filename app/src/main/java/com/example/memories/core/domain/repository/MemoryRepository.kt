@@ -88,6 +88,8 @@ interface MemoryRepository {
     fun getMediaBreakdown(): Flow<MediaBreakdown>
     fun getTotalMemoryCount(): Flow<Int>
 
+    fun getHiddenMemoryCount(): Flow<Int>
+
     suspend fun updateOwner(ownerId: String)
 
     fun getPendingSyncCount(ownerId: String): Flow<Int>

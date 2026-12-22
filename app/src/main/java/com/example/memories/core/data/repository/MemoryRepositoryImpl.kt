@@ -319,6 +319,8 @@ class MemoryRepositoryImpl @Inject constructor(
 
     override fun getTotalMemoryCount(): Flow<Int> = memoryDao.getTotalMemoryCount()
 
+    override fun getHiddenMemoryCount(): Flow<Int> = memoryDao.getHiddenMemoryCount()
+
     override suspend fun updateOwner(ownerId: String) {
         memoryDao.updateOwner(ownerId)
     }

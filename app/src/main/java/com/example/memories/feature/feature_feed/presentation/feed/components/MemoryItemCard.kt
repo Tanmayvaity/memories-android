@@ -125,19 +125,37 @@ fun MemoryItemCard(
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TagChips(tags = memoryItem.tagsList, modifier = Modifier.weight(1f))
-                    MemoryCardActions(
-                        title = memory.title,
-                        isFavourite = memory.favourite,
-                        isHidden = memory.hidden,
-                        onFavouriteClick = onFavouriteButtonClick,
-                        onHideClick = onHideButtonClick,
-                        onDeleteClick = onDeleteButtonClick,
-                    )
-                }
+                MemoryCardFooter(
+                    memoryItem = memoryItem,
+                    onFavouriteClick = onFavouriteButtonClick,
+                    onHideClick = onHideButtonClick,
+                    onDeleteClick = onDeleteButtonClick,
+                )
             }
         }
+    }
+}
+
+/** Last line of a memory card: tags on the left, favourite and ⋮ buttons on the right. */
+@Composable
+fun MemoryCardFooter(
+    memoryItem: MemoryWithMediaModel,
+    onFavouriteClick: () -> Unit,
+    onHideClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val memory = memoryItem.memory
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        TagChips(tags = memoryItem.tagsList, modifier = Modifier.weight(1f))
+        MemoryCardActions(
+            title = memory.title,
+            isFavourite = memory.favourite,
+            isHidden = memory.hidden,
+            onFavouriteClick = onFavouriteClick,
+            onHideClick = onHideClick,
+            onDeleteClick = onDeleteClick,
+        )
     }
 }
 
@@ -211,7 +229,7 @@ private fun SyncFailedBadge() {
 }
 
 /** "3 photos · 1 video", or null when there is no media. */
-private fun List<MediaModel>.countLabel(): String? {
+fun List<MediaModel>.countLabel(): String? {
     if (isEmpty()) return null
     val videos = count { it.type.isVideoFile() }
     val photos = size - videos

@@ -2,7 +2,6 @@ package com.example.memories.feature.feature_other.presentation.screens.storage.
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,17 +52,13 @@ import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
+import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.components.SearchTextField
 import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItem
-import com.example.memories.feature.feature_memory.presentation.components.ImageContainer
-import com.example.memories.core.util.formatTime
 import com.example.memories.feature.feature_other.presentation.viewmodels.StorageEvents
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -73,12 +67,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.net.toUri
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.memories.R
@@ -291,80 +283,16 @@ private fun MemoriesTab(
                 )
             }
         ) { item ->
-            SelectableMemoryRow(
-                item = item,
-                selected = selected.containsKey(item.memory.memoryId),
-                selectionMode = selectionMode,
+            val isSelected = selected.containsKey(item.memory.memoryId)
+            MemoryRowCard(
+                memoryItem = item,
+                selected = isSelected,
                 onClick = { rowClick(item) },
-                onLongClick = { selected[item.memory.memoryId] = item }
+                onLongClick = { selected[item.memory.memoryId] = item },
+                trailingContent = {
+                    if (selectionMode) SelectionMarker(selected = isSelected)
+                }
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SelectableMemoryRow(
-    item: MemoryWithMediaModel,
-    selected: Boolean,
-    selectionMode: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val media = item.mediaList.firstOrNull()
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = 100.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant
-        ),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (media?.uri != null) {
-                ImageContainer(
-                    modifier = Modifier.padding(5.dp),
-                    uri = media.uri.toUri(),
-                    size = 75,
-                    isImage = media.type.isImageFile()
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.memory.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = item.memory.content,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = (item.memory.memoryForTimeStamp ?: 0L).formatTime(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.6f),
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (selectionMode) {
-                Spacer(modifier = Modifier.width(8.dp))
-                SelectionMarker(selected = selected)
-            }
         }
     }
 }

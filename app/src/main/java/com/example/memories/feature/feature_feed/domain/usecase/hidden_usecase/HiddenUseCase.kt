@@ -6,6 +6,7 @@ import com.example.memories.feature.feature_feed.domain.usecase.feed_usecase.Tog
 
 data class HiddenUseCase(
     val getHiddenFeedUseCase: GetHiddenFeedUseCase,
+    val getHiddenMemoryCountUseCase: GetHiddenMemoryCountUseCase,
     val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     val toggleHiddenUseCase: ToggleHiddenUseCase,
     val deleteMemoryUseCase: DeleteUseCase,

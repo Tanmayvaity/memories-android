@@ -319,7 +319,7 @@ fun MemoryDetailScreen(
             }
         }
     }
-    if (showDeleteDialog || isDeleting && memory != null) {
+    if (memory != null && (showDeleteDialog || isDeleting)) {
 //        GeneralAlertSheet(
 //            title = "Delete Memory Alert",
 //            content = "Are you sure you want to delete this memory",
@@ -346,6 +346,8 @@ fun MemoryDetailScreen(
         }
 
         MemoryDeleteBottomSheet(
+            memoryTitle = memory.memory.title,
+            mediaCount = memory.mediaList.size,
             onDismiss = {
                 showDeleteDialog = false
             },

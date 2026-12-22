@@ -221,6 +221,8 @@ fun HiddenMemoryScreen(
             }
 
             MemoryDeleteBottomSheet(
+                memoryTitle = currentItem!!.memory.title,
+                mediaCount = currentItem!!.mediaList.size,
                 onDismiss = {
                     hideSheet()
                 },

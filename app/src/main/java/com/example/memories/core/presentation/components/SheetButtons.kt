@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,9 @@ fun SheetButtons(
     modifier: Modifier = Modifier,
     confirmEnabled: Boolean = true,
     isLoading: Boolean = false,
+    cancelEnabled: Boolean = true,
+    confirmColors: ButtonColors = ButtonDefaults.buttonColors(),
+    loadingText: String? = null,
 ) {
     val shape = RoundedCornerShape(18.dp)
     val padding = PaddingValues(horizontal = 12.dp)
@@ -40,6 +45,7 @@ fun SheetButtons(
     ) {
         OutlinedButton(
             onClick = onCancel,
+            enabled = cancelEnabled,
             shape = shape,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -56,6 +62,7 @@ fun SheetButtons(
             onClick = onConfirm,
             enabled = confirmEnabled && !isLoading,
             shape = shape,
+            colors = confirmColors,
             contentPadding = padding,
             modifier = Modifier
                 .weight(1f)
@@ -67,6 +74,13 @@ fun SheetButtons(
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp),
                 )
+                loadingText?.let {
+                    Text(
+                        text = it,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 9.dp),
+                    )
+                }
             } else {
                 Text(text = confirmText, fontWeight = FontWeight.SemiBold)
             }

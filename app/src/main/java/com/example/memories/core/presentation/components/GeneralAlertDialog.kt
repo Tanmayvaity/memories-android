@@ -3,23 +3,24 @@ package com.example.memories.core.presentation.components
 import android.R.attr.dialogTitle
 import android.R.attr.text
 import androidx.annotation.PluralsRes
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,21 +37,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.airbnb.lottie.LottieComposition
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import com.example.memories.R
 import com.example.memories.feature.feature_feed.presentation.feed.FeedEvents
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -88,135 +83,103 @@ fun GeneralAlertDialog(
 }
 
 
+/** Asks to confirm a deletion; while [isLoading] both buttons are disabled. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GeneralAlertSheet(
     modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit = {},
     title: String = "",
     content: String = "",
     onDismiss: () -> Unit = {},
     onConfirm: () -> Unit = {},
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     state: SheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     ),
     isLoading: Boolean = false
 ) {
-    val composition by rememberLottieComposition(LottieCompositionSpec.RawRes(R.raw.delete_icon_anim))
-    val progress by animateLottieCompositionAsState(composition)
+    val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         sheetState = state,
         onDismissRequest = onDismiss,
-        containerColor = containerColor
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        containerColor = containerColor,
+        contentColor = colors.onSurface,
     ) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-
-            ) {
-//                IconItem(
-//                    imageVector = Icons.Filled.Delete,
-//                    contentDescription = "Delete Icon",
-//                    color = Color.Red,
-//                    backgroundColor = Color.Red,
-//                    alpha = 0.2f,
-//                )
-            LottieAnimation(
-                composition = composition,
-                speed = 3f,
-                modifier = Modifier.size(100.dp),
-                iterations = LottieConstants.IterateForever
-            )
-
-            HeadingText(
-                title = title.toString(),
-                textStyle = TextStyle(
-                    textAlign = TextAlign.Center,
-                    fontSize = 22.sp
-                ),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp)
+                    .size(44.dp)
+                    .background(colors.errorContainer, RoundedCornerShape(15.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = null,
+                    tint = colors.onErrorContainer,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+            Text(
+                text = title,
+                fontFamily = Fraunces,
+                fontSize = 22.sp,
+                lineHeight = 26.sp,
+                letterSpacing = 0.sp,
+                modifier = Modifier.padding(top = 16.dp),
             )
             Text(
                 text = content,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp)
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
+                letterSpacing = 0.sp,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .weight(1f),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-
-                    Text(
-                        text = stringResource(R.string.dismiss),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Button(
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red
-                    ),
-                    onClick = onConfirm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .weight(1f),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    if (!isLoading) {
-                        Text(
-                            text = "Delete",
-                            color = Color.White
-                        )
-                    }
-
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
-                            strokeWidth = 3.dp,
-                            color = MaterialTheme.colorScheme.surface
-                        )
-                    }
-
-                }
-            }
+            SheetButtons(
+                confirmText = "Delete",
+                loadingText = "Deleting…",
+                onCancel = onDismiss,
+                onConfirm = onConfirm,
+                cancelEnabled = !isLoading,
+                isLoading = isLoading,
+                confirmColors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                    disabledContainerColor = colors.error.copy(alpha = 0.75f),
+                    disabledContentColor = colors.onError,
+                ),
+                modifier = Modifier.padding(top = 22.dp),
+            )
         }
     }
-
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemoryDeleteBottomSheet(
+    memoryTitle: String,
+    mediaCount: Int,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
     isLoading: Boolean = false,
     state : SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
+    val shortTitle = if (memoryTitle.length > 60) memoryTitle.take(60).trimEnd() + "…" else memoryTitle
+    val media = when (mediaCount) {
+        0 -> ""
+        1 -> " and its media file"
+        else -> " and its $mediaCount media files"
+    }
     GeneralAlertSheet(
-        title = "Delete Memory Alert",
-        content = "Are you sure you want to delete this memory",
+        title = "Delete this memory?",
+        content = "\"$shortTitle\"$media will be removed. This cannot be undone.",
         state = state,
         isLoading = isLoading,
         onDismiss = onDismiss,
@@ -234,7 +197,7 @@ fun TagDeleteBottomSheet(
 ) {
     GeneralAlertSheet(
         title = "Delete \"$tagLabel\"?",
-        content = "Are you sure you want to delete this tag? This will not delete the memories associated with it, only the tag itself",
+        content = "Only the tag is removed. The memories that use it stay.",
         state = state,
         onDismiss = onDismiss,
         onConfirm = onConfirm,
@@ -286,8 +249,8 @@ fun GeneralAlertDialogPreview(modifier: Modifier = Modifier) {
 fun GeneralAlertBottomSheetPreview(modifier: Modifier = Modifier) {
     MemoriesTheme {
         GeneralAlertSheet(
-            title = "Delete Memory Alert",
-            content = "Are you sure you want to delete this memory",
+            title = "Delete this memory?",
+            content = "\"Trip to the Hills\" and its 4 media files will be removed. This cannot be undone.",
             state = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             isLoading = true
         )

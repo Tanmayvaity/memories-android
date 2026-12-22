@@ -90,10 +90,10 @@ import com.example.memories.core.domain.model.Type
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.domain.model.Video
 import com.example.memories.core.presentation.MediaResult
-import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MediaCaptureHost
+import com.example.memories.core.presentation.components.TagDeleteBottomSheet
 import com.example.memories.core.util.PlayButton
 import com.example.memories.core.util.formatTime
 import com.example.memories.core.util.utcDateToLocalStartOfDay
@@ -426,10 +426,8 @@ fun MemoryScreen(
         }
 
         if (showTagDeleteDialog && tagItem != null) {
-            GeneralAlertSheet(
-                title = "Delete \"${tagItem!!.label}\" ?",
-                content = "Are you sure you want to delete this tag? This will not delete the memories associated with it, only the tag itself.",
-                state = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            TagDeleteBottomSheet(
+                tagLabel = tagItem!!.label,
                 onDismiss = {
                     showTagDeleteDialog = false
                     tagItem = null

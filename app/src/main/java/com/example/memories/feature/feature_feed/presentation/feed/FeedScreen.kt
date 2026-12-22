@@ -350,11 +350,13 @@ fun FeedScreen(
             }
         }
 
-        if (showDeleteDialog && currentItem != null || state.isDeleting) {
+        if (currentItem != null && (showDeleteDialog || state.isDeleting)) {
             val hideSheet = {
                 sheetState.hideWithCallback(scope) { showDeleteDialog = false }
             }
             MemoryDeleteBottomSheet(
+                memoryTitle = currentItem!!.memory.title,
+                mediaCount = currentItem!!.mediaList.size,
                 onDismiss = {
                     hideSheet()
                 },

@@ -218,7 +218,7 @@ interface MemoryDao {
     fun getAllMemoriesWithMediaBySearch(query: String): Flow<List<MemoryWithMedia>>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = :showHidden or hidden = 0 AND title LIKE '%' || :query || '%' ORDER BY time_stamp DESC")
+    @Query("SELECT * FROM MemoryEntity WHERE (hidden = :showHidden or hidden = 0) AND title LIKE '%' || :query || '%' ORDER BY time_stamp DESC")
     fun getAllMemoriesWithMediaBySearchPaged(query: String, showHidden: Boolean): PagingSource<Int, MemoryWithMedia>
 
     // hidden

@@ -281,17 +281,16 @@ interface MemoryDao {
     )
     fun getDailyStats(): Flow<List<DailyStat>>
 
-    /** Mutually-exclusive media classification (video > photo > text-only). */
+    /** Photo and video files in visible memories, plus the visible memories that have no media. */
     @Query(
         """
         SELECT
           (SELECT COUNT(*) FROM MemoryEntity m WHERE m.hidden = 0
              AND NOT EXISTS (SELECT 1 FROM MediaEntity md WHERE md.memory_id = m.memory_id)) AS textOnly,
-          (SELECT COUNT(DISTINCT m.memory_id) FROM MemoryEntity m WHERE m.hidden = 0
-             AND EXISTS (SELECT 1 FROM MediaEntity md WHERE md.memory_id = m.memory_id AND md.type LIKE 'image/%')
-             AND NOT EXISTS (SELECT 1 FROM MediaEntity md2 WHERE md2.memory_id = m.memory_id AND md2.type LIKE 'video/%')) AS photo,
-          (SELECT COUNT(DISTINCT m.memory_id) FROM MemoryEntity m WHERE m.hidden = 0
-             AND EXISTS (SELECT 1 FROM MediaEntity md WHERE md.memory_id = m.memory_id AND md.type LIKE 'video/%')) AS video
+          (SELECT COUNT(*) FROM MediaEntity md JOIN MemoryEntity m ON m.memory_id = md.memory_id
+             WHERE m.hidden = 0 AND md.type LIKE 'image/%') AS photo,
+          (SELECT COUNT(*) FROM MediaEntity md JOIN MemoryEntity m ON m.memory_id = md.memory_id
+             WHERE m.hidden = 0 AND md.type LIKE 'video/%') AS video
         """
     )
     fun getMediaBreakdown(): Flow<MediaBreakdown>

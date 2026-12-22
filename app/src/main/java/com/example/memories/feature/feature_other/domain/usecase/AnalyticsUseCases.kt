@@ -25,7 +25,11 @@ class GetTotalMemoryCountUseCase(private val repository: MemoryRepository) {
 class GetTopTagsUseCase(private val tagRepository: TagRepository) {
     operator fun invoke(limit: Int = 8): Flow<List<TagCount>> =
         tagRepository.getTagsWithMemoryCount(SortOrder.Descending, SortBy.Count, "")
-            .map { list -> list.take(limit).map { TagCount(it.tagLabel, it.memoryCount) } }
+            .map { list ->
+                list.filter { it.memoryCount > 0 }
+                    .take(limit)
+                    .map { TagCount(id = it.tagId, label = it.tagLabel, count = it.memoryCount) }
+            }
 }
 
 data class AnalyticsUseCases(

@@ -194,7 +194,7 @@ class MemoryDaoTest {
     }
 
     @Test
-    fun getMediaBreakdown_classifiesMutuallyExclusively() = runTest {
+    fun getMediaBreakdown_countsFilesInVisibleMemories() = runTest {
         // text only
         dao.insertMemory(TestEntities.memory("text"))
         // photo only
@@ -209,7 +209,7 @@ class MemoryDaoTest {
             listOf(TestEntities.media("v1", "video", type = Type.VIDEO_MP4)),
             emptyList(),
         )
-        // mixed -> counts as video
+        // mixed -> each file counts
         dao.insertMemoryWithMediaAndTag(
             TestEntities.memory("mixed"),
             listOf(
@@ -219,10 +219,17 @@ class MemoryDaoTest {
             emptyList(),
         )
 
+        // hidden -> left out
+        dao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("hidden", hidden = true),
+            listOf(TestEntities.media("p3", "hidden", type = Type.IMAGE_JPG)),
+            emptyList(),
+        )
+
         val breakdown = dao.getMediaBreakdown().first()
 
         assertEquals(1, breakdown.textOnly)
-        assertEquals(1, breakdown.photo)
+        assertEquals(2, breakdown.photo)
         assertEquals(2, breakdown.video)
     }
 

@@ -42,6 +42,8 @@ object AnalyticsCalculator {
 
         return AnalyticsData(
             total = total,
+            totalWords = byDay.values.sumOf { it.words },
+            since = byDay.keys.minOrNull(),
             streak = computeStreak(byDay.keys, today),
             media = media,
             topTags = topTags,
@@ -126,26 +128,30 @@ object AnalyticsCalculator {
         return keys.map { (key, label) -> WordPoint(label, grouped[key] ?: 0) }
     }
 
-    /** The most recent [MAX_PERIOD_BUCKETS] bucket keys (oldest→newest) with display labels. */
+    /**
+     * The most recent bucket keys (oldest→newest) with their axis labels. Only some buckets are
+     * labelled, so the month names don't crowd each other.
+     */
     private fun recentBucketKeys(period: AnalyticsPeriod, today: LocalDate): List<Pair<String, String>> {
+        val labelFormat = DateTimeFormatter.ofPattern("MMM", Locale.getDefault())
         return when (period) {
             AnalyticsPeriod.MONTH -> {
-                val labelFormat = DateTimeFormatter.ofPattern("MMM yy", Locale.getDefault())
                 val start = YearMonth.from(today).minusMonths((MONTH_BUCKETS - 1).toLong())
                 (0 until MONTH_BUCKETS).map { i ->
                     val ym = start.plusMonths(i.toLong())
-                    // e.g. "Mar 26"
-                    monthKey(ym) to ym.atDay(1).format(labelFormat)
+                    // Every second month, ending with the current one.
+                    val isLabelled = (MONTH_BUCKETS - 1 - i) % 2 == 0
+                    monthKey(ym) to if (isLabelled) ym.format(labelFormat) else ""
                 }
             }
 
             AnalyticsPeriod.WEEK -> {
-                val labelFormat = DateTimeFormatter.ofPattern("d MMM yy", Locale.getDefault())
                 (0 until WEEK_BUCKETS).map { i ->
                     val date = today.minusWeeks((WEEK_BUCKETS - 1 - i).toLong())
-                    // label each week by its Monday, e.g. "4 Mar 26"
                     val weekStart = date.minusDays((date.dayOfWeek.value - 1).toLong())
-                    weekKey(date) to weekStart.format(labelFormat)
+                    // Named only where the month changes from the week before.
+                    val isLabelled = i == 0 || weekStart.month != weekStart.minusWeeks(1).month
+                    weekKey(date) to if (isLabelled) weekStart.format(labelFormat) else ""
                 }
             }
         }

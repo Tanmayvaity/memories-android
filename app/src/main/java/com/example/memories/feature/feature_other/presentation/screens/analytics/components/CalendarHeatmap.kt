@@ -40,7 +40,7 @@ fun CalendarHeatmap(
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState(initial = Int.MAX_VALUE)), // Opens on the newest week.
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             weeks.forEach { week ->

@@ -11,8 +11,8 @@ data class DailyStat(
 )
 
 /**
- * Mutually-exclusive memory classification: a memory is [video] if it has any video, else [photo]
- * if it has any image, else [textOnly] (no media). The three sum to the total memory count.
+ * [photo] and [video] count files, so one memory can add several. [textOnly] counts memories
+ * without any media.
  */
 data class MediaBreakdown(
     val textOnly: Int,

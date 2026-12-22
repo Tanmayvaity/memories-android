@@ -115,7 +115,8 @@ fun NavGraphBuilder.createOtherGraph(
     composable<AppScreen.Analytics> {
         onBottomBarVisibilityChange(false)
         AnalyticsRoot(
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
+            onNavigateToTagWithMemory = { route -> navController.navigate(route) }
         )
     }
 

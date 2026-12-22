@@ -133,6 +133,13 @@ class MemoryRepositoryImplTest {
     }
 
     @Test
+    fun getHiddenMediaUris_passesThrough() = runTest {
+        coEvery { memoryDao.getHiddenMediaUris() } returns listOf("uri")
+
+        assertEquals(listOf("uri"), repository.getHiddenMediaUris())
+    }
+
+    @Test
     fun saveToInternalStorage_passesThroughMediaManagerResult() = runTest {
         val expected = Result.Success<List<android.net.Uri>>(emptyList())
         coEvery { mediaManager.saveToInternalStorage(any()) } returns expected

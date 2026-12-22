@@ -32,6 +32,9 @@ interface MemoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMemoryTagCrossRef(memoryTagCrossRef: List<MemoryTagCrossRef>)
 
+    @Query("SELECT uri FROM MediaEntity WHERE memory_id IN (SELECT memory_id FROM MemoryEntity WHERE hidden = 1)")
+    suspend fun getHiddenMediaUris(): List<String>
+
     @Query("DELETE FROM MemoryEntity where hidden = 1")
     suspend fun deleteAllHiddenMemories()
 

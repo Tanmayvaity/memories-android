@@ -10,4 +10,5 @@ data class HiddenUseCase(
     val toggleFavouriteUseCase: ToggleFavouriteUseCase,
     val toggleHiddenUseCase: ToggleHiddenUseCase,
     val deleteMemoryUseCase: DeleteUseCase,
+    val deleteAllHiddenMemoriesUseCase: DeleteAllHiddenMemoriesUseCase,
 )

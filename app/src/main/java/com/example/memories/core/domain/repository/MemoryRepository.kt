@@ -77,6 +77,8 @@ interface MemoryRepository {
 
     fun getRecentMemories(limit: Int): Flow<List<MemoryWithMediaModel>>
 
+    suspend fun getHiddenMediaUris(): List<String>
+
     suspend fun deleteAllHiddenMemories()
 
     suspend fun unHideAllHiddenMemories()

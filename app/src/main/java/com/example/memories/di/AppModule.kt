@@ -112,6 +112,7 @@ import com.example.memories.core.domain.usecase.InvokeNotificationUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.feed_usecase.SaveToCacheStorageWithUriUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.GetHiddenFeedUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.GetHiddenMemoryCountUseCase
+import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.DeleteAllHiddenMemoriesUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.history_usecase.FetchTodayMemoriesUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.search_usecase.DeleteAllSearchUseCase
@@ -695,7 +696,8 @@ object AppModule {
             getHiddenMemoryCountUseCase = GetHiddenMemoryCountUseCase(memoryRepository),
             toggleHiddenUseCase = ToggleHiddenUseCase(memoryRepository),
             toggleFavouriteUseCase = ToggleFavouriteUseCase(memoryRepository),
-            deleteMemoryUseCase = DeleteUseCase(memoryRepository,mediaRepository)
+            deleteMemoryUseCase = DeleteUseCase(memoryRepository,mediaRepository),
+            deleteAllHiddenMemoriesUseCase = DeleteAllHiddenMemoriesUseCase(memoryRepository, mediaRepository)
         )
     }
 

@@ -130,6 +130,25 @@ class MemoryDaoTest {
     }
 
     @Test
+    fun getHiddenMediaUris_onlyReturnsMediaOfHiddenMemories() = runTest {
+        dao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("visible", hidden = false),
+            listOf(TestEntities.media("v1", "visible")),
+            emptyList(),
+        )
+        dao.insertMemoryWithMediaAndTag(
+            TestEntities.memory("secret", hidden = true),
+            listOf(TestEntities.media("s1", "secret"), TestEntities.media("s2", "secret")),
+            emptyList(),
+        )
+
+        assertEquals(
+            setOf("content://media/s1", "content://media/s2"),
+            dao.getHiddenMediaUris().toSet(),
+        )
+    }
+
+    @Test
     fun unHideAllMemories_clearsHiddenFlag() = runTest {
         dao.insertMemory(TestEntities.memory("secret", hidden = true))
 

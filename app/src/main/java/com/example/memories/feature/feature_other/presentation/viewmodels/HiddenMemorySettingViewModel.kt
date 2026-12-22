@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryRepository
+import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingEvents.*
@@ -20,7 +21,8 @@ import javax.inject.Inject
 @HiltViewModel
 class HiddenMemorySettingViewModel @Inject constructor(
     private val appSettingRepository: AppSettingRepository,
-    private val memoryRepository: MemoryRepository
+    private val memoryRepository: MemoryRepository,
+    private val hiddenUseCase: HiddenUseCase
 ) : ViewModel() {
 
 
@@ -78,7 +80,7 @@ class HiddenMemorySettingViewModel @Inject constructor(
 
             HiddenMemorySettingEvents.DeleteAllHiddenMemories -> {
                 viewModelScope.launch {
-                    memoryRepository.deleteAllHiddenMemories()
+                    hiddenUseCase.deleteAllHiddenMemoriesUseCase()
                     _events.send(HiddenScreenOneTimeEvent.ShowToast("All hidden memories deleted"))
                 }
             }

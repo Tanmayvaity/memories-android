@@ -301,6 +301,10 @@ class MemoryRepositoryImpl @Inject constructor(
         return memoryDao.getRecentMemories(limit).map { memories -> memories.map { it.toDomain() } }
     }
 
+    override suspend fun getHiddenMediaUris(): List<String> {
+        return memoryDao.getHiddenMediaUris()
+    }
+
     override suspend fun deleteAllHiddenMemories() {
         memoryDao.deleteAllHiddenMemories()
     }

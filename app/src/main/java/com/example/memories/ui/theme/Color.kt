@@ -1,24 +1,43 @@
 package com.example.memories.ui.theme
 
-
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Light: warm paper, ink text
+val Paper = Color(0xFFF6F2EA)
+val PaperCard = Color(0xFFFFFDF8)
+val PaperQuiet = Color(0xFFEDE8DC)
+val Ink = Color(0xFF14120E)
+val InkSoft = Color(0xFF5C564C)
+val InkMuted = Color(0xFF6F6859)
+val InkLine = Color(0x3814120E)
+val InkHairline = Color(0x1A14120E)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val Clay = Color(0xFFB4542A)
+val OnClay = Color(0xFFFFF8F2)
+val ClayTint = Color(0xFFF0E0D5)
+val ClayDeep = Color(0xFF8A3F1F)
+val FailedTint = Color(0xFFF3DCD3)
 
-val BlueishBlack = Color(0xFF0D1B2A)
+val Sage = Color(0xFF3F6B4A)
+val SageTint = Color(0xFFE2EAE0)
+val SageDeep = Color(0xFF2F5238)
 
-val VeryLightGray = Color(0xffF2F2F2)
+// Dark: ink ground (Ink above), paper text
+val CardDark = Color(0xFF1E1A15)
+val SheetDark = Color(0xFF262118)
+val QuietDark = Color(0xFF2A251D)
+val PaperText = Color(0xFFEFEAE0)
+val PaperTextSoft = Color(0xFFB8B0A2)
+val PaperTextMuted = Color(0xFF8A8275)
+val PaperLine = Color(0x38EFEAE0)
+val PaperHairline = Color(0x1AEFEAE0)
+val ScrimDark = Color(0xFF0C0A07)
 
-val VeryDarkGray = Color(0xff1A1A1A)
+val ClayDark = Color(0xFFD98A5A)
+val ClayTintDark = Color(0xFF3A2418)
+val OnClayTintDark = Color(0xFFE8A071)
+val FailedDark = Color(0xFFEF8A74)
+val FailedTintDark = Color(0xFF36211C)
 
-
-
-/** Sync-status accent: the one non-monochrome colour, used only for "synced". */
-val SyncedGreen = Color(0xFF2E7D32)
-val SyncedGreenOnDark = Color(0xFF81C784)
+val SageDark = Color(0xFF7FB08C)
+val SageTintDark = Color(0xFF1E2B22)

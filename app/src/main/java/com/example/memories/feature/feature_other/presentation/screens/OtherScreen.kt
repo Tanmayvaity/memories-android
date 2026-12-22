@@ -337,7 +337,7 @@ private fun SettingRows(
 }
 
 private fun OtherState.unlockText(): String = when (lockMethod) {
-    null -> ""
+    null -> "Checking lock…"
     LockMethod.DEVICE_BIOMETRIC -> "Fingerprint or face"
     LockMethod.DEVICE_PATTERN -> "Device PIN, pattern or password"
     LockMethod.CUSTOM_PIN -> "Custom PIN"

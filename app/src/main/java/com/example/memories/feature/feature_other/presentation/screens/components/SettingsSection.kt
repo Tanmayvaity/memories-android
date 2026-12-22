@@ -66,7 +66,7 @@ fun SettingsSection(
     }
 }
 
-/** One tappable row. [highlighted] tints the icon tile clay, [isDestructive] the whole row; [isLoading] replaces the arrow with a spinner. */
+/** One tappable row. [highlighted] tints the icon tile clay, [isDestructive] the whole row; [isLoading] disables it and shows a spinner. */
 @Composable
 fun SettingsRow(
     @DrawableRes icon: Int,
@@ -84,7 +84,7 @@ fun SettingsRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickable(enabled = !isLoading, onClick = onClick)
                 .padding(horizontal = 15.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp)

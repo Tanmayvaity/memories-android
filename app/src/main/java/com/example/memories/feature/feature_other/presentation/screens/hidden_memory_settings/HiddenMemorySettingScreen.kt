@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.R
+import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
 import com.example.memories.feature.feature_other.presentation.BiometricResult
@@ -64,10 +65,10 @@ import com.example.memories.feature.feature_other.presentation.screens.component
 import com.example.memories.feature.feature_other.presentation.screens.components.SetupPinDialog
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.BiometricResultBottomSheet
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.BiometricSheetAction
-import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.HiddenDataAction
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.HiddenDataActionSheet
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.LockDurationSheet
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.LockMethodSheet
+import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.LockedAction
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.PinSuccessBottomSheet
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingEvents
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingScreenState
@@ -96,12 +97,59 @@ fun HiddenMemorySettingRoot(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HiddenMemorySettingScreen(
     onBack: () -> Unit = {},
-    state: HiddenMemorySettingScreenState = HiddenMemorySettingScreenState(),
+    state: UiState<HiddenMemorySettingScreenState> = UiState.Loading,
     events: Flow<HiddenScreenOneTimeEvent> = emptyFlow(),
     onEvent: (HiddenMemorySettingEvents) -> Unit = {}
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Hidden memories",
+                        fontFamily = Fraunces,
+                        fontSize = 23.sp
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        }
+    ) { innerPadding ->
+        when (state) {
+            // Shows no rows before the current lock is known, or a tap would skip it.
+            is UiState.Loading, is UiState.Error -> Unit
+
+            is UiState.Success -> HiddenMemorySettingContent(
+                state = state.data,
+                events = events,
+                onEvent = onEvent,
+                modifier = Modifier.padding(innerPadding)
+            )
+        }
+    }
+}
+
+@Composable
+private fun HiddenMemorySettingContent(
+    state: HiddenMemorySettingScreenState,
+    events: Flow<HiddenScreenOneTimeEvent>,
+    onEvent: (HiddenMemorySettingEvents) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showLockMethodSheet by rememberSaveable { mutableStateOf(false) }
@@ -119,21 +167,22 @@ fun HiddenMemorySettingScreen(
     }
     // The lock method that is saved once the device confirms it.
     var pendingLockMethod by rememberSaveable { mutableStateOf<LockMethod?>(null) }
-    var actionToConfirm by rememberSaveable { mutableStateOf<HiddenDataAction?>(null) }
-    // Confirmed already, runs once the current lock is passed.
-    var lockedAction by rememberSaveable { mutableStateOf<HiddenDataAction?>(null) }
+    var actionToConfirm by rememberSaveable { mutableStateOf<LockedAction?>(null) }
+    // Runs once the current lock is passed.
+    var lockedAction by rememberSaveable { mutableStateOf<LockedAction?>(null) }
     val biometricManager = remember(context) {
         (context as? AppCompatActivity)?.let { BiometricPromptManager(it) }
     }
 
-    fun runAction(action: HiddenDataAction) {
+    fun runAction(action: LockedAction) {
         lockedAction = null
-        onEvent(
-            when (action) {
-                HiddenDataAction.UNHIDE_ALL -> HiddenMemorySettingEvents.UnHideAllHiddenMemories
-                HiddenDataAction.DELETE_ALL -> HiddenMemorySettingEvents.DeleteAllHiddenMemories
-            }
-        )
+        when (action) {
+            LockedAction.CHANGE_LOCK_METHOD -> showLockMethodSheet = true
+            LockedAction.CHANGE_LOCK_DURATION -> showLockDurationSheet = true
+            LockedAction.CHANGE_PIN -> showPinSetupDialog = true
+            LockedAction.UNHIDE_ALL -> onEvent(HiddenMemorySettingEvents.UnHideAllHiddenMemories)
+            LockedAction.DELETE_ALL -> onEvent(HiddenMemorySettingEvents.DeleteAllHiddenMemories)
+        }
     }
 
     fun showDevicePrompt() {
@@ -144,6 +193,17 @@ fun HiddenMemorySettingScreen(
             description = action?.lockMessage ?: method.setupMessage(),
             lockMethod = method
         )
+    }
+
+    // Runs the action right away if there is no lock.
+    fun askForLock(action: LockedAction) {
+        if (state.currentLockMethod == LockMethod.NONE) {
+            runAction(action)
+        } else {
+            lockedAction = action
+            // A custom PIN is asked for by the dialog below.
+            if (state.currentLockMethod != LockMethod.CUSTOM_PIN) showDevicePrompt()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -183,12 +243,12 @@ fun HiddenMemorySettingScreen(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {}
 
-    HiddenMemorySettingContent(
+    HiddenMemorySettingRows(
         state = state,
-        onBack = onBack,
-        onLockMethodClick = { showLockMethodSheet = true },
-        onLockDurationClick = { showLockDurationSheet = true },
-        onPinClick = { showPinSetupDialog = true },
+        modifier = modifier,
+        onLockMethodClick = { askForLock(LockedAction.CHANGE_LOCK_METHOD) },
+        onLockDurationClick = { askForLock(LockedAction.CHANGE_LOCK_DURATION) },
+        onPinClick = { askForLock(LockedAction.CHANGE_PIN) },
         onDataActionClick = { actionToConfirm = it }
     )
 
@@ -220,16 +280,9 @@ fun HiddenMemorySettingScreen(
     actionToConfirm?.let { action ->
         HiddenDataActionSheet(
             action = action,
+            mustTypeDelete = state.currentLockMethod == LockMethod.NONE,
             onDismiss = { actionToConfirm = null },
-            onConfirm = {
-                if (state.currentLockMethod == LockMethod.NONE) {
-                    runAction(action)
-                } else {
-                    lockedAction = action
-                    // A custom PIN is asked for by the dialog below.
-                    if (state.currentLockMethod != LockMethod.CUSTOM_PIN) showDevicePrompt()
-                }
-            }
+            onConfirm = { askForLock(action) }
         )
     }
 
@@ -286,92 +339,64 @@ fun HiddenMemorySettingScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HiddenMemorySettingContent(
+private fun HiddenMemorySettingRows(
     state: HiddenMemorySettingScreenState,
-    onBack: () -> Unit,
     onLockMethodClick: () -> Unit,
     onLockDurationClick: () -> Unit,
     onPinClick: () -> Unit,
-    onDataActionClick: (HiddenDataAction) -> Unit
+    onDataActionClick: (LockedAction) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Hidden memories",
-                        fontFamily = Fraunces,
-                        fontSize = 23.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(top = 12.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
+    ) {
+        LockStatusCard(lockMethod = state.currentLockMethod)
+
+        SettingsSection {
+            ValueRow(
+                title = "Lock method",
+                value = state.currentLockMethod.title,
+                onClick = onLockMethodClick
+            )
+            ValueRow(
+                title = "Lock duration",
+                value = state.currentLockDuration.title,
+                onClick = onLockDurationClick
+            )
+            ValueRow(
+                title = "Set up or change PIN",
+                onClick = onPinClick,
+                showDivider = false
             )
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
-        ) {
-            LockStatusCard(lockMethod = state.currentLockMethod)
 
-            SettingsSection {
-                ValueRow(
-                    title = "Lock method",
-                    value = state.currentLockMethod.title,
-                    onClick = onLockMethodClick
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SettingsSection(title = "Data management") {
+                SettingsRow(
+                    icon = R.drawable.ic_not_hidden,
+                    title = LockedAction.UNHIDE_ALL.title,
+                    onClick = { onDataActionClick(LockedAction.UNHIDE_ALL) }
                 )
-                ValueRow(
-                    title = "Lock duration",
-                    value = state.currentLockDuration.title,
-                    onClick = onLockDurationClick
-                )
-                ValueRow(
-                    title = "Set up or change PIN",
-                    onClick = onPinClick,
+                SettingsRow(
+                    icon = R.drawable.ic_delete,
+                    title = LockedAction.DELETE_ALL.title,
+                    onClick = { onDataActionClick(LockedAction.DELETE_ALL) },
+                    isDestructive = true,
                     showDivider = false
                 )
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SettingsSection(title = "Data management") {
-                    SettingsRow(
-                        icon = R.drawable.ic_not_hidden,
-                        title = HiddenDataAction.UNHIDE_ALL.title,
-                        onClick = { onDataActionClick(HiddenDataAction.UNHIDE_ALL) }
-                    )
-                    SettingsRow(
-                        icon = R.drawable.ic_delete,
-                        title = HiddenDataAction.DELETE_ALL.title,
-                        onClick = { onDataActionClick(HiddenDataAction.DELETE_ALL) },
-                        isDestructive = true,
-                        showDivider = false
-                    )
-                }
-                Text(
-                    text = "Note: deleting hidden memories is permanent.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
+            Text(
+                text = "Note: deleting hidden memories is permanent.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
         }
     }
 }
@@ -496,7 +521,10 @@ private fun lockSettingsIntent(method: LockMethod?): Intent {
 private fun HiddenMemorySettingScreenPreview() {
     MemoriesTheme {
         HiddenMemorySettingScreen(
-            state = HiddenMemorySettingScreenState(currentLockMethod = LockMethod.DEVICE_BIOMETRIC)
+            state = UiState.Success(
+                HiddenMemorySettingScreenState(currentLockMethod = LockMethod.DEVICE_BIOMETRIC)
+            )
         )
     }
 }
+

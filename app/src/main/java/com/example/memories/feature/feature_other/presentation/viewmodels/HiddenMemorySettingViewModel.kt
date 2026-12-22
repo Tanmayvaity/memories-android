@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryRepository
+import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
@@ -11,7 +12,9 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.Hidden
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -30,23 +33,23 @@ class HiddenMemorySettingViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
 
-    val state = combine(
+    val state: StateFlow<UiState<HiddenMemorySettingScreenState>> = combine(
         appSettingRepository.hiddenMemoryLockMethod,
         appSettingRepository.hiddenMemoryLockDuration,
         appSettingRepository.isCustomPinSet
     ) { method, duration , isCustomPinSet ->
-        HiddenMemorySettingScreenState(
-            currentLockMethod = LockMethod.valueOf(method),
-            currentLockDuration = LockDuration.valueOf(duration),
-            isCustomPinSet = isCustomPinSet
+        UiState.Success(
+            HiddenMemorySettingScreenState(
+                currentLockMethod = LockMethod.valueOf(method),
+                currentLockDuration = LockDuration.valueOf(duration),
+                isCustomPinSet = isCustomPinSet
+            )
         )
     }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = HiddenMemorySettingScreenState(
-                currentLockMethod = LockMethod.NONE
-            )
+            initialValue = UiState.Loading
         )
 
     fun onEvent(event: HiddenMemorySettingEvents) {
@@ -54,7 +57,7 @@ class HiddenMemorySettingViewModel @Inject constructor(
             is HiddenMemorySettingEvents.SetLockMethod -> {
                 viewModelScope.launch {
                     appSettingRepository.setHiddenMemoryLockMethod(event.method)
-                    if(event.method != LockMethod.CUSTOM_PIN && state.value.isCustomPinSet){
+                    if(event.method != LockMethod.CUSTOM_PIN && appSettingRepository.isCustomPinSet.first()){
                         onEvent(SetCustomPin(""))
                     }
                 }

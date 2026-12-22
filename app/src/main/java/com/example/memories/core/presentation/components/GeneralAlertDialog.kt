@@ -84,7 +84,7 @@ fun GeneralAlertDialog(
 }
 
 
-/** Asks to confirm a deletion, or another action if not [isDestructive]; [isLoading] disables both buttons. */
+/** Asks to confirm a deletion, or another action if not [isDestructive]; [extraContent] goes above the buttons. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GeneralAlertSheet(
@@ -100,7 +100,9 @@ fun GeneralAlertSheet(
     isLoading: Boolean = false,
     @DrawableRes icon: Int = R.drawable.ic_delete,
     confirmText: String = "Delete",
-    isDestructive: Boolean = true
+    isDestructive: Boolean = true,
+    confirmEnabled: Boolean = true,
+    extraContent: @Composable () -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
@@ -149,17 +151,19 @@ fun GeneralAlertSheet(
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
+            extraContent()
             SheetButtons(
                 confirmText = confirmText,
                 loadingText = "Deleting…",
                 onCancel = onDismiss,
                 onConfirm = onConfirm,
+                confirmEnabled = confirmEnabled,
                 cancelEnabled = !isLoading,
                 isLoading = isLoading,
                 confirmColors = if (isDestructive) ButtonDefaults.buttonColors(
                     containerColor = colors.error,
                     contentColor = colors.onError,
-                    disabledContainerColor = colors.error.copy(alpha = 0.75f),
+                    disabledContainerColor = colors.error.copy(alpha = if (isLoading) 0.75f else 0.38f),
                     disabledContentColor = colors.onError,
                 ) else ButtonDefaults.buttonColors(),
                 modifier = Modifier.padding(top = 22.dp),

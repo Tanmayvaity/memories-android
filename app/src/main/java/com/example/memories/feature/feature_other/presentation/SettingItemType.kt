@@ -24,6 +24,10 @@ enum class GeneralSettingType(
         "Notifications", "Manage your notifications", R.drawable.ic_notification,
         SettingClickEvent.NOTIFICATION_ITEM_CLICK
     ),
+    CAMERA(
+        "Camera", "Capture and composition settings", R.drawable.ic_camera,
+        SettingClickEvent.CAMERA_ITEM_CLICK
+    ),
     STORAGE(
         "Storage", "View the app's storage information", R.drawable.ic_storage,
         SettingClickEvent.STORAGE_ITEM_CLICK
@@ -89,6 +93,7 @@ enum class AppInfoSettingType(
 
 enum class SettingClickEvent {
     NOTIFICATION_ITEM_CLICK,
+    CAMERA_ITEM_CLICK,
     STORAGE_ITEM_CLICK,
     ANALYTICS_ITEM_CLICK,
     DATABASE_BACKUP_ITEM_CLICK,

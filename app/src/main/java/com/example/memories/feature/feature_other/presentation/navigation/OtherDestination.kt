@@ -4,7 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.example.memories.feature.feature_other.presentation.screens.about.AboutScreen
-import com.example.memories.feature.feature_other.presentation.screens.camera_settings.CameraSettingsScreen
+import com.example.memories.feature.feature_other.presentation.screens.camera_settings.CameraSettingsRoot
 import com.example.memories.feature.feature_other.presentation.screens.delete_all_data.DeleteAllDataRoot
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.DeveloperInfoRoot
 import com.example.memories.feature.feature_other.presentation.screens.OtherRoot
@@ -52,6 +52,9 @@ fun NavGraphBuilder.createOtherGraph(
             onNavigateToStorage = { route ->
                 navController.navigate(route)
             },
+            onNavigateToCameraSettings = { route ->
+                navController.navigate(route)
+            },
             onNavigateToAnalytics = { route ->
                 navController.navigate(route)
             },
@@ -66,7 +69,7 @@ fun NavGraphBuilder.createOtherGraph(
 
     composable<AppScreen.CameraSettings> {
         onBottomBarVisibilityChange(false)
-        CameraSettingsScreen(
+        CameraSettingsRoot(
             onBack = {
                 navController.popBackStack()
             }

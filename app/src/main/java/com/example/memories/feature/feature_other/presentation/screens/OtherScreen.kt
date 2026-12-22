@@ -74,6 +74,7 @@ fun OtherRoot(
     onNavigateToHiddenMemorySettingScreen: (AppScreen.HiddenMemorySetting) -> Unit,
     onNavigateToHiddenMemory: (AppScreen.HiddenMemory) -> Unit,
     onNavigateToStorage: (AppScreen.Storage) -> Unit,
+    onNavigateToCameraSettings: (AppScreen.CameraSettings) -> Unit,
     onNavigateToAnalytics: (AppScreen.Analytics) -> Unit,
     onNavigateToRemoteSync: (AppScreen.RemoteSync) -> Unit,
     onBottomBarVisibilityToggle : (Boolean) -> Unit,
@@ -129,6 +130,10 @@ fun OtherRoot(
             when (event) {
                 SettingClickEvent.NOTIFICATION_ITEM_CLICK -> {
                     onNavigateToSettingsScreen(AppScreen.NotificationSettings)
+                }
+
+                SettingClickEvent.CAMERA_ITEM_CLICK -> {
+                    onNavigateToCameraSettings(AppScreen.CameraSettings)
                 }
 
                 SettingClickEvent.STORAGE_ITEM_CLICK -> {

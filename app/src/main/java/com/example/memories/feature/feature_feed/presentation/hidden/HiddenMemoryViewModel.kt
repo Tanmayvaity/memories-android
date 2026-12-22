@@ -6,11 +6,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.room.util.query
-import com.example.memories.core.domain.model.MemoryWithMediaModel
+import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.GetHiddenFeedUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
 import com.example.memories.feature.feature_feed.presentation.common.MemoryActionHandler
+import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
+import com.example.memories.feature.feature_feed.presentation.common.groupDay
+import com.example.memories.feature.feature_feed.presentation.common.withDateHeaders
 import com.example.memories.feature.feature_feed.presentation.feed_detail.MemoryDetailEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,10 +45,11 @@ class HiddenMemoryViewModel @Inject constructor(
 
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val memories: Flow<PagingData<MemoryWithMediaModel>> = _inputText
+    val memories: Flow<PagingData<MemoryListItem>> = _inputText
         .debounce(300)
         .flatMapLatest { query ->
             hiddenUseCase.getHiddenFeedUseCase(query)
+                .map { paged -> paged.withDateHeaders { it.groupDay(SortType.DateAdded) } }
         }
         .cachedIn(viewModelScope)
 

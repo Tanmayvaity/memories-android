@@ -6,12 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
-import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.domain.usecase.feed_usecase.FeedUseCaseWrapper
 import com.example.memories.feature.feature_feed.presentation.common.MemoryActionHandler
+import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
+import com.example.memories.feature.feature_feed.presentation.common.groupDay
+import com.example.memories.feature.feature_feed.presentation.common.withDateHeaders
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,9 +58,10 @@ class FeedViewModel @Inject constructor(
 
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val memories: Flow<PagingData<MemoryWithMediaModel>> = _appliedFilters
+    val memories: Flow<PagingData<MemoryListItem>> = _appliedFilters
         .flatMapLatest { filters ->
             feedUseCases.getFeedUseCase(filters.fetchType, filters.sortType, filters.orderByType)
+                .map { paged -> paged.withDateHeaders { it.groupDay(filters.sortType) } }
         }
         .cachedIn(viewModelScope)
 
@@ -79,7 +83,6 @@ class FeedViewModel @Inject constructor(
                         orderByType = state.value.orderByType
                     )
                 }
-                _state.update { it.copy(appliedSortType = it.sortType) }
             }
 
             is FeedEvents.ChangeFetchType -> {

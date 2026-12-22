@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -156,6 +157,8 @@ fun rememberActiveItemKey(
     listState: LazyListState,
     zoneTop: Float = 0f,
     zoneBottom: Float = 0.6f,
+    // Items that can become active, e.g. to skip headers.
+    isCandidate: (LazyListItemInfo) -> Boolean = { true },
 ): State<Any?> = remember(listState) {
     derivedStateOf {
         val layout = listState.layoutInfo
@@ -172,7 +175,7 @@ fun rememberActiveItemKey(
             .filter { item ->
                 val itemTop = item.offset.toFloat()
                 val itemBottom = (item.offset + item.size).toFloat()
-                itemBottom > zoneStartPx && itemTop < zoneEndPx
+                isCandidate(item) && itemBottom > zoneStartPx && itemTop < zoneEndPx
             }
             // of those, the one whose center is closest to zone center wins
             .minByOrNull { item ->
@@ -186,8 +189,11 @@ fun rememberActiveItemKey(
 
 
 @Composable
-fun rememberSettledActiveKey(listState: LazyListState): State<Any?> {
-    val rawActiveKey = rememberActiveItemKey(listState)   // from step 1
+fun rememberSettledActiveKey(
+    listState: LazyListState,
+    isCandidate: (LazyListItemInfo) -> Boolean = { true },
+): State<Any?> {
+    val rawActiveKey = rememberActiveItemKey(listState, isCandidate = isCandidate)   // from step 1
     val committedKey = remember { mutableStateOf<Any?>(null) }
 
     LaunchedEffect(listState) {

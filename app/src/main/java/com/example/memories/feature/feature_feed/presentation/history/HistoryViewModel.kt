@@ -1,17 +1,15 @@
 package com.example.memories.feature.feature_feed.presentation.history
 
 import android.annotation.SuppressLint
-import android.os.Build
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
-import androidx.paging.insertSeparators
-import androidx.paging.map
+import com.example.memories.core.util.isSameMonthAs
 import com.example.memories.feature.feature_feed.domain.usecase.history_usecase.HistoryUseCaseWrapper
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.toSectionState
+import com.example.memories.feature.feature_feed.presentation.common.withDateHeaders
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,34 +52,8 @@ class HistoryViewModel @Inject constructor(
         )
 
 
-    @RequiresApi(Build.VERSION_CODES.O)
     val memoriesByMonth = historyUseCaseWrapper.fetchAllMemories()
-        .map { pagingData ->
-            pagingData.map { memory ->
-                MemoryListItem.Entry(memory)
-            }
-                .insertSeparators { before, after ->
-                    when {
-                        after == null -> null
-                        before == null && after is MemoryListItem.Entry -> {
-                            MemoryListItem.MonthHeader(
-                                after.yearMonth(),
-                                anchorId = after.memory.memory.memoryId
-                            )
-                        }
-
-                        before is MemoryListItem.Entry &&
-                                after is MemoryListItem.Entry &&
-                                before.yearMonth() != after.yearMonth() ->
-                            MemoryListItem.MonthHeader(
-                                after.yearMonth(),
-                                anchorId = after.memory.memory.memoryId
-                            )
-
-                        else -> null
-                    }
-                }
-        }
+        .map { paged -> paged.withDateHeaders(Long::isSameMonthAs) { it.memoryForTimeStamp } }
         .catch { e ->
             e.printStackTrace()
             Log.e("HistoryViewModel", "error while fetching memories: ${e.message}")

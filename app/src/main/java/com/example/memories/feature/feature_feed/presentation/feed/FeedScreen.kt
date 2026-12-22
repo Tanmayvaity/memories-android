@@ -74,13 +74,12 @@ import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
 import com.example.memories.core.util.RevealBottomBarWhenNotScrollable
 import com.example.memories.core.util.hideWithCallback
-import com.example.memories.core.util.isSameDayAs
 import com.example.memories.core.util.rememberActiveItemKey
 import com.example.memories.core.util.rememberSettledActiveKey
 import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
-import com.example.memories.feature.feature_feed.presentation.common.groupDay
+import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItemCard
 import com.example.memories.feature.feature_feed.presentation.hidden.HiddenMemoryEvents
@@ -128,7 +127,7 @@ fun FeedScreen(
     onNavigateToMemoryCreate: (AppScreen.Memory) -> Unit = {},
     onBottomBarVisibilityToggle: (Boolean) -> Unit = {},
     onNavigateToSyncStatus: () -> Unit = {},
-    memories: LazyPagingItems<MemoryWithMediaModel>,
+    memories: LazyPagingItems<MemoryListItem>,
 ) {
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -148,7 +147,8 @@ fun FeedScreen(
         }
     }
     val activeKey = rememberSettledActiveKey(
-        listState = lazyListState
+        listState = lazyListState,
+        isCandidate = { it.contentType == MemoryListItem.Entry::class }
     )
 
 
@@ -299,52 +299,55 @@ fun FeedScreen(
             lazyListState = lazyListState,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            itemKey = { item -> item.memory.memoryId },
-            itemContentType = { "memory_item" },
-            itemHeader = { previous, item ->
-                val day = item.memory.groupDay(state.appliedSortType)
-                val previousDay = previous?.memory?.groupDay(state.appliedSortType)
-                if (day != null && (previousDay == null || !day.isSameDayAs(previousDay))) {
-                    DayHeader(timestamp = day, modifier = Modifier.animateItem())
+            itemKey = { it.key },
+            itemContentType = { it::class },
+        ) { item ->
+            when (item) {
+                is MemoryListItem.DateHeader -> DayHeader(
+                    timestamp = item.timestamp,
+                    modifier = Modifier.animateItem()
+                )
+
+                is MemoryListItem.Entry -> {
+                    val memory = item.memory
+                    val isPlayerActive = activeKey.value == item.key
+
+                    MemoryItemCard(
+                        modifier = Modifier.animateItem(),
+                        memoryItem = memory,
+                        isPlayerActive = isPlayerActive,
+                        headerDay = item.headerDate,
+                        onClick = {
+                            onNavigateToMemoryDetail(AppScreen.MemoryDetail(memory.memory.memoryId))
+                        },
+                        onHideButtonClick = {
+                            onEvent(
+                                FeedEvents.Action(
+                                    MemoryAction.ToggleHidden(
+                                        memory.memory.memoryId,
+                                        memory.memory.hidden
+                                    )
+                                )
+                            )
+                        },
+                        onFavouriteButtonClick = {
+                            onEvent(
+                                FeedEvents.Action(
+                                    MemoryAction.ToggleFavourite(
+                                        memory.memory.memoryId,
+                                        memory.memory.favourite
+                                    )
+                                )
+                            )
+                        },
+                        onDeleteButtonClick = {
+                            currentItem = memory
+                            showDeleteDialog = true
+                        },
+                        player = exoPlayer
+                    )
                 }
             }
-        ) { memory ->
-            val isPlayerActive = activeKey.value == memory.memory.memoryId
-
-            MemoryItemCard(
-                modifier = Modifier.animateItem(),
-                memoryItem = memory,
-                isPlayerActive = isPlayerActive,
-                headerDay = memory.memory.groupDay(state.appliedSortType),
-                onClick = {
-                    onNavigateToMemoryDetail(AppScreen.MemoryDetail(memory.memory.memoryId))
-                },
-                onHideButtonClick = {
-                    onEvent(
-                        FeedEvents.Action(
-                            MemoryAction.ToggleHidden(
-                                memory.memory.memoryId,
-                                memory.memory.hidden
-                            )
-                        )
-                    )
-                },
-                onFavouriteButtonClick = {
-                    onEvent(
-                        FeedEvents.Action(
-                            MemoryAction.ToggleFavourite(
-                                memory.memory.memoryId,
-                                memory.memory.favourite
-                            )
-                        )
-                    )
-                },
-                onDeleteButtonClick = {
-                    currentItem = memory
-                    showDeleteDialog = true
-                },
-                player = exoPlayer
-            )
         }
 
         if (showDeleteDialog && currentItem != null || state.isDeleting) {
@@ -409,11 +412,11 @@ fun FeedScreen(
 @Composable
 fun FeedScreenPreview(modifier: Modifier = Modifier) {
     MemoriesTheme {
-        val previewMemories = List(30) { MemoryWithMediaModel() }
+        val previewMemories = List(30) { MemoryListItem.Entry(MemoryWithMediaModel()) }
         FeedScreen(
             state = FeedState(),
             onEvent = {},
-            memories = flowOf(PagingData.from(previewMemories)).collectAsLazyPagingItems()
+            memories = flowOf(PagingData.from<MemoryListItem>(previewMemories)).collectAsLazyPagingItems()
         )
     }
 }

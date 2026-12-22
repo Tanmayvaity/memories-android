@@ -113,7 +113,9 @@ import com.example.memories.core.presentation.components.LargeHeadingText
 import com.example.memories.core.util.PlayButton
 import com.example.memories.core.util.formatTime
 import com.example.memories.feature.feature_feed.presentation.common.MemoriesStateContent
+import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
+import com.example.memories.feature.feature_feed.presentation.common.yearMonth
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.feed_detail.MemoryDetailRoot
 import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
@@ -197,7 +199,7 @@ fun HistoryScreen(
 
             when (val item = memoriesByMonth.peek(index)) {
                 is MemoryListItem.Entry -> if (isPreviewMode) YearMonth.now() else item.yearMonth()
-                is MemoryListItem.MonthHeader -> if (isPreviewMode) YearMonth.now() else item.yearMonth
+                is MemoryListItem.DateHeader -> if (isPreviewMode) YearMonth.now() else item.yearMonth()
                 null -> null
             }
         }
@@ -304,9 +306,9 @@ fun HistoryScreen(
                                             )
                                         }
 
-                                        is MemoryListItem.MonthHeader -> {
+                                        is MemoryListItem.DateHeader -> {
                                             HeadingText(
-                                                title = memory.yearMonth.format(
+                                                title = memory.yearMonth().format(
                                                     DateTimeFormatter.ofPattern("MMMM yyyy")
                                                 ),
                                                 textStyle = MaterialTheme.typography.titleLarge.copy(
@@ -319,12 +321,7 @@ fun HistoryScreen(
                                         }
                                     }
                                 },
-                                itemKey = { item ->
-                                    when (item) {
-                                        is MemoryListItem.Entry -> "entry_${item.memory.memory.memoryId}"
-                                        is MemoryListItem.MonthHeader -> "header_${item.anchorId}"
-                                    }
-                                },
+                                itemKey = { it.key },
                                 itemContentType = { item -> item::class.simpleName },
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 emptyContent = {
@@ -501,9 +498,9 @@ private fun ListModeContent(
                                 )
                             }
 
-                            is MemoryListItem.MonthHeader -> {
+                            is MemoryListItem.DateHeader -> {
                                 HeadingText(
-                                    title = memory.yearMonth.format(
+                                    title = memory.yearMonth().format(
                                         DateTimeFormatter.ofPattern("MMMM yyyy")
                                     ),
                                     textStyle = MaterialTheme.typography.titleLarge.copy(
@@ -516,12 +513,7 @@ private fun ListModeContent(
                             }
                         }
                     },
-                    itemKey = { item ->
-                        when (item) {
-                            is MemoryListItem.Entry -> "entry_${item.memory.memory.memoryId}"
-                            is MemoryListItem.MonthHeader -> "header_${item.anchorId}"
-                        }
-                    },
+                    itemKey = { it.key },
                     itemContentType = { item -> item::class.simpleName },
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     emptyContent = {

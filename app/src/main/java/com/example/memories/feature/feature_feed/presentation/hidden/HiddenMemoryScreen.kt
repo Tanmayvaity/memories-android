@@ -1,7 +1,9 @@
 package com.example.memories.feature.feature_feed.presentation.hidden
 
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,9 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -37,10 +39,13 @@ import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.core.util.rememberSettledActiveKey
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
+import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.components.SearchTextField
+import com.example.memories.feature.feature_feed.presentation.feed.components.DayHeader
 import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItemCard
 import com.example.memories.navigation.AppScreen
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
 
@@ -66,7 +71,7 @@ fun HiddenMemoryRoot(
 fun HiddenMemoryScreen(
     modifier: Modifier = Modifier,
     inputText: String = "",
-    memories: LazyPagingItems<MemoryWithMediaModel>,
+    memories: LazyPagingItems<MemoryListItem>,
     onEvent: (HiddenMemoryEvents) -> Unit = {},
     onNavigateToMemoryDetail: (AppScreen.MemoryDetail) -> Unit = {},
     onBack: () -> Unit = {}
@@ -87,7 +92,8 @@ fun HiddenMemoryScreen(
     }
 
     val activeKey = rememberSettledActiveKey(
-        listState = lazyListState
+        listState = lazyListState,
+        isCandidate = { it.contentType == MemoryListItem.Entry::class }
     )
 
     DisposableEffect(Unit) {
@@ -106,10 +112,10 @@ fun HiddenMemoryScreen(
             AppTopBar(
                 title = {
                     Text(
-                        text = "Hidden Memory Screen",
-                        fontWeight = FontWeight.SemiBold,
-
-                        )
+                        text = "Hidden memories",
+                        fontFamily = Fraunces,
+                        fontSize = 23.sp,
+                    )
                 },
                 showDivider = false,
                 showNavigationIcon = true,
@@ -128,7 +134,7 @@ fun HiddenMemoryScreen(
                 .fillMaxSize()
         ) {
             SearchTextField(
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 value = inputText,
                 onValueChange = { input ->
                     onEvent(HiddenMemoryEvents.InputTextChange(input))
@@ -137,45 +143,58 @@ fun HiddenMemoryScreen(
             PagedListContainer(
                 items = memories,
                 lazyListState = lazyListState,
-                itemKey = { item -> item.memory.memoryId },
-                itemContentType = { "memory_item" }
-            ) { memory ->
-                val isPlayerActive = activeKey.value == memory.memory.memoryId
-                MemoryItemCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .animateItem(),
-                    memoryItem = memory,
-                    onClick = {
-                        onNavigateToMemoryDetail(AppScreen.MemoryDetail(memory.memory.memoryId))
-                    },
-                    onHideButtonClick = {
-                        onEvent(
-                            HiddenMemoryEvents.Action(
-                                MemoryAction.ToggleHidden(
-                                    memory.memory.memoryId,
-                                    memory.memory.hidden
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                itemKey = { it.key },
+                itemContentType = { it::class },
+            ) { item ->
+                when (item) {
+                    is MemoryListItem.DateHeader -> DayHeader(
+                        timestamp = item.timestamp,
+                        modifier = Modifier.animateItem()
+                    )
+
+                    is MemoryListItem.Entry -> {
+                        val memory = item.memory
+                        val isPlayerActive = activeKey.value == item.key
+                        MemoryItemCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(),
+                            memoryItem = memory,
+                            headerDay = item.headerDate,
+                            onClick = {
+                                onNavigateToMemoryDetail(AppScreen.MemoryDetail(memory.memory.memoryId))
+                            },
+                            onHideButtonClick = {
+                                onEvent(
+                                    HiddenMemoryEvents.Action(
+                                        MemoryAction.ToggleHidden(
+                                            memory.memory.memoryId,
+                                            memory.memory.hidden
+                                        )
+                                    )
                                 )
-                            )
-                        )
-                    },
-                    onFavouriteButtonClick = {
-                        onEvent(
-                            HiddenMemoryEvents.Action(
-                                MemoryAction.ToggleFavourite(
-                                    memory.memory.memoryId,
-                                    memory.memory.favourite
+                            },
+                            onFavouriteButtonClick = {
+                                onEvent(
+                                    HiddenMemoryEvents.Action(
+                                        MemoryAction.ToggleFavourite(
+                                            memory.memory.memoryId,
+                                            memory.memory.favourite
+                                        )
+                                    )
                                 )
-                            )
+                            },
+                            onDeleteButtonClick = {
+                                currentItem = memory
+                                showDeleteSheet = true
+                            },
+                            isPlayerActive = isPlayerActive,
+                            player = exoPlayer
                         )
-                    },
-                    onDeleteButtonClick = {
-                        currentItem = memory
-                        showDeleteSheet = true
-                    },
-                    isPlayerActive = isPlayerActive,
-                    player = exoPlayer
-                )
+                    }
+                }
             }
         }
 
@@ -209,10 +228,10 @@ fun HiddenMemoryScreen(
 @Preview
 @Composable
 private fun HiddenMemoryScreenPreview() {
-    val previewMemories = List(30) { MemoryWithMediaModel() }
+    val previewMemories = List(30) { MemoryListItem.Entry(MemoryWithMediaModel()) }
     MemoriesTheme {
         HiddenMemoryScreen(
-            memories = flowOf(PagingData.from(previewMemories)).collectAsLazyPagingItems()
+            memories = flowOf(PagingData.from<MemoryListItem>(previewMemories)).collectAsLazyPagingItems()
         )
     }
 }

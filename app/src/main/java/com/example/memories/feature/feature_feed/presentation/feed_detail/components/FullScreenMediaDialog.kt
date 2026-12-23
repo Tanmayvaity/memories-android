@@ -1,54 +1,69 @@
 package com.example.memories.feature.feature_feed.presentation.feed_detail.components
 
-import android.annotation.SuppressLint
 import android.net.Uri
-import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import com.example.memories.R
-import com.example.memories.LocalTheme
+import androidx.core.view.WindowCompat
+import coil3.compose.AsyncImage
 import com.example.memories.core.domain.model.Type
 import com.example.memories.core.domain.model.UriType
-import com.example.memories.core.presentation.components.LoadingIconItem
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.util.formatTime
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
-import kotlin.to
+import kotlinx.coroutines.launch
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(ExperimentalMaterial3Api::class)
+/** Shows one memory's media full screen, always on a dark background. */
 @Composable
 fun FullScreenMediaDialog(
     onDismiss: () -> Unit,
@@ -57,8 +72,6 @@ fun FullScreenMediaDialog(
     page: Int = 0,
     memoryTitle: String = "Summer Beach Trip",
     memoryTime: Long = System.currentTimeMillis(),
-    isFavourite: Boolean = false,
-    onFavourite: () -> Unit = {},
     onDownload: (Uri, Type) -> Unit = {_,_ ->},
     onShare: (Uri) -> Unit = {},
     isDownloading: Boolean = false,
@@ -68,24 +81,14 @@ fun FullScreenMediaDialog(
 ) {
 
     val pagerState = rememberPagerState(initialPage = page) { uriList.size }
-    val previewMode = LocalInspectionMode.current
-    val darkTheme = LocalTheme.current
-    val scrollState = rememberScrollState()
-
+    val scope = rememberCoroutineScope()
 
     fun onActionsClickCallback(block: (Uri, Type) -> Unit) {
-        val currentUriPair : Pair<String?, Type?> = uriList[pagerState.currentPage].uri to uriList[pagerState.currentPage].type
-
-        currentUriPair.let { (uri,type) ->
-            if(uri == null || type == null) return@let
-            block(uri!!.toUri(),type!!)
-        }
-
-//        currentUriPair?.let { uri,type ->
-//            block(uri.toUri(),type)
-//        }
+        val current = uriList.getOrNull(pagerState.currentPage) ?: return
+        val uri = current.uri ?: return
+        val type = current.type ?: return
+        block(uri.toUri(), type)
     }
-
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -94,123 +97,57 @@ fun FullScreenMediaDialog(
             decorFitsSystemWindows = false
         ),
     ) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = { Text("") },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onDismiss,
-                            shape = RoundedCornerShape(15.dp),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.padding(start = 12.dp)
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
-                    },
-                )
-            },
-        ) { innerPadding ->
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { window ->
+                // The background is dark in both themes, so the system bar icons must be light.
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = false
+                    isAppearanceLightNavigationBars = false
+                }
+            }
+        }
+
+        MemoriesTheme(darkTheme = true) {
             Column(
                 modifier = Modifier
-                    .padding(innerPadding)
                     .fillMaxSize()
-                    .verticalScroll(scrollState),
-
-                ) {
-//                HorizontalPager(
-//                    state = pagerState,
-//                    modifier = Modifier.fillMaxSize()
-//                ) {pager ->
-//
-//                    AsyncImage(
-//                        model = if(previewMode) R.drawable.ic_launcher_background else uriList[pager],
-//                        contentDescription = "Media item $pager",
-//                        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-//                        modifier = Modifier.fillMaxWidth()
-//                    )
-//                }
-
-
+                    .background(MaterialTheme.colorScheme.background)
+                    .systemBarsPadding()
+            ) {
+                MediaViewerHeader(
+                    title = memoryTitle,
+                    date = memoryTime.formatTime(format = "dd MMM yyyy"),
+                    currentPage = pagerState.currentPage,
+                    pageCount = uriList.size,
+                    onClose = onDismiss
+                )
                 MediaPager(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
                     uris = uriList,
-                    pagerHeight = 420.dp,
                     imageContentScale = contentScale,
                     pagerState = pagerState,
-                    isActive = true
+                    isActive = true,
+                    showPageIndicator = false
                 )
-
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(
-                            text = memoryTitle,
-                            fontFamily = Fraunces,
-                            fontSize = 19.sp,
-                            letterSpacing = 0.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = memoryTime.formatTime(format = "dd MMM yyyy"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                    }
-                    MediaActionButton(
-                        drawableRes = if (isFavourite) R.drawable.ic_favourite_filled else R.drawable.ic_favourite,
-                        contentDescription = if (isFavourite) "Remove from favourites" else "Add to favourites",
-                        highlighted = isFavourite,
-                        onClick = onFavourite
-                    )
-                    MediaActionButton(
-                        drawableRes = R.drawable.ic_download,
-                        contentDescription = "Save this item",
-                        onClick = {
-                            onActionsClickCallback { uri,type ->
-                                onDownload(uri,type)
-                            }
+                if (uriList.size > 1) {
+                    MediaThumbnailRow(
+                        uriList = uriList,
+                        currentPage = pagerState.currentPage,
+                        onThumbnailClick = { index ->
+                            scope.launch { pagerState.animateScrollToPage(index) }
                         },
-                        isLoading = isDownloading
-                    )
-                    MediaActionButton(
-                        drawableRes = R.drawable.ic_share,
-                        contentDescription = "Share this item",
-                        onClick = {
-                            onActionsClickCallback { uri,_ ->
-                                onShare(uri)
-                            }
-
-                        },
-                        isLoading = isSharing
+                        modifier = Modifier.padding(top = 16.dp)
                     )
                 }
-                Text(
-                    text = "This saves or shares the one item you are looking at. The buttons on the memory share the whole card.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .fillMaxWidth()
-                        .background(
-                            MaterialTheme.colorScheme.secondaryContainer,
-                            RoundedCornerShape(18.dp)
-                        )
-                        .padding(horizontal = 15.dp, vertical = 13.dp)
+                MediaViewerButtons(
+                    onShare = { onActionsClickCallback { uri, _ -> onShare(uri) } },
+                    onDownload = { onActionsClickCallback(onDownload) },
+                    isSharing = isSharing,
+                    isDownloading = isDownloading,
+                    modifier = Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 16.dp)
                 )
             }
         }
@@ -218,30 +155,177 @@ fun FullScreenMediaDialog(
 }
 
 @Composable
-private fun MediaActionButton(
-    @DrawableRes drawableRes: Int,
-    contentDescription: String,
-    onClick: () -> Unit,
-    highlighted: Boolean = false,
-    isLoading: Boolean = false,
+private fun MediaViewerHeader(
+    title: String,
+    date: String,
+    currentPage: Int,
+    pageCount: Int,
+    onClose: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    LoadingIconItem(
-        drawableRes = drawableRes,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        isLoading = isLoading,
-        enabled = !isLoading,
-        shape = RoundedCornerShape(15.dp),
-        backgroundColor = if (highlighted) colors.tertiaryContainer else colors.secondaryContainer,
-        alpha = 1f,
-        color = if (highlighted) colors.onTertiaryContainer else colors.onSecondaryContainer,
-        iconSize = 20.dp
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        IconButton(
+            onClick = onClose,
+            shape = RoundedCornerShape(16.dp),
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = colors.onSurface.copy(alpha = 0.14f),
+                contentColor = colors.onSurface
+            ),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Close",
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                fontFamily = Fraunces,
+                fontSize = 16.sp,
+                lineHeight = 19.sp,
+                letterSpacing = 0.sp,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = date,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.sp,
+                color = colors.onSurfaceVariant
+            )
+        }
+        if (pageCount > 1) {
+            Text(
+                text = "${currentPage + 1} of $pageCount",
+                fontSize = 12.sp,
+                letterSpacing = 0.sp,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaThumbnailRow(
+    uriList: List<UriType>,
+    currentPage: Int,
+    onThumbnailClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentPage - 1).coerceAtLeast(0))
+
+    LaunchedEffect(currentPage) {
+        listState.animateScrollToItem((currentPage - 1).coerceAtLeast(0))
+    }
+
+    LazyRow(
+        state = listState,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 14.dp)
+    ) {
+        itemsIndexed(uriList) { index, item ->
+            val isCurrent = index == currentPage
+            val borderColor by animateColorAsState(
+                targetValue = if (isCurrent) colors.onSurface else colors.onSurface.copy(alpha = 0f),
+                animationSpec = tween(200),
+                label = "thumbnailBorder"
+            )
+            AsyncImage(
+                model = item.uri,
+                contentDescription = "Item ${index + 1} of ${uriList.size}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(62.dp)
+                    .border(
+                        width = 2.dp,
+                        color = borderColor,
+                        shape = RoundedCornerShape(18.dp)
+                    )
+                    .padding(4.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.secondaryContainer)
+                    .selectable(selected = isCurrent) { onThumbnailClick(index) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MediaViewerButtons(
+    onShare: () -> Unit,
+    onDownload: () -> Unit,
+    isSharing: Boolean,
+    isDownloading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedButton(
+            onClick = onShare,
+            enabled = !isSharing,
+            shape = shape,
+            border = BorderStroke(1.dp, colors.outline),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = colors.onSurface,
+                disabledContentColor = colors.onSurface
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(50.dp)
+        ) {
+            MediaViewerButtonContent(text = "Share", isLoading = isSharing)
+        }
+        Button(
+            onClick = onDownload,
+            enabled = !isDownloading,
+            shape = shape,
+            colors = ButtonDefaults.buttonColors(
+                disabledContainerColor = colors.primary,
+                disabledContentColor = colors.onPrimary
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .height(50.dp)
+        ) {
+            MediaViewerButtonContent(text = "Download", isLoading = isDownloading)
+        }
+    }
+}
+
+@Composable
+private fun MediaViewerButtonContent(text: String, isLoading: Boolean) {
+    if (isLoading) {
+        CircularProgressIndicator(
+            color = LocalContentColor.current,
+            strokeWidth = 2.dp,
+            modifier = Modifier.size(20.dp)
+        )
+    } else {
+        Text(text = text, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 
-@PreviewLightDark
+@Preview
 @Composable
 private fun FullScreenMediaDialogPreview() {
     val data = List(5) { UriType("", Type.IMAGE_JPG) }

@@ -63,7 +63,8 @@ fun MediaPager(
     // true: videos fill the pager (cropping edges) like ContentScale.Crop does for images
     fillVideo : Boolean = false,
     player : ExoPlayer? = null,
-    isActive : Boolean = false
+    isActive : Boolean = false,
+    showPageIndicator : Boolean = true
 ) {
     val context = LocalContext.current
     val activePlayer : ExoPlayer = remember {
@@ -196,13 +197,15 @@ fun MediaPager(
             }
         }
 
-        MediaPageIndicatorLine(
-            currentPage = pagerState.currentPage,
-            pageCount = pagerState.pageCount,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp),
-        )
+        if (showPageIndicator) {
+            MediaPageIndicatorLine(
+                currentPage = pagerState.currentPage,
+                pageCount = pagerState.pageCount,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 8.dp),
+            )
+        }
     }
 }
 

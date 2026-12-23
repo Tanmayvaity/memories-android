@@ -381,19 +381,8 @@ fun MemoryDetailScreen(
             memoryTitle = memory.memory.title,
             memoryTime = memory.memory.memoryForTimeStamp!!,
             page = pagerState.currentPage,
-            isFavourite = memory.memory.favourite,
             isDownloading = state.isDownloading,
             isSharing = state.isSharing,
-            onFavourite = {
-                onEvent(
-                    MemoryDetailEvents.Action(
-                        MemoryAction.ToggleFavourite(
-                            memory.memory.memoryId,
-                            memory.memory.favourite
-                        )
-                    )
-                )
-            },
             onDownload = { uri, type ->
                 onEvent(
                     MemoryDetailEvents.DownloadMedia(

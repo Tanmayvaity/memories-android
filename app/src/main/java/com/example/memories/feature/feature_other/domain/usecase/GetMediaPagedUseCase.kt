@@ -5,10 +5,10 @@ import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.repository.MemoryRepository
 import kotlinx.coroutines.flow.Flow
 
-class GetAllMediaPagedUseCase(
+class GetMediaPagedUseCase(
     private val repository: MemoryRepository
 ) {
-    operator fun invoke(showHidden: Boolean = false): Flow<PagingData<MediaModel>> {
-        return repository.getAllMediaPaged(showHidden)
+    operator fun invoke(hidden: Boolean): Flow<PagingData<MediaModel>> {
+        return repository.getMediaPaged(hidden)
     }
 }

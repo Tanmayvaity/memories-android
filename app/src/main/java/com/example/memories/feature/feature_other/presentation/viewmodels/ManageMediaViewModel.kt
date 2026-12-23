@@ -12,19 +12,26 @@ import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.Type
 import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
+import com.example.memories.feature.feature_other.presentation.screens.manage_media.MediaListItem
+import com.example.memories.feature.feature_other.presentation.screens.manage_media.withMonthHeaders
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.YearMonth
 import javax.inject.Inject
 import androidx.core.net.toUri
 import com.example.memories.core.util.toUriOrNull
@@ -40,10 +47,20 @@ class ManageMediaViewModel @Inject constructor(
     val showHidden: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
-    val media: Flow<PagingData<MediaModel>> =
+    val media: Flow<PagingData<MediaListItem>> =
         showHidden
-            .flatMapLatest { hidden -> mediaUseCase.getAllMediaPagedUseCase(hidden) }
+            .flatMapLatest { hidden -> mediaUseCase.getMediaPagedUseCase(hidden) }
+            .map { it.withMonthHeaders() }
             .cachedIn(viewModelScope)
+
+    /** Bytes used by each month's media; empty until they are counted. */
+    val monthSizes: StateFlow<Map<YearMonth, Long>> =
+        showHidden
+            .flatMapLatest { hidden ->
+                // Starts empty, or the other tab's sizes would show for a moment.
+                mediaUseCase.getMediaSizeByMonthUseCase(hidden).onStart { emit(emptyMap()) }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _state = MutableStateFlow(ManageMediaState())
     val state: StateFlow<ManageMediaState> = _state.asStateFlow()
@@ -153,6 +170,10 @@ class ManageMediaViewModel @Inject constructor(
             }
         }
     }
+
+    /** Length of the video in milliseconds, or null if it can't be read. */
+    suspend fun getVideoDuration(uri: String): Long? =
+        uri.toUriOrNull()?.let { mediaUseCase.getVideoDurationUseCase(it) }
 
     private suspend fun downloadSingle(uri: Uri?, type: Type): Result<String> {
         if (uri == null || type.isUnknownType()) {

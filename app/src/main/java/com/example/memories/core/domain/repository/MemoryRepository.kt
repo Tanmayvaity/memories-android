@@ -14,6 +14,7 @@ import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import kotlinx.coroutines.flow.Flow
+import java.time.YearMonth
 
 interface MemoryRepository {
 
@@ -61,7 +62,11 @@ interface MemoryRepository {
 
     fun searchMemories(query: String, showHidden: Boolean): Flow<PagingData<MemoryWithMediaModel>>
 
-    fun getAllMediaPaged(showHidden: Boolean): Flow<PagingData<MediaModel>>
+    /** Media of either the hidden or the visible memories, newest first. */
+    fun getMediaPaged(hidden: Boolean): Flow<PagingData<MediaModel>>
+
+    /** Total bytes of the same media, for each month it was added in. */
+    fun getMediaSizeByMonth(hidden: Boolean): Flow<Map<YearMonth, Long>>
 
     suspend fun updateMediaFavouriteState(mediaId: String, isFavourite: Boolean)
 

@@ -2,6 +2,7 @@ package com.example.memories.core.data.repository
 
 import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -24,6 +25,7 @@ import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.repository.MemoryRepository
+import com.example.memories.core.util.toYearMonth
 import com.example.memories.feature.feature_feed.domain.model.FetchType
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import java.time.YearMonth
 import javax.inject.Inject
 
 class MemoryRepositoryImpl @Inject constructor(
@@ -229,7 +232,7 @@ class MemoryRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getAllMediaPaged(showHidden: Boolean): Flow<PagingData<MediaModel>> {
+    override fun getMediaPaged(hidden: Boolean): Flow<PagingData<MediaModel>> {
         return Pager(
             config = PagingConfig(
                 pageSize = 30,
@@ -237,10 +240,18 @@ class MemoryRepositoryImpl @Inject constructor(
                 enablePlaceholders = false
             ),
             pagingSourceFactory = {
-                mediaDao.getAllMediaPaged(showHidden)
+                mediaDao.getMediaPaged(hidden)
             }
         ).flow.map { pagingData ->
             pagingData.map { it.toDomain() }
+        }
+    }
+
+    override fun getMediaSizeByMonth(hidden: Boolean): Flow<Map<YearMonth, Long>> {
+        return mediaDao.observeMedia(hidden).map { mediaList ->
+            mediaList
+                .groupBy { it.timeStamp.toYearMonth() }
+                .mapValues { (_, media) -> mediaManager.getInternalFilesSize(media.map { it.uri.toUri() }) }
         }
     }
 

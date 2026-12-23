@@ -1,5 +1,6 @@
 package com.example.memories.core.data.repository
 
+import android.net.Uri
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.testing.asSnapshot
@@ -29,6 +30,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 
 class MemoryRepositoryImplTest {
 
@@ -203,6 +207,23 @@ class MemoryRepositoryImplTest {
 
         assertEquals(1, snapshot.size)
         assertTrue(snapshot.first().mediaList.any { it.mediaId == "med1" })
+    }
+
+    // ---------- media ----------
+
+    @Test
+    fun getMediaSizeByMonth_addsUpTheFilesOfEachMonth() = runTest {
+        fun media(id: String, year: Int, month: Int) = memoryWithMedia("m1", mediaId = id).list.first().copy(
+            timeStamp = LocalDate.of(year, month, 15).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        )
+        every { mediaDao.observeMedia(true) } returns
+            flowOf(listOf(media("a", 2026, 11), media("b", 2026, 11), media("c", 2025, 11)))
+        coEvery { mediaManager.getInternalFilesSize(any()) } answers { firstArg<List<Uri>>().size * 10L }
+
+        assertEquals(
+            mapOf(YearMonth.of(2026, 11) to 20L, YearMonth.of(2025, 11) to 10L),
+            repository.getMediaSizeByMonth(hidden = true).first()
+        )
     }
 
     // ---------- helpers ----------

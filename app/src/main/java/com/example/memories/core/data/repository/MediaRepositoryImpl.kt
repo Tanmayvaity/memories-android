@@ -55,6 +55,10 @@ class MediaRepositoryImpl @Inject constructor(
         return mediaManager.deleteInternalMedia(uriList)
     }
 
+    override suspend fun getVideoDuration(uri: Uri): Long? {
+        return mediaManager.getVideoDuration(uri)
+    }
+
     override fun composeShader(
         filterType: FilterType,
         adjustValues: Map<AdjustType, Float>

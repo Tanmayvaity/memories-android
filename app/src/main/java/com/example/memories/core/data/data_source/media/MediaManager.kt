@@ -16,6 +16,7 @@ import android.graphics.Paint
 import android.graphics.Picture
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -616,6 +617,16 @@ class MediaManager(
     suspend fun deleteInternalFile(uri: Uri): Boolean = withContext(dispatcher) {
         val file = uri.path?.let { File(it) } ?: return@withContext true
         file.delete() || !file.exists()
+    }
+
+    /** Length of the video in milliseconds, or null if it can't be read. */
+    suspend fun getVideoDuration(uri: Uri): Long? = withContext(dispatcher) {
+        runCatching {
+            MediaMetadataRetriever().use { retriever ->
+                retriever.setDataSource(context, uri)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong()
+            }
+        }.getOrNull()
     }
 
     /** Total bytes of the saved photos and videos; a missing file counts as 0. */

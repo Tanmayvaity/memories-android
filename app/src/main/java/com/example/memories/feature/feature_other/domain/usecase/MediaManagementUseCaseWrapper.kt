@@ -12,7 +12,9 @@ import com.example.memories.core.domain.usecase.DownloadWithBitmapUseCase
  * reused from the feed/media-edit features.
  */
 data class MediaManagementUseCaseWrapper(
-    val getAllMediaPagedUseCase: GetAllMediaPagedUseCase,
+    val getMediaPagedUseCase: GetMediaPagedUseCase,
+    val getMediaSizeByMonthUseCase: GetMediaSizeByMonthUseCase,
+    val getVideoDurationUseCase: GetVideoDurationUseCase,
     val toggleMediaFavouriteUseCase: ToggleMediaFavouriteUseCase,
     val downloadWithBitmapUseCase: DownloadWithBitmapUseCase,
     val downloadVideoUseCase: DownloadVideoUseCase,

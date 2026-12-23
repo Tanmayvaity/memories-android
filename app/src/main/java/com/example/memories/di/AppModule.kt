@@ -138,7 +138,9 @@ import com.example.memories.feature.feature_other.data.repository.data_source.Sy
 import com.example.memories.feature.feature_other.domain.repository.RemoteUserService
 import com.example.memories.feature.feature_other.domain.repository.SystemRepository
 import com.example.memories.feature.feature_other.domain.usecase.DeleteCacheUseCase
-import com.example.memories.feature.feature_other.domain.usecase.GetAllMediaPagedUseCase
+import com.example.memories.feature.feature_other.domain.usecase.GetMediaPagedUseCase
+import com.example.memories.feature.feature_other.domain.usecase.GetMediaSizeByMonthUseCase
+import com.example.memories.feature.feature_other.domain.usecase.GetVideoDurationUseCase
 import com.example.memories.feature.feature_other.domain.usecase.GetStorageStatsUseCase
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
 import com.example.memories.feature.feature_other.domain.usecase.SystemUseCaseWrapper
@@ -746,7 +748,9 @@ object AppModule {
         mediaRepository: MediaRepository
     ): MediaManagementUseCaseWrapper {
         return MediaManagementUseCaseWrapper(
-            getAllMediaPagedUseCase = GetAllMediaPagedUseCase(memoryRepository),
+            getMediaPagedUseCase = GetMediaPagedUseCase(memoryRepository),
+            getMediaSizeByMonthUseCase = GetMediaSizeByMonthUseCase(memoryRepository),
+            getVideoDurationUseCase = GetVideoDurationUseCase(mediaRepository),
             toggleMediaFavouriteUseCase = ToggleMediaFavouriteUseCase(memoryRepository),
             downloadWithBitmapUseCase = DownloadWithBitmapUseCase(mediaRepository),
             downloadVideoUseCase = DownloadVideoUseCase(mediaRepository),

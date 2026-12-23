@@ -19,7 +19,10 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.Manage
 import java.io.File
 import java.net.URLConnection
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
@@ -196,6 +199,9 @@ val Any.TAG: String
 
 fun Long.isSameDayAs(other: Long): Boolean =
     formatTime(format = "yyyyMMdd") == other.formatTime(format = "yyyyMMdd")
+
+fun Long.toYearMonth(zone: ZoneId = ZoneId.systemDefault()): YearMonth =
+    YearMonth.from(Instant.ofEpochMilli(this).atZone(zone))
 
 fun Long.isSameMonthAs(other: Long): Boolean =
     formatTime(format = "yyyyMM") == other.formatTime(format = "yyyyMM")

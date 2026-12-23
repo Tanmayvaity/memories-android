@@ -1,6 +1,6 @@
 package com.example.memories.feature.feature_other.presentation.screens.manage_media.components
 
-import android.annotation.SuppressLint
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,19 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,31 +19,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.example.memories.R
 import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Type
 import com.example.memories.core.domain.model.UriType
-import com.example.memories.core.presentation.components.LoadingIconItem
+import com.example.memories.core.presentation.components.DarkFullScreenDialog
 import com.example.memories.core.presentation.components.MediaPager
+import com.example.memories.core.presentation.components.MediaViewerButton
+import com.example.memories.core.presentation.components.MediaViewerIconButton
 import com.example.memories.core.util.formatTime
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
 /**
- * Full screen viewer for a single piece of media opened from the Manage Media grid.
- * Surfaces the memory the media belongs to and lets the user favourite, download or share it.
- * Deletion is intentionally not offered here since media is tied to its memory.
+ * Shows one photo or video of the Manage media grid full screen, with the memory it belongs to.
+ * There is no delete here on purpose: media is only deleted through its memory.
  */
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaViewerDialog(
     media: MediaModel,
@@ -61,124 +53,126 @@ fun MediaViewerDialog(
     isDownloading: Boolean = false,
     isSharing: Boolean = false,
     onFavourite: (mediaId: String, currentFavouriteState: Boolean) -> Unit = { _, _ -> },
-    onDownload: (uri: android.net.Uri, type: Type) -> Unit = { _, _ -> },
-    onShare: (uri: android.net.Uri, type: Type) -> Unit = { _, _ -> },
-    onPlayVideo: (uri: android.net.Uri) -> Unit = {},
-    onOpenMemory: (memoryId: String) -> Unit = {},
-    onEdit: (uri: String) -> Unit = {}
+    onDownload: (uri: Uri, type: Type) -> Unit = { _, _ -> },
+    onShare: (uri: Uri, type: Type) -> Unit = { _, _ -> },
+    onPlayVideo: (uri: Uri) -> Unit = {},
+    onOpenMemory: (memoryId: String) -> Unit = {}
 ) {
     val pagerState = rememberPagerState { 1 }
-    val scrollState = rememberScrollState()
     var isFavourite by remember(media.mediaId) { mutableStateOf(media.favourite) }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+    DarkFullScreenDialog(onDismiss = onDismiss) {
+        ViewerHeader(
+            date = media.timeStamp.formatTime(format = "dd MMM yyyy"),
+            isFavourite = isFavourite,
+            onClose = onDismiss,
+            onFavourite = {
+                onFavourite(media.mediaId, isFavourite)
+                isFavourite = !isFavourite
+            }
         )
-    ) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = { Text("") },
-                    navigationIcon = {
-                        IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Close")
-                        }
-                    }
+        MediaPager(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
+            uris = listOf(UriType(media.uri, media.type)),
+            imageContentScale = ContentScale.Fit,
+            pagerState = pagerState,
+            isActive = true,
+            showPageIndicator = false
+        )
+        Column(
+            modifier = Modifier.padding(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (associatedMemory != null) {
+                MemorySource(title = associatedMemory.memory.title)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MediaViewerButton(
+                    text = "Share",
+                    onClick = { onShare(media.uri.toUri(), media.type) },
+                    isLoading = isSharing,
+                    modifier = Modifier.weight(1f)
+                )
+                MediaViewerButton(
+                    text = "Download",
+                    onClick = { onDownload(media.uri.toUri(), media.type) },
+                    isLoading = isDownloading,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-            ) {
-                MediaPager(
-                    modifier = Modifier.fillMaxWidth(),
-                    uris = listOf(UriType(media.uri, media.type)),
-                    imageContentScale = ContentScale.Fit,
-                    pagerState = pagerState,
-                    showPlayerController = true,
-                    isActive = true
-                )
-
-                if (associatedMemory != null) {
-                    val memory = associatedMemory.memory
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "From memory",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = memory.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = (memory.memoryForTimeStamp ?: memory.timeStamp)
-                                    .formatTime(format = "dd MMM yyyy"),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        TextButton(onClick = { onOpenMemory(memory.memoryId) }) {
-                            Text("Open")
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                modifier = Modifier.padding(start = 4.dp)
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (media.type.isImageFile()) {
-                        LoadingIconItem(
-                            drawableRes = R.drawable.ic_adjust,
-                            onClick = { onEdit(media.uri) }
-                        )
-                    }
-                    LoadingIconItem(
-                        drawableRes = if (isFavourite) R.drawable.ic_favourite_filled
-                        else R.drawable.ic_favourite,
-                        onClick = {
-                            onFavourite(media.mediaId, isFavourite)
-                            isFavourite = !isFavourite
-                        }
-                    )
-                    LoadingIconItem(
-                        drawableRes = R.drawable.ic_download,
-                        onClick = { onDownload(media.uri.toUri(), media.type) },
-                        isLoading = isDownloading
-                    )
-                    LoadingIconItem(
-                        drawableRes = R.drawable.ic_share,
-                        onClick = { onShare(media.uri.toUri(), media.type) },
-                        isLoading = isSharing
-                    )
-                }
-            }
+            MediaViewerButton(
+                text = "Open memory",
+                onClick = { onOpenMemory(media.memoryId) },
+                isFilled = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
+    }
+}
+
+@Composable
+private fun ViewerHeader(
+    date: String,
+    isFavourite: Boolean,
+    onClose: () -> Unit,
+    onFavourite: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        MediaViewerIconButton(
+            painter = rememberVectorPainter(Icons.Default.Close),
+            contentDescription = "Close",
+            onClick = onClose
+        )
+        Text(
+            text = date,
+            fontSize = 12.sp,
+            letterSpacing = 0.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        MediaViewerIconButton(
+            painter = painterResource(
+                if (isFavourite) R.drawable.ic_favourite_filled else R.drawable.ic_favourite
+            ),
+            contentDescription = if (isFavourite) "Remove from favourites" else "Add to favourites",
+            onClick = onFavourite
+        )
+    }
+}
+
+/** Names the memory that the media belongs to. */
+@Composable
+private fun MemorySource(title: String) {
+    Column(
+        modifier = Modifier.padding(bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "From memory",
+            fontSize = 12.sp,
+            lineHeight = 14.sp,
+            letterSpacing = 0.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = title.ifBlank { "Untitled" },
+            fontFamily = Fraunces,
+            fontSize = 18.sp,
+            lineHeight = 22.sp,
+            letterSpacing = 0.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

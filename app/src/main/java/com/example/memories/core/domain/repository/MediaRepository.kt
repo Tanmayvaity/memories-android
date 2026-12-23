@@ -39,6 +39,9 @@ interface MediaRepository {
         uriList : List<Uri>
     ) : Result<String>
 
+    /** Length of the video in milliseconds, or null if it can't be read. */
+    suspend fun getVideoDuration(uri: Uri): Long?
+
     /** Builds a single shader step combining a filter with a map of adjustment values. */
     fun composeShader(
         filterType: FilterType,

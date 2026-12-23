@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Upsert
 import com.example.memories.core.data.data_source.room.Entity.MediaEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MediaDao {
@@ -25,13 +26,18 @@ interface MediaDao {
     @Query("SELECT * FROM MediaEntity WHERE hidden = 1")
     suspend fun getAllHiddenMedia(): List<MediaEntity>
 
+    /** Media of either the hidden or the visible memories, newest first. */
     @Query("""
         SELECT media.* FROM MediaEntity AS media
-INNER JOIN MemoryEntity AS memory ON media.memory_id = memory.memory_id
-WHERE memory.hidden = :showHidden or memory.hidden = 0
-ORDER BY media.time_stamp DESC
+        INNER JOIN MemoryEntity AS memory ON media.memory_id = memory.memory_id
+        WHERE memory.hidden = :hidden
+        ORDER BY media.time_stamp DESC
     """)
-    fun getAllMediaPaged(showHidden: Boolean): PagingSource<Int, MediaEntity>
+    fun getMediaPaged(hidden: Boolean): PagingSource<Int, MediaEntity>
+
+    /** The same media as [getMediaPaged], all at once. */
+    @Query("SELECT * FROM MediaEntity WHERE memory_id IN (SELECT memory_id FROM MemoryEntity WHERE hidden = :hidden)")
+    fun observeMedia(hidden: Boolean): Flow<List<MediaEntity>>
 
     @Query("UPDATE MediaEntity SET favourite = :favourite WHERE media_id = :mediaId")
     suspend fun updateMediaFavourite(mediaId: String, favourite: Boolean)

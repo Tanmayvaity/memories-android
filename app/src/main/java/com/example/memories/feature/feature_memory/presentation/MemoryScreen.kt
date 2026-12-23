@@ -372,6 +372,7 @@ fun MemoryScreen(
                     showDatePicker = false
                 },
                 datePickerState = rememberDatePickerState(
+                    initialSelectedDate = state.memoryForTimeStamp,
                     selectableDates = object : SelectableDates {
                         override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                             return utcTimeMillis.datePickerMillisToLocalDate() <= LocalDate.now()

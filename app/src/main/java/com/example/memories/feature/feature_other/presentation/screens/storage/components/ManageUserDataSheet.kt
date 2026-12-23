@@ -1,85 +1,83 @@
 package com.example.memories.feature.feature_other.presentation.screens.storage.components
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.sp
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
+import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.SectionLabel
+import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
 import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.components.SearchTextField
-import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItem
-import com.example.memories.feature.feature_other.presentation.viewmodels.StorageEvents
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.window.DialogProperties
-import androidx.paging.PagingData
-import androidx.paging.compose.collectAsLazyPagingItems
-import com.example.memories.R
 import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-@SuppressLint("NewApi")
+private const val MEMORIES_TAB = 0
+
+/** Lists memories, tags and recent searches to open or delete. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManageUserDataSheet(
@@ -93,108 +91,76 @@ fun ManageUserDataSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     pagerState: PagerState = rememberPagerState(pageCount = { 2 }),
     showHidden: Boolean = false,
-    onMediaQueryChange: (String) -> Unit = {},
-    onEyeClick: () -> Unit = {},
+    onMemoryQueryChange: (String) -> Unit = {},
+    onShowHiddenChange: (Boolean) -> Unit = {},
     onDeleteMemories: (List<MemoryWithMediaModel>) -> Unit = {},
     onDeleteRecentSearch: (String) -> Unit = {},
     onClearAllRecentSearches: () -> Unit = {},
     onTagQueryChange: (String) -> Unit = {},
     onDeleteTags: (List<String>) -> Unit = {},
 ) {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    // Starts empty for each list, or "Delete" could remove memories that are no longer shown.
+    val selectedMemories = remember(showHidden) { mutableStateMapOf<String, MemoryWithMediaModel>() }
+    val selectedTagIds = remember { mutableStateMapOf<String, Unit>() }
+    var isConfirmingDelete by remember { mutableStateOf(false) }
+
+    val isMemoriesTab = pagerState.currentPage == MEMORIES_TAB
+    val selectedCount = if (isMemoriesTab) selectedMemories.size else selectedTagIds.size
+
+    fun clearSelection() {
+        if (isMemoriesTab) selectedMemories.clear() else selectedTagIds.clear()
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        onDismiss()
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "close sheet"
-                    )
-                }
-                Text(
-                    text = "Manage User Data",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
-
+            SheetHeader(selectedCount = selectedCount, onClearSelection = ::clearSelection)
             AnimatedSegmentedRow(
-                selectedIndex = selectedTab,
-                onSelect = {
-                    selectedTab = it
-                    scope.launch {
-                        pagerState.animateScrollToPage(selectedTab)
-                    }
-                },
-                options = listOf("Memories", "Searches & Tags"),
-                pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                selectedIndex = pagerState.currentPage,
+                onSelect = { scope.launch { pagerState.animateScrollToPage(it) } },
+                options = listOf("Memories", "Searches & tags"),
+                pagerPosition = pagerState.currentPage + pagerState.currentPageOffsetFraction,
+                modifier = Modifier.padding(top = 6.dp)
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             HorizontalPager(
-                state = pagerState
+                state = pagerState,
+                pageSpacing = 20.dp,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 14.dp)
             ) { page ->
-
-                when (page) {
-                    0 -> MemoriesTab(
+                if (page == MEMORIES_TAB) {
+                    MemoriesTab(
                         query = memoryQuery,
                         memories = latestMemories,
+                        selected = selectedMemories,
                         showHidden = showHidden,
-                        onEyeClick = onEyeClick,
-//                        onQueryChange = { onEvent(StorageEvents.MemoryQueryChange(it)) },
-                        onQueryChange = { query ->
-                            onMediaQueryChange(query)
-                        },
+                        onShowHiddenChange = onShowHiddenChange,
+                        onQueryChange = onMemoryQueryChange,
                         onMemoryClick = { id ->
                             onNavigateToMemoryDetail(id)
                             onDismiss()
-                        },
-                        onDeleteMemories = { memories ->
-//                            onEvent(StorageEvents.DeleteMemories(memories))
-                            onDeleteMemories(memories)
                         }
                     )
-
-                    else -> SearchesAndTagsTab(
+                } else {
+                    SearchesAndTagsTab(
                         tagQuery = tagQuery,
                         tags = tags,
+                        selectedTagIds = selectedTagIds,
                         recentSearches = recentSearches,
-                        onTagQueryChange = { query ->
-//                            onEvent(StorageEvents.TagQueryChange(it))
-                            onTagQueryChange(query)
-                        },
-                        onDeleteTags = { ids ->
-//                            onEvent(StorageEvents.DeleteTags(ids))
-                            onDeleteTags(ids)
-                        },
-                        onDeleteRecentSearch = { id ->
-//                            onEvent(StorageEvents.DeleteRecentSearch(id))
-                            onDeleteRecentSearch(id)
-                        },
-                        onClearAllRecentSearches = {
-//                            onEvent(StorageEvents.ClearAllRecentSearches)
-                            onClearAllRecentSearches()
-                        },
+                        onTagQueryChange = onTagQueryChange,
+                        onDeleteRecentSearch = onDeleteRecentSearch,
+                        onClearAllRecentSearches = onClearAllRecentSearches,
                         onRecentSearchClick = { id ->
                             onNavigateToMemoryDetail(id)
                             onDismiss()
@@ -202,8 +168,98 @@ fun ManageUserDataSheet(
                     )
                 }
             }
+            AnimatedVisibility(visible = selectedCount > 0) {
+                DeleteSelectedButton(onClick = { isConfirmingDelete = true })
+            }
         }
     }
+
+    if (isConfirmingDelete) {
+        DeleteSelectedSheet(
+            count = selectedCount,
+            isMemories = isMemoriesTab,
+            onDismiss = { isConfirmingDelete = false },
+            onConfirm = {
+                if (isMemoriesTab) onDeleteMemories(selectedMemories.values.toList())
+                else onDeleteTags(selectedTagIds.keys.toList())
+                clearSelection()
+            }
+        )
+    }
+}
+
+/** Shows the sheet's title, or the number of selected items. */
+@Composable
+private fun SheetHeader(selectedCount: Int, onClearSelection: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (selectedCount > 0) "$selectedCount selected" else "Manage user data",
+            fontFamily = Fraunces,
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 2.dp)
+        )
+        if (selectedCount > 0) {
+            ClayTextButton(text = "Clear selection", onClick = onClearSelection)
+        }
+    }
+}
+
+@Composable
+private fun DeleteSelectedButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        ),
+        modifier = Modifier
+            .padding(top = 12.dp, bottom = 16.dp)
+            .fillMaxWidth()
+            .height(52.dp)
+    ) {
+        Text(text = "Delete selected", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DeleteSelectedSheet(
+    count: Int,
+    isMemories: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val items = when {
+        isMemories -> if (count == 1) "memory" else "memories"
+        else -> if (count == 1) "tag" else "tags"
+    }
+    GeneralAlertSheet(
+        title = "Delete $count $items?",
+        content = if (isMemories) {
+            "This also deletes the photos and videos inside. This cannot be undone."
+        } else {
+            "Your memories stay, but they lose ${if (count == 1) "this tag" else "these tags"}. This cannot be undone."
+        },
+        state = sheetState,
+        onDismiss = { sheetState.hideWithCallback(scope, onDismiss) },
+        onConfirm = {
+            sheetState.hideWithCallback(scope) {
+                onDismiss()
+                onConfirm()
+            }
+        }
+    )
 }
 
 /* ---------------------------- Memories tab ---------------------------- */
@@ -212,73 +268,51 @@ fun ManageUserDataSheet(
 private fun MemoriesTab(
     query: String,
     memories: LazyPagingItems<MemoryWithMediaModel>,
+    selected: MutableMap<String, MemoryWithMediaModel>,
     showHidden: Boolean,
-    onEyeClick: () -> Unit,
+    onShowHiddenChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
-    onMemoryClick: (String) -> Unit,
-    onDeleteMemories: (List<MemoryWithMediaModel>) -> Unit
+    onMemoryClick: (String) -> Unit
 ) {
-    val selected = remember { mutableStateMapOf<String, MemoryWithMediaModel>() }
     val selectionMode = selected.isNotEmpty()
 
-    fun rowClick(item: MemoryWithMediaModel) {
+    fun toggle(item: MemoryWithMediaModel) {
         val id = item.memory.memoryId
-        if (selectionMode) {
-            if (selected.containsKey(id)) selected.remove(id) else selected[id] = item
-        } else {
-            onMemoryClick(id)
-        }
+        if (selected.containsKey(id)) selected.remove(id) else selected[id] = item
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        AnimatedVisibility(visible = selectionMode) {
-            SelectionActionBar(
-                count = selected.size,
-                onClear = { selected.clear() },
-                onDelete = {
-                    onDeleteMemories(selected.values.toList())
-                    selected.clear()
-                }
-            )
-
-        }
-        Spacer(modifier = Modifier.height(8.dp))
+        SheetSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = "Search memories"
+        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SearchTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
-                placeholder = "Search memories"
+            SelectableChip(
+                text = "Visible",
+                selected = !showHidden,
+                onClick = { if (showHidden) onShowHiddenChange(false) }
             )
-            IconButton(onClick = onEyeClick) {
-                Icon(
-                    painter = painterResource(
-                        if (showHidden) R.drawable.ic_hidden else R.drawable.ic_not_hidden
-                    ),
-                    contentDescription = if (showHidden) "Show visible memories"
-                    else "Show hidden memories"
-                )
-            }
+            SelectableChip(
+                text = "Hidden",
+                selected = showHidden,
+                onClick = { if (!showHidden) onShowHiddenChange(true) }
+            )
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Single paged source: all memories when the query is blank, search results otherwise.
         PagedListContainer(
             items = memories,
-            contentPadding = PaddingValues(vertical = 4.dp),
+            contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemKey = { it.memory.memoryId },
             emptyContent = {
                 CenterMessage(
                     when {
-                        showHidden && query.isBlank() -> "No hidden memories"
-                        query.isBlank() -> "No memories yet"
-                        else -> "No memories found"
+                        query.isNotBlank() -> "No memories found"
+                        showHidden -> "No hidden memories"
+                        else -> "No memories yet"
                     }
                 )
             }
@@ -287,8 +321,8 @@ private fun MemoriesTab(
             MemoryRowCard(
                 memoryItem = item,
                 selected = isSelected,
-                onClick = { rowClick(item) },
-                onLongClick = { selected[item.memory.memoryId] = item },
+                onClick = { if (selectionMode) toggle(item) else onMemoryClick(item.memory.memoryId) },
+                onLongClick = { toggle(item) },
                 trailingContent = {
                     if (selectionMode) SelectionMarker(selected = isSelected)
                 }
@@ -299,174 +333,119 @@ private fun MemoriesTab(
 
 @Composable
 private fun SelectionMarker(selected: Boolean) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .size(24.dp)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-            )
-            .border(
-                width = 2.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                shape = RoundedCornerShape(percent = 50)
-            ),
+            .padding(end = 4.dp)
+            .size(22.dp)
+            .background(if (selected) colors.primary else Color.Transparent, CircleShape)
+            .border(1.5.dp, if (selected) colors.primary else colors.outline, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp)
+                tint = colors.onPrimary,
+                modifier = Modifier.size(14.dp)
             )
         }
     }
 }
 
-/* ----------------------- Searches & Tags tab ----------------------- */
+/* ----------------------- Searches & tags tab ----------------------- */
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchesAndTagsTab(
     tagQuery: String,
     tags: SectionState<List<TagWithMemoryCountModel>>,
+    selectedTagIds: MutableMap<String, Unit>,
     recentSearches: SectionState<List<MemoryWithMediaModel>>,
     onTagQueryChange: (String) -> Unit,
-    onDeleteTags: (List<String>) -> Unit,
     onDeleteRecentSearch: (String) -> Unit,
     onClearAllRecentSearches: () -> Unit,
     onRecentSearchClick: (String) -> Unit
 ) {
-    val selectedTags = remember { mutableStateMapOf<String, Boolean>() }
-    val selectionMode = selectedTags.isNotEmpty()
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            AnimatedVisibility(visible = selectionMode) {
-                SelectionActionBar(
-                    count = selectedTags.size,
-                    onClear = { selectedTags.clear() },
-                    onDelete = {
-                        onDeleteTags(selectedTags.keys.toList())
-                        selectedTags.clear()
-                    }
-                )
-            }
-        }
-
-        item {
-            SearchTextField(
+            SheetSearchField(
                 value = tagQuery,
                 onValueChange = onTagQueryChange,
-                modifier = Modifier.fillMaxWidth(),
                 placeholder = "Search tags"
             )
         }
-
-        item {
-            Text(
-                text = "Tags",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
+        item { SectionLabel(text = "Tags") }
         item {
             SectionStateContainer(
                 state = tags,
-                loadingContent = {
-                    LoadingIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        showText = false
-                    )
-                },
+                loadingContent = { SectionLoading() },
                 emptyContent = { CenterMessage("No tags found", height = 120.dp) },
                 errorContent = { CenterMessage("Something went wrong", height = 120.dp) },
                 successContent = { tagList ->
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         tagList.forEach { tag ->
-                            val isSelected = selectedTags.containsKey(tag.tagId)
-                            FilterChip(
+                            val isSelected = selectedTagIds.containsKey(tag.tagId)
+                            SelectableChip(
+                                text = "#${tag.tagLabel} · ${tag.memoryCount}",
                                 selected = isSelected,
                                 onClick = {
-                                    if (isSelected) selectedTags.remove(tag.tagId)
-                                    else selectedTags[tag.tagId] = true
-                                },
-                                label = { Text("${tag.tagLabel} (${tag.memoryCount})") },
-                                leadingIcon = if (isSelected) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                        )
-                                    }
-                                } else null
+                                    if (isSelected) selectedTagIds.remove(tag.tagId)
+                                    else selectedTagIds[tag.tagId] = Unit
+                                }
                             )
                         }
                     }
                 }
             )
         }
-
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Recent Searches",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-                val showClearAll =
-                    recentSearches is SectionState.Success && recentSearches.data.isNotEmpty()
-                AnimatedVisibility(visible = showClearAll) {
-                    TextButton(onClick = onClearAllRecentSearches) {
-                        Text("Clear All")
-                    }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .alignByBaseline()
+                ) {
+                    SectionLabel(text = "Recent searches")
                 }
-            }
-        }
-
-        when (val rs = recentSearches) {
-            is SectionState.Success -> {
-                items(rs.data, key = { it.memory.memoryId }) { item ->
-                    MemoryItem(
-                        modifier = Modifier.animateItem(),
-                        type = item.mediaList.firstOrNull()?.type,
-                        title = item.memory.title,
-                        content = item.memory.content,
-                        imageUri = item.mediaList.firstOrNull()?.uri,
-                        memoryForTimeStamp = item.memory.memoryForTimeStamp ?: 0L,
-                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
-                        onClick = { onRecentSearchClick(item.memory.memoryId) },
-                        onIconClick = { onDeleteRecentSearch(item.memory.memoryId) }
+                if (recentSearches is SectionState.Success) {
+                    ClayTextButton(
+                        text = "Clear all",
+                        onClick = onClearAllRecentSearches,
+                        modifier = Modifier.alignByBaseline()
                     )
                 }
             }
-
-            is SectionState.Loading -> item {
-                LoadingIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    showText = false
+        }
+        when (recentSearches) {
+            is SectionState.Success -> items(
+                items = recentSearches.data,
+                key = { it.memory.memoryId }
+            ) { item ->
+                MemoryRowCard(
+                    memoryItem = item,
+                    onClick = { onRecentSearchClick(item.memory.memoryId) },
+                    modifier = Modifier.animateItem(),
+                    trailingContent = {
+                        IconButton(onClick = { onDeleteRecentSearch(item.memory.memoryId) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = "Remove from recent searches",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                 )
             }
 
-            else -> item { CenterMessage("No recent searches", height = 120.dp) }
+            is SectionState.Loading -> item { SectionLoading() }
+            is SectionState.Empty -> item { CenterMessage("No recent searches", height = 120.dp) }
+            is SectionState.Error -> item { CenterMessage("Something went wrong", height = 120.dp) }
         }
     }
 }
@@ -474,35 +453,60 @@ private fun SearchesAndTagsTab(
 /* ----------------------------- shared ----------------------------- */
 
 @Composable
-private fun SelectionActionBar(
-    count: Int,
-    onClear: () -> Unit,
-    onDelete: () -> Unit
+private fun SheetSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String
 ) {
-    Row(
+    SearchTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = placeholder,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        borderColor = MaterialTheme.colorScheme.outlineVariant
+    )
+}
+
+@Composable
+private fun SelectableChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) colors.primary else colors.surfaceContainerLow,
+        contentColor = if (selected) colors.onPrimary else colors.onSurface,
+        border = if (selected) null else BorderStroke(1.dp, colors.outline)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun ClayTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.tertiary)
+    ) {
+        Text(text = text, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SectionLoading() {
+    LoadingIndicator(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onClear) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Clear selection")
-        }
-        Text(
-            text = "$count selected",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Default.Delete,
-                contentDescription = "Delete selected",
-                tint = MaterialTheme.colorScheme.error
-            )
-        }
-    }
+            .height(120.dp),
+        showText = false
+    )
 }
 
 @Composable
@@ -521,33 +525,22 @@ private fun CenterMessage(text: String, height: Dp = 200.dp) {
     }
 }
 
-
 @OptIn(ExperimentalMaterial3Api::class)
-@Preview
 @PreviewLightDark
 @Composable
 private fun ManageUserDataSheetPreview() {
     MemoriesTheme {
-        val previewMemories = List(30) { MemoryWithMediaModel() }
+        val memories = List(5) { MemoryWithMediaModel() }
         ManageUserDataSheet(
             onDismiss = {},
             onNavigateToMemoryDetail = {},
             memoryQuery = "",
             tagQuery = "",
             tags = SectionState.Success(
-                listOf(
-                    TagWithMemoryCountModel(
-                        tagId = 1.toString(),
-                        tagLabel = "Memories",
-                        memoryCount = 23
-                    )
-                )
+                listOf(TagWithMemoryCountModel(tagId = "1", tagLabel = "travel", memoryCount = 23))
             ),
-            recentSearches = SectionState.Success(previewMemories),
-            latestMemories = flowOf(PagingData.from(previewMemories)).collectAsLazyPagingItems(),
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            pagerState = rememberPagerState(pageCount = { 2 }),
+            recentSearches = SectionState.Success(memories),
+            latestMemories = flowOf(PagingData.from(memories)).collectAsLazyPagingItems()
         )
     }
-
 }

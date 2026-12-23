@@ -107,9 +107,9 @@ fun StorageRoot(
         recentSearches = recentSearches,
         latestMemories = latestMemories,
         showHidden = showHidden,
-        onEyeClick = {
-            if (showHidden) viewModel.onEvent(StorageEvents.SetShowHidden(false))
-            else isAskingForLock = true
+        onShowHiddenChange = { show ->
+            if (show) isAskingForLock = true
+            else viewModel.onEvent(StorageEvents.SetShowHidden(false))
         }
     )
 
@@ -142,7 +142,7 @@ fun StorageScreen(
     latestMemories: LazyPagingItems<MemoryWithMediaModel> =
         flowOf(PagingData.empty<MemoryWithMediaModel>()).collectAsLazyPagingItems(),
     showHidden: Boolean = false,
-    onEyeClick: () -> Unit = {},
+    onShowHiddenChange: (Boolean) -> Unit = {},
 ) {
     var showChoiceSheet by remember { mutableStateOf(false) }
     var showUserDataSheet by remember { mutableStateOf(false) }
@@ -231,7 +231,7 @@ fun StorageScreen(
             recentSearches = recentSearches,
             latestMemories = latestMemories,
             showHidden = showHidden,
-            onEyeClick = onEyeClick,
+            onShowHiddenChange = onShowHiddenChange,
             onDeleteMemories = {
                 onEvent(StorageEvents.DeleteMemories(it))
             },
@@ -247,7 +247,7 @@ fun StorageScreen(
             onDeleteTags = {
                 onEvent(StorageEvents.DeleteTags(it))
             },
-            onMediaQueryChange = {
+            onMemoryQueryChange = {
                 onEvent(StorageEvents.MemoryQueryChange(it))
             }
         )

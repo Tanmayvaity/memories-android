@@ -1,5 +1,6 @@
 package com.example.memories.core.data.data_source.room
 
+import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -146,6 +147,21 @@ class MemoryDaoTest {
             setOf("content://media/s1", "content://media/s2"),
             dao.getHiddenMediaUris().toSet(),
         )
+    }
+
+    @Test
+    fun searchPaged_returnsEitherVisibleOrHiddenMemories() = runTest {
+        dao.insertMemory(TestEntities.memory("visible", title = "Trip", hidden = false))
+        dao.insertMemory(TestEntities.memory("secret", title = "Secret trip", hidden = true))
+
+        suspend fun search(showHidden: Boolean) =
+            dao.getAllMemoriesWithMediaBySearchPaged("trip", showHidden)
+                .load(PagingSource.LoadParams.Refresh(null, 10, false))
+                .let { it as PagingSource.LoadResult.Page }
+                .data.map { it.memory.memoryId }
+
+        assertEquals(listOf("visible"), search(showHidden = false))
+        assertEquals(listOf("secret"), search(showHidden = true))
     }
 
     @Test

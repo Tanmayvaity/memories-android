@@ -17,6 +17,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +32,9 @@ fun SearchTextField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "Search. . .",
+    shape: Shape = RoundedCornerShape(32.dp),
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    borderColor: Color = Color.Transparent,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -69,12 +73,12 @@ fun SearchTextField(
         keyboardActions = KeyboardActions(
             onSearch = { focusManager.clearFocus(force = true) }
         ),
-        shape = RoundedCornerShape(32.dp),
+        shape = shape,
         colors = TextFieldDefaults.colors(
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.secondaryContainer
+            focusedIndicatorColor = borderColor,
+            unfocusedIndicatorColor = borderColor,
+            focusedContainerColor = containerColor,
+            unfocusedContainerColor = containerColor
         )
     )
 }

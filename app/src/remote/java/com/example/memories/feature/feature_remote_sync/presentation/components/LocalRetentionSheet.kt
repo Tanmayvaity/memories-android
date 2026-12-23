@@ -1,30 +1,26 @@
 package com.example.memories.feature.feature_remote_sync.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -34,13 +30,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.memories.core.domain.model.LocalRetention
 import com.example.memories.core.domain.model.RetentionUnit
+import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
 import com.example.memories.ui.theme.MemoriesTheme
 
 private const val MAX_CUSTOM_AMOUNT = 999
@@ -59,7 +59,7 @@ private fun LocalRetention.toOption(): RetentionOption = when (this) {
 /** Short form for the settings row, e.g. "Forever", "3 months", "45 days". */
 fun LocalRetention.label(): String = when (this) {
     LocalRetention.Forever -> "Forever"
-    LocalRetention.Never -> "Never (removed once synced)"
+    LocalRetention.Never -> "Never"
     is LocalRetention.Keep -> periodLabel(amount, unit)
 }
 
@@ -99,32 +99,21 @@ fun LocalRetentionSheet(
         RetentionOption.NEVER -> LocalRetention.Never
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    RemoteSyncSheet(onDismiss = onDismiss, sheetState = sheetState) {
+        SheetHeading(
+            title = "Keep memories on this device",
+            description = "Once a memory is synced, this decides how long its copy stays on the phone.",
+        )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 16.dp)
-                .navigationBarsPadding(),
+                .padding(top = 18.dp)
+                .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = "Keep memories on this device",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Only memories that are safely synced to your account are ever removed.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-
-            RetentionOptionCard(
+            RetentionOptionRow(
                 title = "Forever",
                 description = "Never remove memories from this device",
-                selected = selected == RetentionOption.FOREVER,
+                isSelected = selected == RetentionOption.FOREVER,
                 onSelect = { selected = RetentionOption.FOREVER },
             )
             listOf(
@@ -132,93 +121,95 @@ fun LocalRetentionSheet(
                 RetentionOption.THREE_MONTHS to LocalRetention.ThreeMonths,
                 RetentionOption.SIX_MONTHS to LocalRetention.SixMonths,
             ).forEach { (option, preset) ->
-                RetentionOptionCard(
+                RetentionOptionRow(
                     title = "Keep ${preset.label()}",
                     description = "Remove synced memories older than ${preset.label()}",
-                    selected = selected == option,
+                    isSelected = selected == option,
                     onSelect = { selected = option },
                 )
             }
-            RetentionOptionCard(
-                title = "Custom",
-                description = customValue?.let { "Keep ${periodLabel(it, customUnit)}" } ?: "Choose your own period",
-                selected = selected == RetentionOption.CUSTOM,
-                onSelect = { selected = RetentionOption.CUSTOM },
-            ) {
-                AnimatedVisibility(visible = selected == RetentionOption.CUSTOM) {
-                    CustomPeriodInput(
-                        amount = customAmount,
-                        onAmountChange = { input ->
-                            customAmount = input.filter(Char::isDigit).take(3)
-                        },
-                        isAmountError = customAmount.isNotEmpty() && customValue == null,
-                        unit = customUnit,
-                        onUnitChange = { customUnit = it },
-                    )
-                }
-            }
-            RetentionOptionCard(
+            RetentionOptionRow(
                 title = "Never",
-                description = "Keep memories only until they're synced",
-                selected = selected == RetentionOption.NEVER,
+                description = "Removed once synced",
+                isSelected = selected == RetentionOption.NEVER,
                 onSelect = { selected = RetentionOption.NEVER },
             )
-
-            Button(
-                onClick = { result?.let(onSave) },
-                enabled = result != null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-            ) {
-                Text(text = "Save", modifier = Modifier.padding(vertical = 6.dp))
-            }
+            RetentionOptionRow(
+                title = "Custom",
+                description = customValue?.let { "Keep ${periodLabel(it, customUnit)}" }
+                    ?: "Choose your own period",
+                isSelected = selected == RetentionOption.CUSTOM,
+                onSelect = { selected = RetentionOption.CUSTOM },
+            )
+        }
+        AnimatedVisibility(visible = selected == RetentionOption.CUSTOM) {
+            CustomPeriodInput(
+                amount = customAmount,
+                onAmountChange = { input ->
+                    customAmount = input.filter(Char::isDigit).take(3)
+                },
+                isAmountError = customAmount.isNotEmpty() && customValue == null,
+                unit = customUnit,
+                onUnitChange = { customUnit = it },
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Button(
+            onClick = { result?.let(onSave) },
+            enabled = result != null,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .fillMaxWidth()
+                .height(54.dp),
+        ) {
+            Text(text = "Save", fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 @Composable
-private fun RetentionOptionCard(
+private fun RetentionOptionRow(
     title: String,
     description: String,
-    selected: Boolean,
+    isSelected: Boolean,
     onSelect: () -> Unit,
-    extraContent: @Composable () -> Unit = {},
 ) {
-    Card(
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        selected = isSelected,
         onClick = onSelect,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else Color.LightGray.copy(alpha = 0.5f),
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-        ),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        border = if (isSelected) BorderStroke(2.dp, colors.primary)
+        else BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { role = Role.RadioButton },
     ) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                RadioButton(selected = selected, onClick = onSelect)
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
+        ) {
+            RadioButton(selected = isSelected, onClick = null)
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
             }
-            extraContent()
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomPeriodInput(
     amount: String,
@@ -226,42 +217,46 @@ private fun CustomPeriodInput(
     isAmountError: Boolean,
     unit: RetentionUnit,
     onUnitChange: (RetentionUnit) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val indicatorPosition by animateFloatAsState(
+        targetValue = unit.ordinal.toFloat(),
+        label = "retentionUnitIndicator",
+    )
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp, end = 12.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         OutlinedTextField(
             value = amount,
             onValueChange = onAmountChange,
-            modifier = Modifier.width(88.dp),
             singleLine = true,
             isError = isAmountError,
-            placeholder = { Text("30") },
-            shape = RoundedCornerShape(12.dp),
+            placeholder = { Text(text = "30") },
+            textStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceContainerLow,
+                unfocusedContainerColor = colors.surfaceContainerLow,
+                errorContainerColor = colors.surfaceContainerLow,
+                unfocusedBorderColor = colors.outline,
+            ),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier
+                .width(86.dp)
+                .semantics { contentDescription = "Custom period amount" },
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-            RetentionUnit.entries.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = unit == option,
-                    onClick = { onUnitChange(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, RetentionUnit.entries.size),
-                    label = {
-                        Text(
-                            when (option) {
-                                RetentionUnit.DAYS -> "Days"
-                                RetentionUnit.WEEKS -> "Weeks"
-                                RetentionUnit.MONTHS -> "Months"
-                            }
-                        )
-                    },
-                )
-            }
-        }
+        AnimatedSegmentedRow(
+            selectedIndex = unit.ordinal,
+            options = listOf("Days", "Weeks", "Months"),
+            onSelect = { onUnitChange(RetentionUnit.entries[it]) },
+            pagerPosition = indicatorPosition,
+            modifier = Modifier
+                .weight(1f)
+                // As tall as the text field next to it.
+                .height(56.dp),
+        )
     }
 }
 

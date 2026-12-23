@@ -1,220 +1,150 @@
 package com.example.memories.feature.feature_remote_sync.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.memories.LocalTheme
 import com.example.memories.R
-import com.example.memories.core.util.noRippleClickable
 import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
-import com.example.memories.feature.feature_remote_sync.domain.model.SocialProvider
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
+import com.example.memories.ui.theme.SageDark
 
+/** The card at the top of the screen. It is dark in both themes. */
+@Composable
+fun AccountCardSurface(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val isDark = LocalTheme.current
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = if (isDark) colors.surfaceContainerHigh else colors.inverseSurface,
+        contentColor = if (isDark) colors.onSurface else colors.inverseOnSurface,
+        border = if (isDark) BorderStroke(1.dp, colors.outlineVariant) else null,
+        modifier = Modifier.fillMaxWidth(),
+        content = content
+    )
+}
+
+/** Who is signed in. [canSetUsername] offers to pick a username when there is none yet. */
 @Composable
 fun AccountCard(
-    user: RemoteUserData?,
-    connectedProviders: Set<SocialProvider>,
-    onSignOutClick: () -> Unit,
-    username: String? = null,
-    // Signed in without a handle: offer to pick one ("set it later" after skipping the sheet).
-    showSetUsername: Boolean = false,
-    onSetUsernameClick: () -> Unit = {},
-    onEditUsernameClick: () -> Unit = {},
-    isLoading: Boolean = false,
-    loadingMessage: String = "Signing in…",
+    user: RemoteUserData,
+    canSetUsername: Boolean,
+    onUsernameClick: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    val username = user.username
+    val displayName = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+    val title = displayName ?: user.email.orEmpty()
+    AccountCardSurface {
+        Column {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = user?.initials().orEmpty(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                AvatarTile {
+                    Text(
+                        text = title.firstOrNull()?.uppercase() ?: "?",
+                        fontFamily = Fraunces,
+                        fontSize = 22.sp,
+                        letterSpacing = 0.sp
+                    )
                 }
-                Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    if (isLoading) {
-                        Text(
-                            text = loadingMessage,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                    CardTitle(text = title)
+                    username?.let { CardText(text = "@$it") }
+                    if (displayName != null) user.email?.let { CardText(text = it) }
+                    SignedInPill(modifier = Modifier.padding(top = 9.dp))
+                }
+                if (username != null) {
+                    Surface(
+                        onClick = onUsernameClick,
+                        shape = RoundedCornerShape(13.dp),
+                        color = LocalContentColor.current.copy(alpha = 0.12f),
+                        contentColor = LocalContentColor.current,
+                        modifier = Modifier.align(Alignment.Top)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = "Edit username",
+                            modifier = Modifier
+                                .padding(11.dp)
+                                .size(18.dp)
                         )
-                        Text(
-                            text = "Please wait",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Text(
-                            text = user?.displayTitle().orEmpty(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        AnimatedVisibility(username != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "@$username",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_edit),
-                                    contentDescription = "Edit username",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .noRippleClickable(onClick = onEditUsernameClick)
-                                )
-                            }
-                        }
-                        Text(
-                            text = user?.email.orEmpty(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val linkedProviders = SocialProvider.entries.filter { it in connectedProviders }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            linkedProviders.forEach { provider ->
-                                Icon(
-                                    painter = painterResource(provider.iconRes),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                    tint = if (provider.tintWithTheme) MaterialTheme.colorScheme.primary
-                                    else Color.Unspecified
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-                            Text(
-                                text = linkedProviders.singleOrNull()
-                                    ?.let { "SIGNED IN WITH ${it.displayName.uppercase()}" }
-                                    ?: "${linkedProviders.size} SIGN-IN METHODS",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
                     }
                 }
             }
-            if (!isLoading && showSetUsername) {
+            if (canSetUsername) {
                 HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = LocalContentColor.current.copy(alpha = 0.14f),
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .noRippleClickable(onClick = onSetUsernameClick)
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .clickable(onClick = onUsernameClick)
+                        .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(
+                                LocalContentColor.current.copy(alpha = 0.12f),
+                                RoundedCornerShape(12.dp)
+                            )
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_at),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Set username",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Needed to be found, share and comment",
+                            text = "So other people can find you",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = LocalContentColor.current.copy(alpha = 0.7f)
                         )
                     }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        painter = painterResource(R.drawable.ic_right),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            if (!isLoading) {
-                HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .noRippleClickable(onClick = onSignOutClick)
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Sign Out",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_logout),
-                        contentDescription = "Sign Out",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
+                        tint = LocalContentColor.current.copy(alpha = 0.7f),
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -222,7 +152,65 @@ fun AccountCard(
     }
 }
 
-/** The name shown on the card: the display name, else the capitalised part of the email before '@'. */
+@Composable
+fun AvatarTile(content: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(54.dp)
+            .background(LocalContentColor.current.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun CardTitle(text: String) {
+    Text(
+        text = text,
+        fontFamily = Fraunces,
+        fontSize = 18.sp,
+        letterSpacing = 0.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+fun CardText(text: String) {
+    Text(
+        text = text,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+        color = LocalContentColor.current.copy(alpha = 0.7f)
+    )
+}
+
+@Composable
+private fun SignedInPill(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(SageDark.copy(alpha = 0.18f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .background(SageDark, CircleShape)
+        )
+        Text(
+            text = "Signed in",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = SageDark
+        )
+    }
+}
+
+/** The suggested display name: the current one, else the capitalised part of the email before '@'. */
 fun RemoteUserData.displayTitle(): String {
     displayName?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
     val localPart = email?.substringBefore("@").orEmpty()
@@ -234,16 +222,6 @@ fun RemoteUserData.displayTitle(): String {
     return email.orEmpty()
 }
 
-private fun RemoteUserData.initials(): String {
-    val source = displayTitle()
-    val parts = source.split(" ").filter { it.isNotBlank() }
-    return when {
-        parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
-        source.isNotBlank() -> source.take(2).uppercase()
-        else -> "?"
-    }
-}
-
 private val previewUser = RemoteUserData(
     uid = "preview-user-123",
     email = "tanmay@example.com",
@@ -251,51 +229,34 @@ private val previewUser = RemoteUserData(
     username = "tanmay.v",
 )
 
+@PreviewLightDark
 @Composable
-private fun AccountCardPreviewSurface(content: @Composable () -> Unit) {
+private fun AccountCardWithoutUsernamePreview() {
     MemoriesTheme {
-        Surface {
-            Box(modifier = Modifier.padding(16.dp)) { content() }
+        AccountCard(
+            user = previewUser.copy(displayName = null, username = null),
+            canSetUsername = true,
+            onUsernameClick = {}
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AccountCardLightPreview() {
+    MemoriesTheme(darkTheme = false) {
+        CompositionLocalProvider(LocalTheme provides false) {
+            AccountCard(user = previewUser, canSetUsername = false, onUsernameClick = {})
         }
     }
 }
 
-@PreviewLightDark
+@Preview
 @Composable
-private fun AccountCardWithUsernamePreview() {
-    AccountCardPreviewSurface {
-        AccountCard(
-            user = previewUser,
-            username = previewUser.username,
-            connectedProviders = setOf(SocialProvider.GOOGLE),
-            onSignOutClick = {},
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun AccountCardWithoutUsernamePreview() {
-    AccountCardPreviewSurface {
-        AccountCard(
-            user = previewUser.copy(displayName = null, username = null),
-            connectedProviders = SocialProvider.entries.toSet(),
-            onSignOutClick = {},
-            showSetUsername = true,
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun AccountCardLoadingPreview() {
-    AccountCardPreviewSurface {
-        AccountCard(
-            user = null,
-            connectedProviders = emptySet(),
-            onSignOutClick = {},
-            isLoading = true,
-            loadingMessage = "Creating account…",
-        )
+private fun AccountCardDarkPreview() {
+    MemoriesTheme(darkTheme = true) {
+        CompositionLocalProvider(LocalTheme provides true) {
+            AccountCard(user = previewUser, canSetUsername = false, onUsernameClick = {})
+        }
     }
 }

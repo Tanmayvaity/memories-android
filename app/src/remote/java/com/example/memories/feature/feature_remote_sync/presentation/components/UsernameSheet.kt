@@ -9,32 +9,27 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,19 +48,25 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.example.memories.LocalTheme
+import com.example.memories.core.presentation.components.SheetButtons
 import com.example.memories.feature.feature_remote_sync.domain.model.UsernameAvailability
 import com.example.memories.feature.feature_remote_sync.domain.model.UsernameValidator
 import com.example.memories.ui.theme.MemoriesTheme
+import com.example.memories.ui.theme.Sage
+import com.example.memories.ui.theme.SageDark
+import com.example.memories.ui.theme.SageDeep
 import kotlinx.coroutines.launch
 
 private const val MAX_DISPLAY_NAME_LENGTH = 30
+private const val USERNAME_HINT = "Letters, numbers, . and _"
 
 /**
  * Lets the user claim a unique handle and, optionally, a display name.
  *
  * First time ([currentUsername] null): the handle is optional, but skipping is confirmed. Any
- * dismissal (Skip, swipe, scrim tap, back) opens a dialog that explains what they lose; confirming
- * or dismissing it closes both, "Choose username" returns to the sheet.
+ * dismissal (Skip, swipe, scrim tap, back) opens a sheet that explains what they lose; confirming
+ * or dismissing it closes both, "Cancel" returns to the username.
  *
  * Editing ([currentUsername] set): the fields start with the current values and any dismissal
  * just closes the sheet, since the user keeps their handle.
@@ -83,7 +84,7 @@ fun UsernameSheet(
     isSaving: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
-    var showSkipDialog by rememberSaveable { mutableStateOf(false) }
+    var showSkipSheet by rememberSaveable { mutableStateOf(false) }
     var allowHide by rememberSaveable { mutableStateOf(false) }
     // Read through State so the sheet state's lambda (a remember key) doesn't change with it.
     val saving by rememberUpdatedState(isSaving)
@@ -94,7 +95,7 @@ fun UsernameSheet(
         confirmValueChange = { target ->
             // Swipe down and scrim taps ask first instead of closing the sheet.
             if (target == SheetValue.Hidden && !allowHide && !editing) {
-                if (!saving) showSkipDialog = true
+                if (!saving) showSkipSheet = true
                 false
             } else {
                 true
@@ -103,17 +104,17 @@ fun UsernameSheet(
     )
 
     fun close() {
-        showSkipDialog = false
+        showSkipSheet = false
         allowHide = true
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = { if (allowHide || isEditing) onDismiss() else showSkipDialog = true },
+    RemoteSyncSheet(
+        onDismiss = { if (allowHide || isEditing) onDismiss() else showSkipSheet = true },
         sheetState = sheetState,
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
-        BackHandler(enabled = !isSaving) { if (isEditing) close() else showSkipDialog = true }
+        BackHandler(enabled = !isSaving) { if (isEditing) close() else showSkipSheet = true }
         UsernameSheetContent(
             defaultName = defaultName,
             isEditing = isEditing,
@@ -123,14 +124,14 @@ fun UsernameSheet(
             isSaving = isSaving,
             onUsernameChange = onUsernameChange,
             onSave = onSave,
-            onSkip = { if (isEditing) close() else showSkipDialog = true },
+            onSkip = { if (isEditing) close() else showSkipSheet = true },
         )
     }
 
-    if (showSkipDialog) {
-        SkipUsernameDialog(
+    if (showSkipSheet) {
+        SkipUsernameSheet(
             onSkip = ::close,
-            onChooseUsername = { showSkipDialog = false },
+            onChooseUsername = { showSkipSheet = false },
         )
     }
 }
@@ -157,93 +158,85 @@ fun UsernameSheetContent(
     }
     val canSave = !isSaving && username.isNotEmpty() && availability == UsernameAvailability.Available
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = if (isEditing) "Edit username" else "Choose a username",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = "Your username lets friends find you, share memories with you and see your " +
-                    "comments. You can change it later.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp),
+    val isAvailable = username.isNotEmpty() && availability == UsernameAvailability.Available
+    val availableColor = if (LocalTheme.current) SageDark else Sage
+
+    Column(modifier = modifier) {
+        SheetHeading(
+            title = if (isEditing) "Edit username" else "Choose a username",
+            description = "This is the name that shows on shared memories and comments. " +
+                    "You can change it later.",
         )
 
-        OutlinedTextField(
+        SheetTextField(
+            label = "Username",
             value = username,
             onValueChange = { input ->
                 username = UsernameValidator.normalize(input).take(UsernameValidator.MAX_LENGTH)
                 onUsernameChange(username)
             },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = "Username") },
-            prefix = { Text(text = "@") },
-            singleLine = true,
+            prefix = "@",
             enabled = !isSaving,
             isError = username.isNotEmpty() &&
                     (availability is UsernameAvailability.Invalid || availability == UsernameAvailability.Taken),
-            supportingText = {
-                AvailabilityLine(
-                    availability = availability,
-                    isCurrent = isEditing && username == initialUsername,
-                    hasInput = username.isNotEmpty(),
-                )
-            },
-            shape = RoundedCornerShape(12.dp),
+            borderColor = if (isAvailable) availableColor else MaterialTheme.colorScheme.outline,
+            focusedBorderColor = if (isAvailable) availableColor else MaterialTheme.colorScheme.primary,
+            trailingIcon = if (isAvailable) {
+                { AvailableBadge(color = availableColor) }
+            } else null,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 keyboardType = KeyboardType.Ascii,
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
             ),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        AvailabilityLine(
+            availability = availability,
+            isCurrent = isEditing && username == initialUsername,
+            hasInput = username.isNotEmpty(),
         )
 
-        OutlinedTextField(
+        SheetTextField(
+            label = "Display name (optional)",
             value = displayName,
             onValueChange = { displayName = it.take(MAX_DISPLAY_NAME_LENGTH) },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = "Display name (optional)") },
-            placeholder = { Text(text = defaultName) },
-            singleLine = true,
+            placeholder = defaultName,
             enabled = !isSaving,
-            shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done,
             ),
         )
 
-        Button(
-            onClick = { onSave(username, displayName) },
-            enabled = canSave,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .height(50.dp),
-        ) {
-            if (isSaving) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-            } else {
-                Text(text = "Save")
-            }
-        }
-        TextButton(
-            onClick = onSkip,
-            enabled = !isSaving,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = if (isEditing) "Cancel" else "Skip for now")
-        }
+        SheetButtons(
+            confirmText = "Save",
+            cancelText = if (isEditing) "Cancel" else "Skip for now",
+            onCancel = onSkip,
+            onConfirm = { onSave(username, displayName) },
+            confirmEnabled = canSave,
+            cancelEnabled = !isSaving,
+            isLoading = isSaving,
+            modifier = Modifier.padding(top = 22.dp),
+        )
+    }
+}
+
+@Composable
+private fun AvailableBadge(color: Color) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(22.dp)
+            .background(color, CircleShape),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 
@@ -252,6 +245,7 @@ private data class AvailabilityVisual(
     val text: String,
     val color: Color,
     val showSpinner: Boolean = false,
+    val isVerdict: Boolean = false,
 )
 
 /**
@@ -266,7 +260,7 @@ private fun AvailabilityLine(
 ) {
     val visual = when {
         !hasInput -> AvailabilityVisual(
-            text = "Letters, numbers, . and _",
+            text = USERNAME_HINT,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         availability == UsernameAvailability.Idle || availability == UsernameAvailability.Checking ->
@@ -281,7 +275,8 @@ private fun AvailabilityLine(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         ) else AvailabilityVisual(
             text = "Available",
-            color = Color(0xFF2E7D32),
+            color = if (LocalTheme.current) SageDark else SageDeep,
+            isVerdict = true,
         )
         availability == UsernameAvailability.Taken -> AvailabilityVisual(
             text = "That username is taken",
@@ -297,56 +292,72 @@ private fun AvailabilityLine(
         )
     }
 
-    AnimatedContent(
-        targetState = visual,
-        transitionSpec = {
-            // The verdict rises into place as the old line falls away.
-            (fadeIn(tween(durationMillis = 180, delayMillis = 40)) +
-                    slideInVertically(tween(durationMillis = 220)) { height -> height / 2 })
-                .togetherWith(
-                    fadeOut(tween(durationMillis = 120)) +
-                            slideOutVertically(tween(durationMillis = 220)) { height -> -height / 2 }
-                )
-                .using(SizeTransform(clip = false))
-        },
-        label = "username availability",
-    ) { target ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (target.showSpinner) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(12.dp),
-                    strokeWidth = 1.5.dp,
+    Row(
+        modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedContent(
+            targetState = visual,
+            transitionSpec = {
+                // The verdict rises into place as the old line falls away.
+                (fadeIn(tween(durationMillis = 180, delayMillis = 40)) +
+                        slideInVertically(tween(durationMillis = 220)) { height -> height / 2 })
+                    .togetherWith(
+                        fadeOut(tween(durationMillis = 120)) +
+                                slideOutVertically(tween(durationMillis = 220)) { height -> -height / 2 }
+                    )
+                    .using(SizeTransform(clip = false))
+            },
+            label = "username availability",
+            modifier = Modifier.weight(1f),
+        ) { target ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (target.showSpinner) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 1.5.dp,
+                        color = target.color,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    text = target.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (target.isVerdict) FontWeight.SemiBold else FontWeight.Normal,
                     color = target.color,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
             }
-            Text(text = target.text, color = target.color)
+        }
+        if (hasInput && availability !is UsernameAvailability.Invalid) {
+            Text(
+                text = USERNAME_HINT,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
+/** Swiping it away counts as skipping too. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SkipUsernameDialog(
+private fun SkipUsernameSheet(
     onSkip: () -> Unit,
     onChooseUsername: () -> Unit,
 ) {
-    AlertDialog(
-        // Dismissing the warning counts as accepting it.
-        onDismissRequest = onSkip,
-        title = { Text(text = "Skip username?") },
-        text = {
-            Text(
-                text = "Without a username, friends can't find you or share memories with you, " +
-                        "and you won't be able to comment. You can set one later from your account."
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onChooseUsername) { Text(text = "Choose username") }
-        },
-        dismissButton = {
-            TextButton(onClick = onSkip) { Text(text = "Skip") }
-        },
-    )
+    RemoteSyncSheet(onDismiss = onSkip) {
+        SheetHeading(
+            title = "Skip username?",
+            description = "A username is how other people will find you later. You can set one at " +
+                    "any time from Remote sync.",
+        )
+        SheetButtons(
+            confirmText = "Skip",
+            onCancel = onChooseUsername,
+            onConfirm = onSkip,
+            modifier = Modifier.padding(top = 22.dp),
+        )
+    }
 }
 
 @PreviewLightDark
@@ -442,8 +453,8 @@ private fun UsernameSheetEditingPreview() {
 
 @PreviewLightDark
 @Composable
-private fun SkipUsernameDialogPreview() {
+private fun SkipUsernameSheetPreview() {
     MemoriesTheme {
-        SkipUsernameDialog(onSkip = {}, onChooseUsername = {})
+        SkipUsernameSheet(onSkip = {}, onChooseUsername = {})
     }
 }

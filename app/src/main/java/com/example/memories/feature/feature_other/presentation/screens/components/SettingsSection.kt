@@ -150,6 +150,52 @@ fun SettingsRow(
     }
 }
 
+/** A row without an icon that shows its current [value] before the arrow. */
+@Composable
+fun SettingsValueRow(
+    title: String,
+    onClick: () -> Unit,
+    value: String? = null,
+    showDivider: Boolean = true
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        value?.let {
+            Text(
+                text = it,
+                fontSize = 13.sp,
+                letterSpacing = 0.sp,
+                color = colors.onSurfaceVariant
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_right),
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(17.dp)
+        )
+    }
+    if (showDivider) {
+        HorizontalDivider(
+            color = colors.outlineVariant,
+            modifier = Modifier.padding(horizontal = 15.dp)
+        )
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun SettingsSectionPreview() {

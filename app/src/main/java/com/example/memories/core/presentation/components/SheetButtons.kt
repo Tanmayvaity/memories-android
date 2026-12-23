@@ -36,6 +36,7 @@ fun SheetButtons(
     cancelEnabled: Boolean = true,
     confirmColors: ButtonColors = ButtonDefaults.buttonColors(),
     loadingText: String? = null,
+    cancelText: String = "Cancel",
 ) {
     val shape = RoundedCornerShape(18.dp)
     val padding = PaddingValues(horizontal = 12.dp)
@@ -56,7 +57,7 @@ fun SheetButtons(
                 .weight(1f)
                 .height(52.dp),
         ) {
-            Text(text = "Cancel", fontWeight = FontWeight.SemiBold)
+            Text(text = cancelText, fontWeight = FontWeight.SemiBold)
         }
         Button(
             onClick = onConfirm,

@@ -10,8 +10,5 @@ enum class SocialProvider(
 ) {
     GOOGLE("Google", R.drawable.ic_google, tintWithTheme = false),
     FACEBOOK("Facebook", R.drawable.ic_facebook, tintWithTheme = false),
-    GITHUB("GitHub", R.drawable.ic_github, tintWithTheme = true);
-
-    /** Kept here so the width reservation and the rendered text can't drift apart. */
-    val buttonLabel: String get() = "Continue with $displayName"
+    GITHUB("GitHub", R.drawable.ic_github, tintWithTheme = true)
 }

@@ -1,30 +1,31 @@
 package com.example.memories.feature.feature_remote_sync.presentation
 
-import com.example.memories.feature.feature_remote_sync.presentation.components.label
-import com.example.memories.feature.feature_remote_sync.presentation.components.LocalRetentionSheet
-import com.example.memories.core.domain.model.LocalRetention
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.Icons
-import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +35,9 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -42,21 +46,23 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.core.presentation.UiState
-import com.example.memories.core.presentation.components.AppTopBar
-import com.example.memories.core.presentation.components.SettingCard
-import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsValueRow
 import com.example.memories.feature.feature_remote_sync.domain.model.ProviderLinkAction
+import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
 import com.example.memories.feature.feature_remote_sync.domain.model.SocialProvider
 import com.example.memories.feature.feature_remote_sync.presentation.components.AccountCard
 import com.example.memories.feature.feature_remote_sync.presentation.components.AuthSheet
 import com.example.memories.feature.feature_remote_sync.presentation.components.LinkProviderSheet
 import com.example.memories.feature.feature_remote_sync.presentation.components.LinkedAccountsCard
+import com.example.memories.feature.feature_remote_sync.presentation.components.LocalRetentionSheet
 import com.example.memories.feature.feature_remote_sync.presentation.components.LogoutSheet
-import com.example.memories.feature.feature_remote_sync.presentation.components.ManageBackupsCard
 import com.example.memories.feature.feature_remote_sync.presentation.components.SignedOutCard
-import com.example.memories.feature.feature_remote_sync.presentation.components.SyncSettingRow
 import com.example.memories.feature.feature_remote_sync.presentation.components.UsernameSheet
 import com.example.memories.feature.feature_remote_sync.presentation.components.displayTitle
+import com.example.memories.feature.feature_remote_sync.presentation.components.label
+import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -110,7 +116,7 @@ fun RemoteSyncScreen(
     var showAuthSheet by rememberSaveable { mutableStateOf(false) }
     var showRetentionSheet by rememberSaveable { mutableStateOf(false) }
     var connectedProviders by rememberSaveable(stateSaver = ConnectedProvidersSaver) {
-        mutableStateOf(setOf(SocialProvider.GOOGLE))
+        mutableStateOf(emptySet())
     }
     var pendingLink by rememberSaveable(stateSaver = PendingLinkSaver) {
         mutableStateOf<PendingLink?>(null)
@@ -210,181 +216,144 @@ fun RemoteSyncScreen(
     }
 
     Scaffold(
+        modifier = modifier,
         topBar = {
-            AppTopBar(
+            TopAppBar(
                 title = {
                     Text(
-                        text = "Remote Sync",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        text = "Remote sync",
+                        fontFamily = Fraunces,
+                        fontSize = 25.sp
                     )
                 },
-                showNavigationIcon = true,
-                onNavigationIconClick = onBack,
-                showDivider = false
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Go back"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background
+                )
             )
         },
+        bottomBar = {
+            if (state.isSignedIn) {
+                SignOutButton(onClick = { showLogoutSheet = true })
+            }
+        }
     ) { innerPadding ->
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 20.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            AnimatedContent(
+                targetState = state.userState,
+                // Only signing in or out swaps the card; loading and username edits update it in place.
+                contentKey = { it is UiState.Success },
+                label = "accountCard"
+            ) { userState ->
+                when (userState) {
+                    is UiState.Success -> AccountCard(
+                        user = userState.data,
+                        canSetUsername = state.isProfileLoaded && userState.data.username == null,
+                        onUsernameClick = { onShowUsernameSheetChange(true) }
+                    )
 
-            val accountCardState = when {
-                state.isSignedIn -> AccountCardState.SignedIn
-                state.isAuthLoading -> AccountCardState.Authenticating
-                else -> AccountCardState.SignedOut
-            }
-
-            AnimatedContent(targetState = accountCardState, label = "accountCard") { cardState ->
-                when (cardState) {
-                    AccountCardState.SignedIn -> {
-                        AccountCard(
-                            user = signedInUser,
-                            username = signedInUser?.username,
-                            showSetUsername = state.isProfileLoaded && signedInUser?.username == null,
-                            connectedProviders = connectedProviders,
-                            onSignOutClick = { showLogoutSheet = true },
-                            onSetUsernameClick = { onShowUsernameSheetChange(true) },
-                            onEditUsernameClick = { onShowUsernameSheetChange(true) },
-                        )
-                    }
-
-                    AccountCardState.Authenticating -> {
-                        AccountCard(
-                            user = null,
-                            connectedProviders = emptySet(),
-                            onSignOutClick = {},
-                            isLoading = true,
-                            loadingMessage = when (state.authMode) {
-                                AuthMode.LOGIN -> "Signing in…"
-                                AuthMode.REGISTER -> "Creating account…"
-                            },
-                        )
-                    }
-
-                    AccountCardState.SignedOut -> {
-                        SignedOutCard(onSignInClick = { showAuthSheet = true })
-                    }
+                    is UiState.Loading, is UiState.Error, null -> SignedOutCard(
+                        onSignInClick = { showAuthSheet = true },
+                        loadingText = when {
+                            !state.isAuthLoading -> null
+                            state.authMode == AuthMode.REGISTER -> "Creating account…"
+                            else -> "Signing in…"
+                        }
+                    )
                 }
             }
 
             AnimatedVisibility(visible = state.isSignedIn) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "SIGN-IN METHODS",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Column {
+                    SectionLabel(text = "Sign-in methods")
                     LinkedAccountsCard(
+                        email = signedInUser?.email.orEmpty(),
                         connectedProviders = connectedProviders,
                         onProviderAction = { provider, action ->
                             pendingLink = PendingLink(provider = provider, action = action)
                         }
                     )
                     Text(
-                        text = if (connectedProviders.size > 1) {
-                            "Signing in with any connected provider takes you to ${signedInUser?.email.orEmpty()}."
-                        } else {
-                            "Connect another provider to sign in to ${signedInUser?.email.orEmpty()} any way you " +
-                                    "like. You'll always need at least one."
-                        },
+                        text = "You can unlink any method you like. You'll always need at least one.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        lineHeight = 16.sp
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp)
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "SYNC",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            SectionLabel(text = "Sync")
+            SettingsSection {
+                SettingsSwitchRow(
+                    title = "Sync over cellular",
+                    description = "Sync when Wi-Fi is unavailable",
+                    checked = state.syncOverCellular,
+                    onCheckedChange = { onEvent(RemoteSyncEvents.SyncOverCellularChanged(it)) }
                 )
-
-                SettingCard(
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    Column {
-                        SyncSettingRow(
-                            title = "Sync over cellular",
-                            subtitle = "Sync when Wi-Fi is unavailable",
-                            trailing = {
-                                Switch(
-                                    checked = state.syncOverCellular,
-                                    onCheckedChange = { onEvent(RemoteSyncEvents.SyncOverCellularChanged(it)) }
-                                )
-                            }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SyncSettingRow(
-                            title = "Sync hidden memories",
-                            subtitle = "Vaulted items stay on this device by default",
-                            trailing = {
-                                Switch(
-                                    checked = state.syncHiddenMemories,
-                                    onCheckedChange = { onEvent(RemoteSyncEvents.SyncHiddenMemoriesChanged(it)) }
-                                )
-                            }
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SyncSettingRow(
-                            title = "Keep memories on this device",
-                            subtitle = state.localRetention.label(),
-                            trailing = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            onClick = { showRetentionSheet = true }
-                        )
-                    }
-                }
-
-                Text(
-                    text = when (val retention = state.localRetention) {
-                        LocalRetention.Forever ->
-                            "Sync is optional. Your memories are always saved on this device."
-                        LocalRetention.Never ->
-                            "Memories are removed from this device once they're safely synced."
-                        is LocalRetention.Keep ->
-                            "Synced memories older than ${retention.label()} are removed from this device."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 16.sp
+                SettingsSwitchRow(
+                    title = "Sync hidden memories",
+                    description = "Hidden items stay on this device by default",
+                    checked = state.syncHiddenMemories,
+                    onCheckedChange = { onEvent(RemoteSyncEvents.SyncHiddenMemoriesChanged(it)) }
+                )
+                SettingsValueRow(
+                    title = "Keep memories on this device",
+                    value = state.localRetention.label(),
+                    onClick = { showRetentionSheet = true },
+                    showDivider = false
                 )
             }
-
-            ManageBackupsCard(onClick = { /* TODO */ })
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-private enum class AccountCardState {
-    SignedOut,
-    Authenticating,
-    SignedIn,
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 13.sp,
+        letterSpacing = 0.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = 2.dp, top = 22.dp, bottom = 10.dp)
+            .semantics { heading() }
+    )
+}
+
+@Composable
+private fun SignOutButton(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.background) {
+        OutlinedButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, colors.outline),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp)
+                .fillMaxWidth()
+                .height(54.dp)
+        ) {
+            Text(text = "Sign out", fontWeight = FontWeight.SemiBold)
+        }
+    }
 }
 
 private data class PendingLink(

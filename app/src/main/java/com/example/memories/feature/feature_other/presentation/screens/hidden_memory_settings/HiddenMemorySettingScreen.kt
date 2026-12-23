@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +56,7 @@ import com.example.memories.feature.feature_other.presentation.screens.component
 import com.example.memories.feature.feature_other.presentation.screens.components.PinDismissReason
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsValueRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SetupPinDialog
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.BiometricResultBottomSheet
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.BiometricSheetAction
@@ -320,17 +319,17 @@ private fun HiddenMemorySettingRows(
         LockStatusCard(lockMethod = state.currentLockMethod)
 
         SettingsSection {
-            ValueRow(
+            SettingsValueRow(
                 title = "Lock method",
                 value = state.currentLockMethod.title,
                 onClick = onLockMethodClick
             )
-            ValueRow(
+            SettingsValueRow(
                 title = "Lock duration",
                 value = state.currentLockDuration.title,
                 onClick = onLockDurationClick
             )
-            ValueRow(
+            SettingsValueRow(
                 title = "Set up or change PIN",
                 onClick = onPinClick,
                 showDivider = false
@@ -407,52 +406,6 @@ private fun LockStatusCard(lockMethod: LockMethod) {
                 )
             }
         }
-    }
-}
-
-/** A row without an icon that shows its current [value] before the arrow. */
-@Composable
-private fun ValueRow(
-    title: String,
-    onClick: () -> Unit,
-    value: String? = null,
-    showDivider: Boolean = true
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 15.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(13.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
-        value?.let {
-            Text(
-                text = it,
-                fontSize = 13.sp,
-                letterSpacing = 0.sp,
-                color = colors.onSurfaceVariant
-            )
-        }
-        Icon(
-            painter = painterResource(R.drawable.ic_right),
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier.size(17.dp)
-        )
-    }
-    if (showDivider) {
-        HorizontalDivider(
-            color = colors.outlineVariant,
-            modifier = Modifier.padding(horizontal = 15.dp)
-        )
     }
 }
 

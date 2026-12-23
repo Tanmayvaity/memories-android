@@ -1,39 +1,35 @@
 package com.example.memories.feature.feature_remote_sync.presentation.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,34 +40,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.memories.R
 import com.example.memories.core.util.noRippleClickable
 import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
-import com.example.memories.feature.feature_remote_sync.presentation.AuthMode
 import com.example.memories.feature.feature_remote_sync.domain.model.SocialProvider
+import com.example.memories.feature.feature_remote_sync.presentation.AuthMode
 import com.example.memories.ui.theme.MemoriesTheme
 
-private const val MIN_PASSWORD_LENGTH = 6
-
+private const val MIN_PASSWORD_LENGTH = 8
+private const val PASSWORD_LENGTH_HINT = "Use at least $MIN_PASSWORD_LENGTH characters"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthSheet(
-    modifier: Modifier = Modifier,
     authMode: AuthMode = AuthMode.LOGIN,
     onAuthModeChange: (AuthMode) -> Unit = {},
     isLoading: Boolean = false,
-    // Sign-in rejected with wrong email or password: both fields go red until either is edited.
+    // Sign-in rejected with wrong email or password: the password goes red until either field is edited.
     isCredentialsError: Boolean = false,
     onCredentialsErrorCleared: () -> Unit = {},
     onSubmit: (mode: AuthMode, email: String, password: String) -> Unit = { _, _, _ -> },
@@ -106,7 +100,7 @@ fun AuthSheet(
         else when {
             password.isBlank() -> "Enter your password"
             authMode == AuthMode.REGISTER && password.length < MIN_PASSWORD_LENGTH ->
-                "Use at least $MIN_PASSWORD_LENGTH characters"
+                PASSWORD_LENGTH_HINT
 
             else -> null
         }
@@ -116,189 +110,135 @@ fun AuthSheet(
         else if (confirmPassword != password) "Passwords don't match" else null
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            AnimatedSegmentedRow(
-                selectedIndex = authMode.ordinal,
-                options = AuthMode.entries.map { it.tabLabel },
-                onSelect = { index ->
-                    if (!isLoading) {
-                        onAuthModeChange(AuthMode.entries[index])
-                        hasSubmitted = false
-                    }
-                },
-                pagerPosition = indicatorPosition,
-                modifier = Modifier.fillMaxWidth()
-            )
+    val hasErrors = emailError != null || passwordError != null || confirmPasswordError != null
 
-            Spacer(modifier = Modifier.height(8.dp))
+    RemoteSyncSheet(onDismiss = onDismiss, sheetState = sheetState) {
+        AnimatedSegmentedRow(
+            selectedIndex = authMode.ordinal,
+            options = AuthMode.entries.map { it.label },
+            onSelect = { index ->
+                if (!isLoading) {
+                    onAuthModeChange(AuthMode.entries[index])
+                    hasSubmitted = false
+                }
+            },
+            pagerPosition = indicatorPosition,
+            modifier = Modifier.fillMaxWidth()
+        )
 
+        SheetTextField(
+            label = "Email",
+            value = email,
+            onValueChange = {
+                email = it
+                onCredentialsErrorCleared()
+            },
+            enabled = !isLoading,
+            isError = emailError != null,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        emailError?.let { FieldError(text = it) }
+
+        PasswordField(
+            value = password,
+            onValueChange = {
+                password = it
+                onCredentialsErrorCleared()
+            },
+            label = "Password",
+            enabled = !isLoading,
+            isVisible = isPasswordVisible,
+            onVisibilityToggle = { isPasswordVisible = !isPasswordVisible },
+            errorMessage = passwordError
+                ?: if (isCredentialsError) "Incorrect email or password" else null,
+            hint = if (authMode == AuthMode.REGISTER) PASSWORD_LENGTH_HINT else null,
+            imeAction = if (authMode == AuthMode.REGISTER) ImeAction.Next else ImeAction.Done
+        )
+
+        AnimatedContent(
+            targetState = authMode,
+            transitionSpec = {
+                val fade = fadeIn(tween(durationMillis = 150, delayMillis = 100)) togetherWith
+                        fadeOut(tween(durationMillis = 100))
+                fade.using(SizeTransform(clip = false) { _, _ -> tween(durationMillis = 250) })
+            },
+            label = "authModeFields"
+        ) { targetMode ->
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = authMode.title,
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text(
-                    text = authMode.subHeading,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
-                    email = it
-                    onCredentialsErrorCleared()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = "Email") },
-                singleLine = true,
-                enabled = !isLoading,
-                isError = emailError != null || isCredentialsError,
-                supportingText = emailError?.let { { Text(text = it) } },
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                )
-            )
-
-            PasswordField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    onCredentialsErrorCleared()
-                },
-                label = "Password",
-                enabled = !isLoading,
-                isVisible = isPasswordVisible,
-                onVisibilityToggle = { isPasswordVisible = !isPasswordVisible },
-                errorMessage = passwordError
-                    ?: if (isCredentialsError) "Incorrect email or password" else null,
-                imeAction = if (authMode == AuthMode.REGISTER) ImeAction.Next else ImeAction.Done
-            )
-
-
-            AnimatedContent(
-                targetState = authMode,
-                transitionSpec = {
-                    val fade = fadeIn(tween(durationMillis = 150, delayMillis = 100)) togetherWith
-                            fadeOut(tween(durationMillis = 100))
-                    fade.using(SizeTransform(clip = false) { _, _ -> tween(durationMillis = 250) })
-                },
-                label = "authModeFields"
-            ) { targetMode ->
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    when (targetMode) {
-                        AuthMode.REGISTER -> PasswordField(
-                            value = confirmPassword,
-                            onValueChange = { confirmPassword = it },
-                            label = "Confirm password",
-                            enabled = !isLoading,
-                            isVisible = isPasswordVisible,
-                            onVisibilityToggle = { isPasswordVisible = !isPasswordVisible },
-                            errorMessage = confirmPasswordError,
-                            imeAction = ImeAction.Done
-                        )
-
-                        AuthMode.LOGIN -> Text(
-                            text = "Forgot password?",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .align(Alignment.End)
-                                .noRippleClickable(onClick = onForgotPassword)
-                                .padding(vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                enabled = !isLoading,
-                onClick = {
-                    hasSubmitted = true
-                    val trimmedEmail = email.trim()
-                    val isValid = trimmedEmail.isNotBlank() &&
-                            android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() &&
-                            password.isNotBlank() &&
-                            (authMode == AuthMode.LOGIN || password.length >= MIN_PASSWORD_LENGTH) &&
-                            (authMode == AuthMode.LOGIN || confirmPassword == password)
-                    if (isValid) onSubmit(authMode, trimmedEmail, password)
-                }
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
+                when (targetMode) {
+                    AuthMode.REGISTER -> PasswordField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it },
+                        label = "Confirm password",
+                        enabled = !isLoading,
+                        isVisible = isPasswordVisible,
+                        onVisibilityToggle = { isPasswordVisible = !isPasswordVisible },
+                        errorMessage = confirmPasswordError,
+                        imeAction = ImeAction.Done
                     )
-                } else {
-                    Text(
-                        text = authMode.submitLabel,
-                        style = MaterialTheme.typography.labelLarge
+
+                    AuthMode.LOGIN -> Text(
+                        text = "Forgot password?",
+                        fontSize = 13.sp,
+                        letterSpacing = 0.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier
+                            .padding(top = 10.dp)
+                            .noRippleClickable(onClick = onForgotPassword)
+                            .padding(horizontal = 2.dp, vertical = 8.dp)
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            LabelledDivider(label = "or continue with")
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SocialProvider.entries.forEach { provider ->
-                SocialSignInButton(
-                    provider = provider,
-                    enabled = !isLoading,
-                    onClick = { onSocialSignIn(provider) }
+        Button(
+            onClick = {
+                hasSubmitted = true
+                val trimmedEmail = email.trim()
+                val isValid = trimmedEmail.isNotBlank() &&
+                        android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches() &&
+                        password.isNotBlank() &&
+                        (authMode == AuthMode.LOGIN || password.length >= MIN_PASSWORD_LENGTH) &&
+                        (authMode == AuthMode.LOGIN || confirmPassword == password)
+                if (isValid) onSubmit(authMode, trimmedEmail, password)
+            },
+            enabled = !isLoading && !hasErrors,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .fillMaxWidth()
+                .height(54.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = LocalContentColor.current,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(20.dp)
                 )
+            } else {
+                Text(text = authMode.label, fontWeight = FontWeight.SemiBold)
             }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = authMode.footerPrompt,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+        AnimatedVisibility(visible = authMode == AuthMode.LOGIN) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabelledDivider(
+                    label = "or continue with",
+                    modifier = Modifier.padding(top = 20.dp, bottom = 6.dp)
                 )
-                TextButton(
-                    onClick = {
-                        onAuthModeChange(authMode.toggled())
-                        hasSubmitted = false
-                    }
-                ) {
-                    Text(
-                        text = authMode.footerAction,
-                        style = MaterialTheme.typography.labelLarge
+                SocialProvider.entries.forEach { provider ->
+                    SocialSignInButton(
+                        provider = provider,
+                        enabled = !isLoading,
+                        onClick = { onSocialSignIn(provider) }
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -313,59 +253,62 @@ private fun PasswordField(
     onVisibilityToggle: () -> Unit,
     errorMessage: String?,
     imeAction: ImeAction,
+    hint: String? = null,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(text = label) },
-        singleLine = true,
-        enabled = enabled,
-        isError = errorMessage != null,
-        supportingText = errorMessage?.let { { Text(text = it) } },
-        shape = RoundedCornerShape(12.dp),
-        visualTransformation = if (isVisible) VisualTransformation.None
-        else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = imeAction
-        ),
-        trailingIcon = {
-            IconButton(onClick = onVisibilityToggle) {
-                Icon(
-                    painter = painterResource(
-                        if (isVisible) R.drawable.ic_not_hidden else R.drawable.ic_hidden
-                    ),
-                    contentDescription = if (isVisible) "Hide password" else "Show password",
-                    modifier = Modifier.size(20.dp)
-                )
+    Column {
+        SheetTextField(
+            label = label,
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            isError = errorMessage != null,
+            visualTransformation = if (isVisible) VisualTransformation.None
+            else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = imeAction
+            ),
+            trailingIcon = {
+                IconButton(onClick = onVisibilityToggle) {
+                    Icon(
+                        painter = painterResource(
+                            if (isVisible) R.drawable.ic_not_hidden else R.drawable.ic_hidden
+                        ),
+                        contentDescription = if (isVisible) "Hide password" else "Show password",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
+        )
+        if (errorMessage != null) {
+            FieldError(text = errorMessage)
+        } else if (hint != null) {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 2.dp, top = 9.dp)
+            )
         }
-    )
+    }
 }
 
 @Composable
-private fun LabelledDivider(label: String) {
+private fun LabelledDivider(label: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
+        HorizontalDivider(color = colors.outline, modifier = Modifier.weight(1f))
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            color = colors.onSurfaceVariant
         )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
+        HorizontalDivider(color = colors.outline, modifier = Modifier.weight(1f))
     }
 }
 
@@ -375,45 +318,31 @@ private fun SocialSignInButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val labelStyle = MaterialTheme.typography.labelLarge
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-
-    val labelWidth = remember(textMeasurer, labelStyle, density) {
-        val widestPx = SocialProvider.entries.maxOf { entry ->
-            textMeasurer.measure(entry.buttonLabel, labelStyle).size.width
-        }
-        with(density) { widestPx.toDp() }
-    }
-
+    val colors = MaterialTheme.colorScheme
     OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, colors.outline),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
-        enabled = enabled,
-        onClick = onClick
+            .height(52.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(provider.iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = if (provider.tintWithTheme) MaterialTheme.colorScheme.onSurface
-                else Color.Unspecified
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = provider.buttonLabel,
-                style = labelStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
-                modifier = Modifier.width(labelWidth)
-            )
-        }
+        Icon(
+            painter = painterResource(provider.iconRes),
+            contentDescription = null,
+            tint = if (provider.tintWithTheme) LocalContentColor.current else Color.Unspecified,
+            modifier = Modifier.size(19.dp)
+        )
+        Text(
+            text = provider.displayName,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 10.dp)
+        )
     }
 }
 

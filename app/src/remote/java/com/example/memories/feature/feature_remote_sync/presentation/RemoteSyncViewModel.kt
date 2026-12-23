@@ -244,7 +244,7 @@ class RemoteSyncViewModel @Inject constructor(
 
     private fun AuthResult.toErrorMessage(): String = when (this) {
         AuthResult.EmailAlreadyInUse -> "This email is already registered"
-        AuthResult.WeakPassword -> "Use at least 6 characters for your password"
+        AuthResult.WeakPassword -> "Use at least 8 characters for your password"
         AuthResult.InvalidEmail -> "Enter a valid email address"
         AuthResult.InvalidCredentials -> "Incorrect email or password"
         AuthResult.AccountDisabled -> "This account has been disabled"

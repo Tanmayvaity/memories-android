@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
+import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 
 // Tile shapes repeat in this order so the two columns stay uneven.
@@ -31,12 +32,13 @@ fun LazyStaggeredGridScope.memoriesForTagSection(
                 else Modifier.fillMaxWidth().aspectRatio(TILE_RATIOS[index % TILE_RATIOS.size]),
             )
         }
-    } else {
+    } else if (memoriesForTag.loadState.refresh is LoadState.NotLoading) {
         item(span = StaggeredGridItemSpan.FullLine) {
-            EmptyResultPlaceHolder(
-                emptyText = "No memories with this tag yet. Why not make one from today?",
-                onButtonClick = onNavigateToMemoryCreate,
-                height = 150.dp
+            SectionEmptyRow(
+                icon = R.drawable.ic_feed,
+                text = "No memories with this tag yet",
+                actionText = "Create",
+                onActionClick = onNavigateToMemoryCreate,
             )
         }
     }

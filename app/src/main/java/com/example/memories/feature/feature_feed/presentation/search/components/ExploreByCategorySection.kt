@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.example.memories.R
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.presentation.components.ErrorStateCard
 import com.example.memories.core.presentation.components.LoadingIndicator
@@ -43,12 +44,12 @@ fun ExploreByCategorySection(
                 LoadingIndicator(text = "Loading Tags", modifier = Modifier.height(64.dp))
             },
             emptyContent = {
-                EmptyResultPlaceHolder(
+                SectionEmptyRow(
                     modifier = Modifier.padding(horizontal = 20.dp),
-                    emptyText = "No tags yet",
-                    buttonText = "Create tag",
-                    onButtonClick = onCreateTagClick,
-                    height = 150.dp,
+                    icon = R.drawable.ic_tag,
+                    text = "No tags yet",
+                    actionText = "Create tag",
+                    onActionClick = onCreateTagClick,
                 )
             },
             errorContent = { errorText ->

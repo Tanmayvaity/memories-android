@@ -64,14 +64,8 @@ fun RecentSearchSection(
         SectionStateContainer(
             state = searchState,
             loadingContent = {},
-            emptyContent = {
-                Text(
-                    text = "Memories you open from search will show up here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-            },
+            // SearchScreen leaves the section out when there are no recent searches.
+            emptyContent = {},
             errorContent = {
                 ErrorStateCard(
                     modifier = Modifier.padding(horizontal = 20.dp),

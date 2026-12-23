@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.ErrorStateCard
 import com.example.memories.core.presentation.components.LoadingIndicator
@@ -33,11 +34,12 @@ fun RecentMemoriesSection(
                 LoadingIndicator(text = "Loading Memories", modifier = Modifier.height(64.dp))
             },
             emptyContent = {
-                EmptyResultPlaceHolder(
+                SectionEmptyRow(
                     modifier = Modifier.padding(horizontal = 20.dp),
-                    emptyText = "No memories yet. Why not make one from today?",
-                    onButtonClick = onNavigateToMemoryCreate,
-                    height = 150.dp,
+                    icon = R.drawable.ic_feed,
+                    text = "No memories yet",
+                    actionText = "Create",
+                    onActionClick = onNavigateToMemoryCreate,
                 )
             },
             errorContent = { errorText ->

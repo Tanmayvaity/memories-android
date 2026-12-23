@@ -32,6 +32,7 @@ import com.example.memories.feature.feature_feed.presentation.common.SectionStat
 import com.example.memories.feature.feature_feed.presentation.search.components.ExploreByCategorySection
 import com.example.memories.feature.feature_feed.presentation.search.components.MemorySearchBar
 import com.example.memories.feature.feature_feed.presentation.search.components.RecentSearchSection
+import com.example.memories.feature.feature_feed.presentation.search.components.SearchEmptyState
 import com.example.memories.navigation.AppScreen
 import com.example.memories.ui.theme.MemoriesTheme
 import com.example.memories.feature.feature_feed.presentation.search.components.OnThisDaySection
@@ -121,6 +122,14 @@ fun SearchScreen(
 
         },
     ) { innerPadding ->
+        // Recent searches can hold memories even when the user has none of their own.
+        if (state.recentMemories is SectionState.Empty && state.recentSearches !is SectionState.Success) {
+            SearchEmptyState(
+                modifier = Modifier.padding(innerPadding),
+                onCreateMemoryClick = { onNavigateToMemoryCreate(AppScreen.Memory()) },
+            )
+            return@Scaffold
+        }
         LazyVerticalStaggeredGrid(
             state = lazyGridState,
             columns = StaggeredGridCells.Fixed(2),
@@ -131,25 +140,27 @@ fun SearchScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalItemSpacing = 8.dp
         ) {
-            item(
-                span = StaggeredGridItemSpan.FullLine
-            ) {
-                RecentSearchSection(
-                    modifier = Modifier.fullBleed(),
-                    onRecentSearchItemClick = { id ->
-                        onEvent(SearchEvents.AddSearch(id))
-                        onNavigateToMemoryDetail(
-                            AppScreen.MemoryDetail(id)
-                        )
-                    },
-                    onClearAllClick = {
-                        onEvent(SearchEvents.DeleteAllSearch)
-                    },
-                    onDeleteSearchClick = { id ->
-                        onEvent(SearchEvents.DeleteSearch(id))
-                    },
-                    searchState = state.recentSearches,
-                )
+            if (state.recentSearches !is SectionState.Empty) {
+                item(
+                    span = StaggeredGridItemSpan.FullLine
+                ) {
+                    RecentSearchSection(
+                        modifier = Modifier.fullBleed(),
+                        onRecentSearchItemClick = { id ->
+                            onEvent(SearchEvents.AddSearch(id))
+                            onNavigateToMemoryDetail(
+                                AppScreen.MemoryDetail(id)
+                            )
+                        },
+                        onClearAllClick = {
+                            onEvent(SearchEvents.DeleteAllSearch)
+                        },
+                        onDeleteSearchClick = { id ->
+                            onEvent(SearchEvents.DeleteSearch(id))
+                        },
+                        searchState = state.recentSearches,
+                    )
+                }
             }
 
             if (state.onThisDay.isNotEmpty()) {

@@ -1,5 +1,6 @@
 package com.example.memories.core.data.data_source.room.dao
 
+import com.example.memories.core.domain.model.SEARCH_RESULT_LIMIT
 import com.example.memories.core.domain.model.LOCAL_OWNER
 import androidx.paging.PagingSource
 import androidx.room.Dao
@@ -220,7 +221,7 @@ interface MemoryDao {
     // ==================== PAGED QUERY - SEARCH ====================
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 and title LIKE '%' || :query || '%'ORDER BY time_stamp DESC LIMIT 10 ")
+    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 and title LIKE '%' || :query || '%'ORDER BY time_stamp DESC LIMIT $SEARCH_RESULT_LIMIT ")
     fun getAllMemoriesWithMediaBySearch(query: String): Flow<List<MemoryWithMedia>>
 
     @Transaction

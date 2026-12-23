@@ -116,7 +116,10 @@ fun SearchScreen(
                     onEvent(SearchEvents.AddSearch(memoryId))
                     onNavigateToMemoryDetail(AppScreen.MemoryDetail(memoryId))
                 },
-                status = status
+                status = status,
+                onModeChange = { mode ->
+                    onEvent(SearchEvents.SelectMode(mode))
+                }
 
             )
 

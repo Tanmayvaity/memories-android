@@ -52,6 +52,8 @@ class SearchViewModel @Inject constructor(
     val status: StateFlow<SearchStatus>
         field = MutableStateFlow<SearchStatus>(SearchStatus.IDLE)
 
+    private val _searchMode = MutableStateFlow(SearchMode.WORDS)
+
     private val _currentTag = MutableStateFlow<TagModel?>(null)
 
     val recentSearches: StateFlow<SectionState<List<MemoryWithMediaModel>>> =
@@ -73,11 +75,18 @@ class SearchViewModel @Inject constructor(
             )
     val searchResults: StateFlow<List<MemoryWithMediaModel>> = combine(
         _inputText,
-        recentSearches
-    ) { query, recentState ->
-        query to recentState
-    }.flatMapLatest { (query, recentState) ->
+        recentSearches,
+        _searchMode
+    ) { query, recentState, mode ->
+        Triple(query, recentState, mode)
+    }.flatMapLatest { (query, recentState, mode) ->
         when {
+            // Describe and People have no search behind them yet.
+            mode != SearchMode.WORDS -> {
+                status.update { SearchStatus.IDLE }
+                flowOf(emptyList())
+            }
+
             query.isBlank() && recentState is SectionState.Success -> {
                 status.update { SearchStatus.IDLE }
                 flowOf(recentState.data)
@@ -154,6 +163,7 @@ class SearchViewModel @Inject constructor(
             recentMemories,
             searchResults,
             onThisDayMemories,
+            _searchMode,
         ) { values: Array<Any?> ->
             val input = values[0] as String
             val tagsList = values[1] as SectionState<List<TagModel>>
@@ -162,6 +172,7 @@ class SearchViewModel @Inject constructor(
             val recentMemoriesList = values[4] as SectionState<List<MemoryWithMediaModel>>
             val searchResultsList = values[5] as List<MemoryWithMediaModel>
             val onThisDayList = values[6] as List<MemoryWithMediaModel>
+            val mode = values[7] as SearchMode
 
             SearchState(
                 inputText = input,
@@ -171,6 +182,7 @@ class SearchViewModel @Inject constructor(
                 recentMemories = recentMemoriesList,
                 searchResults = searchResultsList,
                 onThisDay = onThisDayList,
+                mode = mode,
             )
         }
             .stateIn(
@@ -199,6 +211,10 @@ class SearchViewModel @Inject constructor(
 
             is SearchEvents.SelectTag -> {
                 _currentTag.update { event.tag }
+            }
+
+            is SearchEvents.SelectMode -> {
+                _searchMode.update { event.mode }
             }
 
             is SearchEvents.DeleteAllSearch -> {
@@ -251,4 +267,5 @@ data class SearchState(
 
     val searchResults: List<MemoryWithMediaModel> = emptyList(),
     val onThisDay: List<MemoryWithMediaModel> = emptyList(),
+    val mode: SearchMode = SearchMode.WORDS,
 )

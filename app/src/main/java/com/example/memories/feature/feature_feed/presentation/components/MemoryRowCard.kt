@@ -22,7 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -41,6 +44,7 @@ import com.example.memories.ui.theme.MemoriesTheme
 /**
  * Compact memory row: thumbnail, date, title and media count (or the text when there is no media).
  * @param headerDay the day header this row sits under; the memory's own date is hidden when it matches.
+ * @param highlight text to color wherever it appears in the title, such as a search query.
  */
 @Composable
 fun MemoryRowCard(
@@ -48,6 +52,7 @@ fun MemoryRowCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     headerDay: Long? = null,
+    highlight: String = "",
     onLongClick: (() -> Unit)? = null,
     trailingContent: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
@@ -89,7 +94,7 @@ fun MemoryRowCard(
                         )
                     }
                     Text(
-                        text = memory.title,
+                        text = memory.title.highlighted(highlight, colors.tertiary),
                         fontFamily = Fraunces,
                         fontSize = 17.sp,
                         lineHeight = 21.sp,
@@ -111,6 +116,16 @@ fun MemoryRowCard(
             }
             footer()
         }
+    }
+}
+
+private fun String.highlighted(query: String, color: Color) = buildAnnotatedString {
+    append(this@highlighted)
+    if (query.isBlank()) return@buildAnnotatedString
+    var start = this@highlighted.indexOf(query, ignoreCase = true)
+    while (start >= 0) {
+        addStyle(SpanStyle(color = color), start, start + query.length)
+        start = this@highlighted.indexOf(query, start + query.length, ignoreCase = true)
     }
 }
 

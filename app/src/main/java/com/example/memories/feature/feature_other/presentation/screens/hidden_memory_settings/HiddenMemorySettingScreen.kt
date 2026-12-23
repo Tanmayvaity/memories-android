@@ -49,12 +49,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.R
 import com.example.memories.core.presentation.UiState
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
 import com.example.memories.feature.feature_other.presentation.BiometricResult
 import com.example.memories.feature.feature_other.presentation.lockSettingsIntent
+import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.components.PinDismissReason
-import com.example.memories.feature.feature_other.presentation.screens.components.PinType
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.SetupPinDialog
@@ -71,7 +72,6 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.Hidden
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenScreenOneTimeEvent
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.json.Json
@@ -87,6 +87,7 @@ fun HiddenMemorySettingRoot(
     HiddenMemorySettingScreen(
         onBack = onBack,
         state = state,
+        lockHelper = viewModel.hiddenLockHelper,
         events = viewModel.events,
         onEvent = viewModel::onEvent
     )
@@ -97,6 +98,7 @@ fun HiddenMemorySettingRoot(
 fun HiddenMemorySettingScreen(
     onBack: () -> Unit = {},
     state: UiState<HiddenMemorySettingScreenState> = UiState.Loading,
+    lockHelper: HiddenLockHelper? = null, // null only in previews
     events: Flow<HiddenScreenOneTimeEvent> = emptyFlow(),
     onEvent: (HiddenMemorySettingEvents) -> Unit = {}
 ) {
@@ -131,6 +133,7 @@ fun HiddenMemorySettingScreen(
 
             is UiState.Success -> HiddenMemorySettingContent(
                 state = state.data,
+                lockHelper = lockHelper,
                 events = events,
                 onEvent = onEvent,
                 modifier = Modifier.padding(innerPadding)
@@ -142,6 +145,7 @@ fun HiddenMemorySettingScreen(
 @Composable
 private fun HiddenMemorySettingContent(
     state: HiddenMemorySettingScreenState,
+    lockHelper: HiddenLockHelper?,
     events: Flow<HiddenScreenOneTimeEvent>,
     onEvent: (HiddenMemorySettingEvents) -> Unit,
     modifier: Modifier = Modifier
@@ -151,7 +155,6 @@ private fun HiddenMemorySettingContent(
     var showLockDurationSheet by rememberSaveable { mutableStateOf(false) }
     var showPinSetupDialog by rememberSaveable { mutableStateOf(false) }
     var showPinSuccessSheet by rememberSaveable { mutableStateOf(false) }
-    var isPinWrong by remember { mutableStateOf(false) }
     var biometricResult by rememberSaveable(
         stateSaver = Saver<BiometricResult?, String>(
             save = { if (it != null) Json.encodeToString(it) else "" },
@@ -180,35 +183,18 @@ private fun HiddenMemorySettingContent(
         }
     }
 
+    // Only confirms a new lock method; the current lock is asked for by HiddenLockPrompt.
     fun showDevicePrompt() {
-        val action = lockedAction
-        val method = if (action != null) state.currentLockMethod else pendingLockMethod ?: return
+        val method = pendingLockMethod ?: return
         biometricManager?.showBiometricPrompt(
-            title = action?.title ?: "Lock hidden memories",
-            description = action?.lockMessage ?: method.setupMessage(),
+            title = "Lock hidden memories",
+            description = method.setupMessage(),
             lockMethod = method
         )
     }
 
-    // Runs the action right away if there is no lock.
-    fun askForLock(action: LockedAction) {
-        if (state.currentLockMethod == LockMethod.NONE) {
-            runAction(action)
-        } else {
-            lockedAction = action
-            // A custom PIN is asked for by the dialog below.
-            if (state.currentLockMethod != LockMethod.CUSTOM_PIN) showDevicePrompt()
-        }
-    }
-
     LaunchedEffect(Unit) {
         biometricManager?.biometricResults?.collect { result ->
-            val action = lockedAction
-            if (action != null && result is BiometricResult.AuthenticationSuccess) {
-                biometricResult = null
-                runAction(action)
-                return@collect
-            }
             biometricResult = result
             if (result is BiometricResult.AuthenticationSuccess) {
                 pendingLockMethod?.let { onEvent(HiddenMemorySettingEvents.SetLockMethod(it)) }
@@ -221,16 +207,6 @@ private fun HiddenMemorySettingContent(
             when (event) {
                 is HiddenScreenOneTimeEvent.ShowToast ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
-
-                is HiddenScreenOneTimeEvent.PinChecked -> {
-                    if (event.isCorrect) {
-                        lockedAction?.let { runAction(it) }
-                    } else {
-                        isPinWrong = true
-                        delay(300)
-                        isPinWrong = false
-                    }
-                }
             }
         }
     }
@@ -241,9 +217,9 @@ private fun HiddenMemorySettingContent(
     HiddenMemorySettingRows(
         state = state,
         modifier = modifier,
-        onLockMethodClick = { askForLock(LockedAction.CHANGE_LOCK_METHOD) },
-        onLockDurationClick = { askForLock(LockedAction.CHANGE_LOCK_DURATION) },
-        onPinClick = { askForLock(LockedAction.CHANGE_PIN) },
+        onLockMethodClick = { lockedAction = LockedAction.CHANGE_LOCK_METHOD },
+        onLockDurationClick = { lockedAction = LockedAction.CHANGE_LOCK_DURATION },
+        onPinClick = { lockedAction = LockedAction.CHANGE_PIN },
         onDataActionClick = { actionToConfirm = it }
     )
 
@@ -277,20 +253,17 @@ private fun HiddenMemorySettingContent(
             action = action,
             mustTypeDelete = state.currentLockMethod == LockMethod.NONE,
             onDismiss = { actionToConfirm = null },
-            onConfirm = { askForLock(action) }
+            onConfirm = { lockedAction = action }
         )
     }
 
     lockedAction?.let { action ->
-        if (state.currentLockMethod == LockMethod.CUSTOM_PIN) {
-            SetupPinDialog(
-                pinType = PinType.UNLOCK,
-                unlockMessage = action.lockMessage,
-                hasErrorOccured = isPinWrong,
-                onPinChange = { onEvent(HiddenMemorySettingEvents.CheckPin(it)) },
-                onDismiss = { reason ->
-                    if (reason == PinDismissReason.CANCELLED) lockedAction = null
-                }
+        if (lockHelper != null) {
+            HiddenLockPrompt(
+                lockHelper = lockHelper,
+                message = action.lockMessage,
+                onUnlocked = { runAction(action) },
+                onCancel = { lockedAction = null }
             )
         }
     }
@@ -313,22 +286,15 @@ private fun HiddenMemorySettingContent(
     }
 
     biometricResult?.let { result ->
-        BiometricResultBottomSheet(
-            result = result,
-            // Setting a new PIN here would skip the lock that protects the action.
-            canUseCustomPin = lockedAction == null
-        ) { sheetAction ->
+        BiometricResultBottomSheet(result = result) { sheetAction ->
             biometricResult = null
             when (sheetAction) {
-                BiometricSheetAction.OPEN_SETTINGS -> {
-                    val method = if (lockedAction != null) state.currentLockMethod else pendingLockMethod
-                    lockSettingsLauncher.launch(lockSettingsIntent(method))
-                    lockedAction = null
-                }
+                BiometricSheetAction.OPEN_SETTINGS ->
+                    lockSettingsLauncher.launch(lockSettingsIntent(pendingLockMethod))
 
                 BiometricSheetAction.USE_CUSTOM_PIN -> showPinSetupDialog = true
                 BiometricSheetAction.RETRY -> showDevicePrompt()
-                BiometricSheetAction.CANCEL, BiometricSheetAction.DISMISS -> lockedAction = null
+                BiometricSheetAction.CANCEL, BiometricSheetAction.DISMISS -> Unit
             }
         }
     }

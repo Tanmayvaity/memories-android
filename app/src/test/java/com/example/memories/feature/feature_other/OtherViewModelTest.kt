@@ -3,6 +3,7 @@ package com.example.memories.feature.feature_other
 import com.example.memories.core.domain.model.SyncSummary
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.usecase.GetSyncSummaryUseCase
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherState
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherViewModel
@@ -32,7 +33,11 @@ class OtherViewModelTest {
 
     @Test
     fun stateHoldsTheLockMethodAndFollowsTheSyncSummary() = runTest {
-        val viewModel = OtherViewModel(appSettingRepository, getSyncSummaryUseCase)
+        val viewModel = OtherViewModel(
+            appSettingRepository,
+            getSyncSummaryUseCase,
+            HiddenLockHelper(appSettingRepository)
+        )
         assertEquals(OtherState(), viewModel.state.value)
 
         assertEquals(

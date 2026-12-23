@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,7 +67,6 @@ fun SetupPinDialog(
     onPinChange: (String) -> Unit = {},
     pinType: PinType = PinType.SETUP,
     hasErrorOccured : Boolean = false,
-    showChecking : Boolean = false,
     unlockMessage: String = "Enter your PIN to open your hidden memories."
 ) {
     var pin by rememberSaveable { mutableStateOf("") }
@@ -126,12 +124,6 @@ fun SetupPinDialog(
                         .fillMaxWidth()
                         .offset(x = 12.dp)
                 ) {
-                    if (showChecking) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
-                    }
                     IconButton(onClick = { onDismiss(PinDismissReason.CANCELLED) }) {
                         Icon(
                             imageVector = Icons.Default.Close,

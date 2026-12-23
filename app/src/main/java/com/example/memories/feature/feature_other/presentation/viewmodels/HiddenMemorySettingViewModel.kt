@@ -6,6 +6,7 @@ import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryRepository
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingEvents.*
@@ -25,7 +26,8 @@ import javax.inject.Inject
 class HiddenMemorySettingViewModel @Inject constructor(
     private val appSettingRepository: AppSettingRepository,
     private val memoryRepository: MemoryRepository,
-    private val hiddenUseCase: HiddenUseCase
+    private val hiddenUseCase: HiddenUseCase,
+    val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
 
 
@@ -74,13 +76,6 @@ class HiddenMemorySettingViewModel @Inject constructor(
                 }
             }
 
-            is HiddenMemorySettingEvents.CheckPin -> {
-                viewModelScope.launch {
-                    val isCorrect = appSettingRepository.isCustomPinCorrect(event.pin)
-                    _events.send(HiddenScreenOneTimeEvent.PinChecked(isCorrect))
-                }
-            }
-
             HiddenMemorySettingEvents.DeleteAllHiddenMemories -> {
                 viewModelScope.launch {
                     hiddenUseCase.deleteAllHiddenMemoriesUseCase()
@@ -107,8 +102,6 @@ sealed class HiddenMemorySettingEvents {
 
     data class SetCustomPin(val pin : String) : HiddenMemorySettingEvents()
 
-    data class CheckPin(val pin: String) : HiddenMemorySettingEvents()
-    
     object DeleteAllHiddenMemories : HiddenMemorySettingEvents()
     
     object UnHideAllHiddenMemories : HiddenMemorySettingEvents()
@@ -118,7 +111,6 @@ sealed class HiddenMemorySettingEvents {
 
 sealed interface HiddenScreenOneTimeEvent {
     data class ShowToast(val message: String) : HiddenScreenOneTimeEvent
-    data class PinChecked(val isCorrect: Boolean) : HiddenScreenOneTimeEvent
 }
 
 

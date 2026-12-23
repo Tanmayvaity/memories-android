@@ -5,13 +5,13 @@ import com.example.memories.core.domain.repository.MemoryRepository
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.DeleteAllHiddenMemoriesUseCase
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingEvents
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingViewModel
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenScreenOneTimeEvent
 import com.example.memories.util.MainDispatcherRule
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -30,29 +30,20 @@ class HiddenMemorySettingViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val appSettingRepository = mockk<AppSettingRepository>(relaxed = true) {
-        coEvery { isCustomPinCorrect(any()) } returns false
-        coEvery { isCustomPinCorrect("1234") } returns true
-    }
+    private val appSettingRepository = mockk<AppSettingRepository>(relaxed = true)
     private val memoryRepository = mockk<MemoryRepository>(relaxed = true)
     private val deleteAllHiddenMemoriesUseCase = mockk<DeleteAllHiddenMemoriesUseCase>(relaxed = true)
     private val hiddenUseCase = mockk<HiddenUseCase> {
         every { deleteAllHiddenMemoriesUseCase } returns this@HiddenMemorySettingViewModelTest.deleteAllHiddenMemoriesUseCase
     }
-    private val viewModel =
-        HiddenMemorySettingViewModel(appSettingRepository, memoryRepository, hiddenUseCase)
+    private val viewModel = createViewModel()
 
-    @Test
-    fun checkPinReportsWhetherThePinIsCorrect() = runTest {
-        viewModel.onEvent(HiddenMemorySettingEvents.CheckPin("1234"))
-        assertEquals(HiddenScreenOneTimeEvent.PinChecked(isCorrect = true), viewModel.events.first())
-
-        viewModel.onEvent(HiddenMemorySettingEvents.CheckPin("0000"))
-        assertEquals(HiddenScreenOneTimeEvent.PinChecked(isCorrect = false), viewModel.events.first())
-
-        coVerify(exactly = 0) { deleteAllHiddenMemoriesUseCase() }
-        coVerify(exactly = 0) { memoryRepository.unHideAllHiddenMemories() }
-    }
+    private fun createViewModel() = HiddenMemorySettingViewModel(
+        appSettingRepository,
+        memoryRepository,
+        hiddenUseCase,
+        HiddenLockHelper(appSettingRepository)
+    )
 
     @Test
     fun deleteAllHiddenMemoriesGoesThroughTheUseCase() = runTest {
@@ -71,7 +62,7 @@ class HiddenMemorySettingViewModelTest {
         every { appSettingRepository.hiddenMemoryLockMethod } returns lockMethod
         every { appSettingRepository.hiddenMemoryLockDuration } returns flowOf(LockDuration.ONE_MINUTE.name)
         every { appSettingRepository.isCustomPinSet } returns flowOf(true)
-        val viewModel = HiddenMemorySettingViewModel(appSettingRepository, memoryRepository, hiddenUseCase)
+        val viewModel = createViewModel()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
 
         assertEquals(UiState.Loading, viewModel.state.value)

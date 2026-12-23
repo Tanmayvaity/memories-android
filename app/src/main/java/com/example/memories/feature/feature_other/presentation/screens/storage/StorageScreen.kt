@@ -65,6 +65,7 @@ import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_other.domain.model.StorageStats
+import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageDataChoiceSheet
 import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageUserDataSheet
@@ -91,6 +92,8 @@ fun StorageRoot(
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val latestMemories = viewModel.latestMemories.collectAsLazyPagingItems()
     val showHidden by viewModel.showHidden.collectAsStateWithLifecycle()
+    var isAskingForLock by remember { mutableStateOf(false) }
+
     StorageScreen(
         state = state,
         onBack = onBack,
@@ -103,8 +106,24 @@ fun StorageRoot(
         tags = tags,
         recentSearches = recentSearches,
         latestMemories = latestMemories,
-        showHidden = showHidden
+        showHidden = showHidden,
+        onEyeClick = {
+            if (showHidden) viewModel.onEvent(StorageEvents.SetShowHidden(false))
+            else isAskingForLock = true
+        }
     )
+
+    if (isAskingForLock) {
+        HiddenLockPrompt(
+            lockHelper = viewModel.hiddenLockHelper,
+            message = "Confirm it's you to show hidden memories.",
+            onUnlocked = {
+                isAskingForLock = false
+                viewModel.onEvent(StorageEvents.SetShowHidden(true))
+            },
+            onCancel = { isAskingForLock = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +142,7 @@ fun StorageScreen(
     latestMemories: LazyPagingItems<MemoryWithMediaModel> =
         flowOf(PagingData.empty<MemoryWithMediaModel>()).collectAsLazyPagingItems(),
     showHidden: Boolean = false,
+    onEyeClick: () -> Unit = {},
 ) {
     var showChoiceSheet by remember { mutableStateOf(false) }
     var showUserDataSheet by remember { mutableStateOf(false) }
@@ -199,7 +219,11 @@ fun StorageScreen(
 
     if (showUserDataSheet) {
         ManageUserDataSheet(
-            onDismiss = { showUserDataSheet = false },
+            onDismiss = {
+                showUserDataSheet = false
+                // Or the next opening would show them without the lock.
+                onEvent(StorageEvents.SetShowHidden(false))
+            },
             onNavigateToMemoryDetail = onNavigateToMemoryDetail,
             memoryQuery = memoryQuery,
             tagQuery = tagQuery,
@@ -207,9 +231,7 @@ fun StorageScreen(
             recentSearches = recentSearches,
             latestMemories = latestMemories,
             showHidden = showHidden,
-            onToggleShowHidden = {
-                onEvent(StorageEvents.ToggleShowHidden)
-            },
+            onEyeClick = onEyeClick,
             onDeleteMemories = {
                 onEvent(StorageEvents.DeleteMemories(it))
             },

@@ -10,6 +10,7 @@ import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.Type
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,7 +32,8 @@ import com.example.memories.core.util.toUriOrNull
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ManageMediaViewModel @Inject constructor(
-    private val mediaUseCase: MediaManagementUseCaseWrapper
+    private val mediaUseCase: MediaManagementUseCaseWrapper,
+    val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
 
 
@@ -53,7 +55,7 @@ class ManageMediaViewModel @Inject constructor(
 
     fun onEvent(event: ManageMediaEvents) {
         when (event) {
-            is ManageMediaEvents.ToggleShowHidden -> showHidden.update { !it }
+            is ManageMediaEvents.SetShowHidden -> showHidden.update { event.show }
 
             is ManageMediaEvents.LoadAssociatedMemory -> {
                 associatedMemoryJob?.cancel()
@@ -183,7 +185,7 @@ data class ManageMediaState(
 )
 
 sealed interface ManageMediaEvents {
-    object ToggleShowHidden : ManageMediaEvents
+    data class SetShowHidden(val show: Boolean) : ManageMediaEvents
     data class LoadAssociatedMemory(val memoryId: String) : ManageMediaEvents
     object ClearAssociatedMemory : ManageMediaEvents
     data class ToggleFavourite(

@@ -18,6 +18,7 @@ import com.example.memories.feature.feature_feed.presentation.common.MemoryActio
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.toSectionState
 import com.example.memories.feature.feature_feed.presentation.tags.SortBy
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.StorageStats
 import com.example.memories.feature.feature_other.domain.usecase.SystemUseCaseWrapper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,7 +45,8 @@ class StorageViewModel @Inject constructor(
     private val systemUseCase: SystemUseCaseWrapper,
     private val searchUseCase: SearchUseCase,
     private val tagUseCase: TagUseCaseWrapper,
-    private val memoryActionHandler: MemoryActionHandler
+    private val memoryActionHandler: MemoryActionHandler,
+    val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
 
     val refresh: StateFlow<Long>
@@ -136,7 +138,7 @@ class StorageViewModel @Inject constructor(
 
             is StorageEvents.MemoryQueryChange -> memoryQuery.update { event.query }
 
-            is StorageEvents.ToggleShowHidden -> showHidden.update { !it }
+            is StorageEvents.SetShowHidden -> showHidden.update { event.show }
 
             is StorageEvents.TagQueryChange -> tagQuery.update { event.query }
 
@@ -182,7 +184,7 @@ sealed interface StorageEvents{
     object DeleteCache : StorageEvents
 
     data class MemoryQueryChange(val query: String) : StorageEvents
-    object ToggleShowHidden : StorageEvents
+    data class SetShowHidden(val show: Boolean) : StorageEvents
     data class TagQueryChange(val query: String) : StorageEvents
     data class DeleteMemories(val memories: List<MemoryWithMediaModel>) : StorageEvents
     data class DeleteTags(val ids: List<String>) : StorageEvents

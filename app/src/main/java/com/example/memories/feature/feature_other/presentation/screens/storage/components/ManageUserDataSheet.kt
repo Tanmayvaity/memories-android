@@ -94,7 +94,7 @@ fun ManageUserDataSheet(
     pagerState: PagerState = rememberPagerState(pageCount = { 2 }),
     showHidden: Boolean = false,
     onMediaQueryChange: (String) -> Unit = {},
-    onToggleShowHidden: () -> Unit = {},
+    onEyeClick: () -> Unit = {},
     onDeleteMemories: (List<MemoryWithMediaModel>) -> Unit = {},
     onDeleteRecentSearch: (String) -> Unit = {},
     onClearAllRecentSearches: () -> Unit = {},
@@ -160,7 +160,7 @@ fun ManageUserDataSheet(
                         query = memoryQuery,
                         memories = latestMemories,
                         showHidden = showHidden,
-                        onToggleShowHidden = onToggleShowHidden,
+                        onEyeClick = onEyeClick,
 //                        onQueryChange = { onEvent(StorageEvents.MemoryQueryChange(it)) },
                         onQueryChange = { query ->
                             onMediaQueryChange(query)
@@ -213,7 +213,7 @@ private fun MemoriesTab(
     query: String,
     memories: LazyPagingItems<MemoryWithMediaModel>,
     showHidden: Boolean,
-    onToggleShowHidden: () -> Unit,
+    onEyeClick: () -> Unit,
     onQueryChange: (String) -> Unit,
     onMemoryClick: (String) -> Unit,
     onDeleteMemories: (List<MemoryWithMediaModel>) -> Unit
@@ -254,7 +254,7 @@ private fun MemoriesTab(
                 modifier = Modifier.weight(1f),
                 placeholder = "Search memories"
             )
-            IconButton(onClick = onToggleShowHidden) {
+            IconButton(onClick = onEyeClick) {
                 Icon(
                     painter = painterResource(
                         if (showHidden) R.drawable.ic_hidden else R.drawable.ic_not_hidden

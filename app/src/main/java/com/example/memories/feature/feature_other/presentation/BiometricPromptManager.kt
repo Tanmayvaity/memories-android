@@ -3,7 +3,9 @@ package com.example.memories.feature.feature_other.presentation
 
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -123,6 +125,16 @@ class BiometricPromptManager(
     }
 }
 
+
+/** Opens the system screen where [method] is set up. */
+fun lockSettingsIntent(method: LockMethod?): Intent {
+    // Android 10 and older can't open the enroll screen, so they get the security settings.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return Intent(Settings.ACTION_SECURITY_SETTINGS)
+    val authenticators =
+        if (method == LockMethod.DEVICE_PATTERN) DEVICE_CREDENTIAL else BIOMETRIC_STRONG or BIOMETRIC_WEAK
+    return Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+        .putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, authenticators)
+}
 
 @Serializable
 sealed interface BiometricResult {

@@ -1,15 +1,9 @@
 package com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings
 
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +52,7 @@ import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
 import com.example.memories.feature.feature_other.presentation.BiometricResult
+import com.example.memories.feature.feature_other.presentation.lockSettingsIntent
 import com.example.memories.feature.feature_other.presentation.screens.components.PinDismissReason
 import com.example.memories.feature.feature_other.presentation.screens.components.PinType
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
@@ -505,15 +500,6 @@ private fun LockMethod.statusText(): String = when (this) {
 private fun LockMethod.setupMessage(): String = when (this) {
     LockMethod.DEVICE_BIOMETRIC -> "Use your fingerprint or face to confirm this lock."
     else -> "Use your device PIN, pattern or password to confirm this lock."
-}
-
-private fun lockSettingsIntent(method: LockMethod?): Intent {
-    // Android 10 and older can't open the enroll screen, so they get the security settings.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return Intent(Settings.ACTION_SECURITY_SETTINGS)
-    val authenticators =
-        if (method == LockMethod.DEVICE_PATTERN) DEVICE_CREDENTIAL else BIOMETRIC_STRONG or BIOMETRIC_WEAK
-    return Intent(Settings.ACTION_BIOMETRIC_ENROLL)
-        .putExtra(Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED, authenticators)
 }
 
 @PreviewLightDark

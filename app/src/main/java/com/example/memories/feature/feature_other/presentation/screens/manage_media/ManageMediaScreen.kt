@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import com.example.memories.core.util.PlayButton
 import com.example.memories.core.util.startChooser
 import com.example.memories.core.util.startMediaChooser
 import com.example.memories.core.util.startMultiShareChooser
+import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.manage_media.components.MediaViewerDialog
 import com.example.memories.feature.feature_other.presentation.viewmodels.ManageMediaEvents
 import com.example.memories.feature.feature_other.presentation.viewmodels.ManageMediaUiEvent
@@ -69,6 +71,7 @@ fun ManageMediaRoot(
     val mediaItems = viewModel.media.collectAsLazyPagingItems()
     val showHidden by viewModel.showHidden.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var isAskingForLock by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { event ->
@@ -96,9 +99,25 @@ fun ManageMediaRoot(
         associatedMemory = state.associatedMemory,
         onBack = onBack,
         onEvent = viewModel::onEvent,
+        onEyeClick = {
+            if (showHidden) viewModel.onEvent(ManageMediaEvents.SetShowHidden(false))
+            else isAskingForLock = true
+        },
         onNavigateToMemoryDetail = onNavigateToMemoryDetail,
         onNavigateToMediaEdit = onNavigateToMediaEdit
     )
+
+    if (isAskingForLock) {
+        HiddenLockPrompt(
+            lockHelper = viewModel.hiddenLockHelper,
+            message = "Confirm it's you to show hidden media.",
+            onUnlocked = {
+                isAskingForLock = false
+                viewModel.onEvent(ManageMediaEvents.SetShowHidden(true))
+            },
+            onCancel = { isAskingForLock = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,6 +130,7 @@ fun ManageMediaScreen(
     associatedMemory: com.example.memories.core.domain.model.MemoryWithMediaModel? = null,
     onBack: () -> Unit = {},
     onEvent: (ManageMediaEvents) -> Unit = {},
+    onEyeClick: () -> Unit = {},
     onNavigateToMemoryDetail: (String) -> Unit = {},
     onNavigateToMediaEdit: (String) -> Unit = {}
 ) {
@@ -154,7 +174,7 @@ fun ManageMediaScreen(
                     },
                     showAction = true,
                     actionContent = {
-                        IconButton(onClick = { onEvent(ManageMediaEvents.ToggleShowHidden) }) {
+                        IconButton(onClick = onEyeClick) {
                             Icon(
                                 painter = painterResource(
                                     if (showHidden) R.drawable.ic_hidden else R.drawable.ic_not_hidden

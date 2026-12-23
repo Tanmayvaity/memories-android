@@ -11,6 +11,8 @@ data class MenuItem(
     val iconContentDescription : String = "",
     // Drawn in the error colors, for actions like Delete.
     val isDestructive : Boolean = false,
+    // Draws the icon on a filled tile, for the main action of a sheet.
+    val isPrimary : Boolean = false,
     val onClick : () -> Unit = {}
 )
 

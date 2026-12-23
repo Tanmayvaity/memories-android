@@ -84,6 +84,11 @@ fun ActionSelectorBottomSheet(
 @Composable
 private fun ActionRow(item: MenuItem, isLoading: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val (iconBackground, iconTint) = when {
+        item.isDestructive -> colors.errorContainer to colors.onErrorContainer
+        item.isPrimary -> colors.primary to colors.onPrimary
+        else -> colors.secondaryContainer to colors.onSecondaryContainer
+    }
     Surface(
         onClick = item.onClick,
         shape = RoundedCornerShape(20.dp),
@@ -101,7 +106,7 @@ private fun ActionRow(item: MenuItem, isLoading: Boolean) {
                 modifier = Modifier
                     .size(38.dp)
                     .background(
-                        color = if (item.isDestructive) colors.errorContainer else colors.secondaryContainer,
+                        color = iconBackground,
                         shape = RoundedCornerShape(12.dp),
                     ),
                 contentAlignment = Alignment.Center,
@@ -109,7 +114,7 @@ private fun ActionRow(item: MenuItem, isLoading: Boolean) {
                 Icon(
                     painter = painterResource(item.icon),
                     contentDescription = item.iconContentDescription.ifEmpty { null },
-                    tint = if (item.isDestructive) colors.onErrorContainer else colors.onSecondaryContainer,
+                    tint = iconTint,
                     modifier = Modifier.size(18.dp),
                 )
             }

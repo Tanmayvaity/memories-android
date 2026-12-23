@@ -1,16 +1,21 @@
 package com.example.memories.core.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
@@ -20,8 +25,8 @@ fun <T : Any> PagedMediaGrid(
     items: LazyPagingItems<T>,
     key: (T) -> Any,
     modifier: Modifier = Modifier,
-    gridState: LazyGridState = rememberLazyGridState(),
-    columns: Int = 3,
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
+    columns: Int = 2,
     emptyText: String = "No media found",
     itemContent: @Composable (T) -> Unit
 ) {
@@ -42,15 +47,23 @@ fun <T : Any> PagedMediaGrid(
 
         items.itemCount == 0 -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = emptyText)
+                Text(
+                    text = emptyText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
         else -> {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(columns),
                 state = gridState,
-                modifier = Modifier.fillMaxSize()
+                verticalItemSpacing = 8.dp,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(18.dp))
             ) {
                 items(
                     count = items.itemCount,
@@ -60,7 +73,7 @@ fun <T : Any> PagedMediaGrid(
                         itemContent(item)
                     }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = StaggeredGridItemSpan.FullLine) {
                     AppendStateFooter(
                         appendState = items.loadState.append,
                         onRetry = { items.retry() }

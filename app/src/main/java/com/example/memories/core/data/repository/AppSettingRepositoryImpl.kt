@@ -85,11 +85,18 @@ class AppSettingRepositoryImpl @Inject constructor(
 
     override val syncHiddenMemories: Flow<Boolean> = otherSettingsDatastore.syncHiddenMemories
 
+    override val deleteAllIncludesHidden: Flow<Boolean> =
+        otherSettingsDatastore.deleteAllIncludesHidden
+
     override suspend fun setSyncOverCellular(enabled: Boolean) {
         otherSettingsDatastore.setSyncOverCellular(enabled)
     }
 
     override suspend fun setSyncHiddenMemories(enabled: Boolean) {
         otherSettingsDatastore.setSyncHiddenMemories(enabled)
+    }
+
+    override suspend fun setDeleteAllIncludesHidden(enabled: Boolean) {
+        otherSettingsDatastore.setDeleteAllIncludesHidden(enabled)
     }
 }

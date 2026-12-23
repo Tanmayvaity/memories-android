@@ -10,7 +10,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.memories.core.data.data_source.media.MediaManager
 import com.example.memories.core.data.data_source.room.dao.MediaDao
-import com.example.memories.core.data.data_source.room.database.MemoryDatabase
+import com.example.memories.core.data.data_source.room.database.DatabaseCleaner
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -23,11 +23,12 @@ class DeleteAllDataWorker @AssistedInject constructor(
     @Assisted val workerParams: WorkerParameters,
     val mediaDao: MediaDao,
     val mediaManager: MediaManager,
-    val db: MemoryDatabase
+    val databaseCleaner: DatabaseCleaner
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
         const val DELETE_ALL_DATA_WORKER = "DELETE_ALL_DATA_WORKER"
+        const val INCLUDE_HIDDEN = "include_hidden"
         const val DELETED_MEDIA = "deleted_media"
         const val TOTAL_MEDIA = "total_media"
         private const val TAG = "DeleteAllDataWorker"
@@ -36,8 +37,11 @@ class DeleteAllDataWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         var deleted = 0
         var total = 0
+        // Keeps the hidden memories if the choice is missing, because a deletion can't be undone.
+        val includeHidden = inputData.getBoolean(INCLUDE_HIDDEN, false)
         try {
-            val uris = mediaDao.getAllMedia().map { it.uri.toUri() }
+            val media = if (includeHidden) mediaDao.getAllMedia() else mediaDao.getAllVisibleMedia()
+            val uris = media.map { it.uri.toUri() }
             total = uris.size
             // Every progress update is a database write, so only report about 100 of them.
             val reportEvery = (total / 100).coerceAtLeast(1)
@@ -50,7 +54,8 @@ class DeleteAllDataWorker @AssistedInject constructor(
                 Result.failure(mediaCounts(deleted, total))
             } else {
                 // Cleared last: after a failure, "Try again" still needs the file paths.
-                db.clearAllTables()
+                if (includeHidden) databaseCleaner.deleteEverything()
+                else databaseCleaner.deleteAllExceptHidden()
                 Result.success()
             }
         } catch (e: CancellationException) {

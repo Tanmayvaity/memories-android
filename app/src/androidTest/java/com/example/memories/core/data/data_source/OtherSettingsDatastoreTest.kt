@@ -39,6 +39,7 @@ class OtherSettingsDatastoreTest {
             datastore.setHiddenMemoriesCustomPin("")
             datastore.updateCurrentUser(LOCAL_OWNER)
             datastore.setOnboardingCompleted(false)
+            datastore.setDeleteAllIncludesHidden(true)
         }
     }
 
@@ -58,6 +59,12 @@ class OtherSettingsDatastoreTest {
         datastore.setDarkMode(true)
         datastore.setDarkMode(null)
         assertNull(datastore.isDarkModeEnabled.first())
+    }
+
+    @Test
+    fun setDeleteAllIncludesHidden_persistsValue() = runTest {
+        datastore.setDeleteAllIncludesHidden(false)
+        assertFalse(datastore.deleteAllIncludesHidden.first())
     }
 
     @Test

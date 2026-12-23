@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,13 +53,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -77,10 +82,14 @@ import com.example.memories.R
 import com.example.memories.core.presentation.UiState
 import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.shimmerEffect
 import com.example.memories.core.util.hideWithCallback
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
 import com.example.memories.feature.feature_other.domain.model.DeletionStatus
+import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
 import com.example.memories.feature.feature_other.presentation.viewmodels.DeleteAllDataViewModel
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
@@ -103,8 +112,10 @@ fun DeleteAllDataRoot(
         summary = summary,
         deletion = deletion,
         onBackClick = onBack,
+        lockHelper = viewmodel.hiddenLockHelper,
+        onIncludeHiddenChange = viewmodel::setIncludeHidden,
         onDeleteClick = viewmodel::deleteAllData,
-        onReloadClick = viewmodel::loadSummary
+        onReloadClick = viewmodel::reloadSummary
     )
 }
 
@@ -113,12 +124,15 @@ fun DeleteAllDataRoot(
 fun DeleteAllDataScreen(
     summary: UiState<DeleteAllDataSummary> = UiState.Loading,
     deletion: DeletionStatus = DeletionStatus.Idle,
+    lockHelper: HiddenLockHelper? = null, // null only in previews
     onBackClick: () -> Unit = {},
+    onIncludeHiddenChange: (Boolean) -> Unit = {},
     onDeleteClick: () -> Unit = {},
     onReloadClick: () -> Unit = {}
 ) {
     var confirmationText by rememberSaveable { mutableStateOf("") }
     var showConfirmSheet by rememberSaveable { mutableStateOf(false) }
+    var isAskingForLock by rememberSaveable { mutableStateOf(false) }
     val isDeleting = deletion is DeletionStatus.InProgress
     val focusManager = LocalFocusManager.current
 
@@ -154,7 +168,9 @@ fun DeleteAllDataScreen(
             if (summary is UiState.Success) {
                 DeleteAllDataActions(
                     deletion = deletion,
-                    canDelete = confirmationText == DELETE_CONFIRMATION,
+                    keepsHidden = summary.data.keepsHidden,
+                    canDelete = confirmationText == DELETE_CONFIRMATION &&
+                        !summary.data.isReloading,
                     onDelete = {
                         focusManager.clearFocus()
                         showConfirmSheet = true
@@ -192,12 +208,13 @@ fun DeleteAllDataScreen(
                     is DeletionStatus.Idle -> ConfirmContent(
                         summary = summary.data,
                         confirmationText = confirmationText,
-                        onConfirmationTextChange = { confirmationText = it }
+                        onConfirmationTextChange = { confirmationText = it },
+                        onIncludeHiddenChange = onIncludeHiddenChange
                     )
 
                     is DeletionStatus.InProgress -> DeletingContent(summary.data, deletion)
                     is DeletionStatus.Error -> FailedContent(summary.data, deletion)
-                    is DeletionStatus.Success -> DoneContent()
+                    is DeletionStatus.Success -> DoneContent(keepsHidden = summary.data.keepsHidden)
                 }
             }
         }
@@ -207,7 +224,21 @@ fun DeleteAllDataScreen(
         ConfirmDeleteSheet(
             summary = summary.data,
             onDismiss = { showConfirmSheet = false },
-            onConfirm = onDeleteClick
+            onConfirm = {
+                if (summary.data.deletesHidden) isAskingForLock = true else onDeleteClick()
+            }
+        )
+    }
+
+    if (isAskingForLock && lockHelper != null) {
+        HiddenLockPrompt(
+            lockHelper = lockHelper,
+            message = "Confirm it's you to delete your hidden memories too.",
+            onUnlocked = {
+                isAskingForLock = false
+                onDeleteClick()
+            },
+            onCancel = { isAskingForLock = false }
         )
     }
 }
@@ -216,7 +247,8 @@ fun DeleteAllDataScreen(
 private fun ConfirmContent(
     summary: DeleteAllDataSummary,
     confirmationText: String,
-    onConfirmationTextChange: (String) -> Unit
+    onConfirmationTextChange: (String) -> Unit,
+    onIncludeHiddenChange: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -226,16 +258,39 @@ private fun ConfirmContent(
         icon = R.drawable.ic_delete,
         iconBackground = colors.error,
         iconColor = colors.onError,
-        title = "This removes everything",
-        text = "All ${summary.memoriesText}, their photos and videos, every tag, your recent " +
-            "searches and your hidden memories."
+        title = if (summary.keepsHidden) "Hidden memories stay" else "This removes everything",
+        text = when {
+            summary.keepsHidden -> "All ${summary.memoriesText} that aren't hidden, their photos " +
+                "and videos, their tags and your recent searches."
+
+            summary.deletesHidden -> "All ${summary.memoriesText}, their photos and videos, every " +
+                "tag, your recent searches and your hidden memories."
+
+            else -> "All ${summary.memoriesText}, their photos and videos, every tag and your " +
+                "recent searches."
+        },
+        isLoading = summary.isReloading
     )
     DataRows(
         title = "What will be deleted",
         summary = summary,
-        memoriesValue = Formatter.formatShortFileSize(context, summary.databaseBytes),
-        mediaValue = Formatter.formatShortFileSize(context, summary.mediaBytes)
+        memoriesValue = summary.databaseBytes?.let { Formatter.formatShortFileSize(context, it) },
+        mediaValue = Formatter.formatShortFileSize(context, summary.mediaBytes),
+        isLoading = summary.isReloading
     )
+    SettingsSection(modifier = Modifier.padding(top = 12.dp)) {
+        SettingsSwitchRow(
+            title = "Delete hidden memories too",
+            description = when {
+                summary.hiddenMemoryCount == 0 -> "You don't have any hidden memories"
+                summary.includesHidden -> "Your ${summary.hiddenText} will be deleted"
+                else -> "Your ${summary.hiddenText} will stay"
+            },
+            checked = summary.includesHidden,
+            onCheckedChange = onIncludeHiddenChange,
+            showDivider = false
+        )
+    }
     Row(
         modifier = Modifier
             .padding(top = 12.dp)
@@ -320,10 +375,9 @@ private fun DeletingContent(summary: DeleteAllDataSummary, status: DeletionStatu
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "DELETING",
-            fontSize = 11.sp,
+            text = "Deleting",
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.8.sp,
             color = colors.onSurfaceVariant
         )
         Text(
@@ -399,7 +453,7 @@ private fun FailedContent(summary: DeleteAllDataSummary, status: DeletionStatus.
 }
 
 @Composable
-private fun DoneContent() {
+private fun DoneContent(keepsHidden: Boolean) {
     val isDark = LocalTheme.current
     Column(
         modifier = Modifier
@@ -423,7 +477,7 @@ private fun DoneContent() {
             }
         }
         Text(
-            text = "All data deleted",
+            text = if (keepsHidden) "Memories deleted" else "All data deleted",
             fontFamily = Fraunces,
             fontSize = 30.sp,
             lineHeight = 35.sp,
@@ -432,7 +486,8 @@ private fun DoneContent() {
             modifier = Modifier.padding(top = 26.dp)
         )
         Text(
-            text = "Memories is empty now, ready for a fresh start.",
+            text = if (keepsHidden) "Only your hidden memories are left."
+            else "Memories is empty now, ready for a fresh start.",
             fontSize = 15.sp,
             lineHeight = 24.sp,
             letterSpacing = 0.sp,
@@ -449,7 +504,8 @@ private fun Headline(
     iconBackground: Color,
     iconColor: Color,
     title: String,
-    text: String
+    text: String,
+    isLoading: Boolean = false
 ) {
     Column(modifier = Modifier.padding(horizontal = 2.dp)) {
         Box(
@@ -471,7 +527,9 @@ private fun Headline(
             fontSize = 27.sp,
             lineHeight = 31.sp,
             letterSpacing = 0.sp,
-            modifier = Modifier.padding(top = 16.dp)
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .shimmerWhile(isLoading)
         )
         Text(
             text = text,
@@ -479,32 +537,56 @@ private fun Headline(
             lineHeight = 22.sp,
             letterSpacing = 0.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .shimmerWhile(isLoading)
         )
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
+
+/** Covers the content with a shimmer of the same size. */
+@Composable
+private fun Modifier.shimmerWhile(isLoading: Boolean): Modifier =
+    if (!isLoading) this
+    else clip(RoundedCornerShape(8.dp))
+        .shimmerEffect()
+        .drawWithContent {} // draws nothing, so the outdated text stays hidden
+        .clearAndSetSemantics {}
 
 /** The three kinds of data with their size or status at the end. */
 @Composable
 private fun DataRows(
     title: String,
     summary: DeleteAllDataSummary,
-    memoriesValue: String,
+    memoriesValue: String?,
     mediaValue: String,
     tagsValue: String? = null,
     memoriesColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     mediaColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    tagsColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    tagsColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    isLoading: Boolean = false
 ) {
-    SettingsSection(title = title) {
-        DataRow(R.drawable.ic_memory, summary.memoriesText, memoriesValue, memoriesColor)
-        DataRow(R.drawable.ic_feed, summary.mediaText, mediaValue, mediaColor)
+    Text(
+        text = title,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 2.dp, end = 2.dp, bottom = 10.dp)
+            .semantics { heading() }
+    )
+    SettingsSection {
+        DataRow(R.drawable.ic_memory, summary.memoriesText, memoriesValue, memoriesColor, isLoading)
+        DataRow(R.drawable.ic_feed, summary.mediaText, mediaValue, mediaColor, isLoading)
         DataRow(
             icon = R.drawable.ic_tag,
-            title = "${summary.tagsText}, ${summary.hiddenText}",
+            title = if (summary.deletesHidden) "${summary.tagsText}, ${summary.hiddenText}"
+            else summary.tagsText,
             value = tagsValue,
             valueColor = tagsColor,
+            isLoading = isLoading,
             showDivider = false
         )
     }
@@ -516,6 +598,7 @@ private fun DataRow(
     title: String,
     value: String?,
     valueColor: Color,
+    isLoading: Boolean,
     showDivider: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
@@ -543,7 +626,10 @@ private fun DataRow(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .wrapContentWidth(Alignment.Start)
+                .shimmerWhile(isLoading)
         )
         value?.let {
             Text(
@@ -551,7 +637,8 @@ private fun DataRow(
                 fontSize = 13.sp,
                 letterSpacing = 0.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = valueColor
+                color = valueColor,
+                modifier = Modifier.shimmerWhile(isLoading)
             )
         }
     }
@@ -567,6 +654,7 @@ private fun DataRow(
 @Composable
 private fun DeleteAllDataActions(
     deletion: DeletionStatus,
+    keepsHidden: Boolean,
     canDelete: Boolean,
     onDelete: () -> Unit,
     onRetry: () -> Unit,
@@ -588,8 +676,12 @@ private fun DeleteAllDataActions(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             when (deletion) {
-                is DeletionStatus.Idle ->
-                    MainButton("Delete everything", onDelete, deleteColors, enabled = canDelete)
+                is DeletionStatus.Idle -> MainButton(
+                    text = if (keepsHidden) "Delete all except hidden" else "Delete everything",
+                    onClick = onDelete,
+                    colors = deleteColors,
+                    enabled = canDelete
+                )
 
                 is DeletionStatus.InProgress ->
                     MainButton("Deleting…", {}, deleteColors, enabled = false, isLoading = true)
@@ -655,8 +747,9 @@ private fun ConfirmDeleteSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     GeneralAlertSheet(
-        title = "Delete all data?",
+        title = if (summary.keepsHidden) "Delete all except hidden?" else "Delete all data?",
         content = "All ${summary.memoriesText} and their ${summary.mediaText} will be removed. " +
+            (if (summary.keepsHidden) "Your ${summary.hiddenText} will stay. " else "") +
             "This cannot be undone.",
         state = sheetState,
         onDismiss = { sheetState.hideWithCallback(scope, onDismiss) },
@@ -692,6 +785,7 @@ private val DeleteAllDataSummary.hiddenText
 private fun count(number: Int, one: String, many: String) = "$number ${if (number == 1) one else many}"
 
 private val previewSummary = DeleteAllDataSummary(
+    includesHidden = true,
     memoryCount = 128,
     hiddenMemoryCount = 6,
     mediaCount = 342,
@@ -705,6 +799,37 @@ private val previewSummary = DeleteAllDataSummary(
 private fun DeleteAllDataScreenPreview() {
     MemoriesTheme {
         DeleteAllDataScreen(summary = UiState.Success(previewSummary))
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteAllDataKeepHiddenPreview() {
+    MemoriesTheme {
+        DeleteAllDataScreen(
+            summary = UiState.Success(
+                previewSummary.copy(
+                    includesHidden = false,
+                    memoryCount = 122,
+                    mediaCount = 330,
+                    tagCount = 11,
+                    databaseBytes = null,
+                    mediaBytes = 851_000_000L
+                )
+            )
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun DeleteAllDataReloadingPreview() {
+    MemoriesTheme {
+        DeleteAllDataScreen(
+            summary = UiState.Success(
+                previewSummary.copy(includesHidden = false, isReloading = true)
+            )
+        )
     }
 }
 

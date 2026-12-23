@@ -8,9 +8,10 @@ import androidx.work.workDataOf
 import com.example.memories.core.data.data_source.media.MediaManager
 import com.example.memories.core.data.data_source.room.Entity.MediaEntity
 import com.example.memories.core.data.data_source.room.dao.MediaDao
-import com.example.memories.core.data.data_source.room.database.MemoryDatabase
+import com.example.memories.core.data.data_source.room.database.DatabaseCleaner
 import com.example.memories.feature.feature_other.data.worker.DeleteAllDataWorker
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
@@ -29,8 +30,9 @@ class DeleteAllDataWorkerTest {
     private val second = mockk<Uri>()
     private val mediaDao = mockk<MediaDao>()
     private val mediaManager = mockk<MediaManager>()
-    private val db = mockk<MemoryDatabase>(relaxed = true)
+    private val databaseCleaner = mockk<DatabaseCleaner>(relaxed = true)
     private val workerParams = mockk<WorkerParameters>(relaxed = true) {
+        every { inputData } returns workDataOf(DeleteAllDataWorker.INCLUDE_HIDDEN to true)
         every { progressUpdater.updateProgress(any(), any(), any()) } answers {
             CallbackToFutureAdapter.getFuture { it.set(null) }
         }
@@ -40,7 +42,7 @@ class DeleteAllDataWorkerTest {
         workerParams = workerParams,
         mediaDao = mediaDao,
         mediaManager = mediaManager,
-        db = db
+        databaseCleaner = databaseCleaner
     )
 
     @Before
@@ -63,8 +65,21 @@ class DeleteAllDataWorkerTest {
         coVerifyOrder {
             mediaManager.deleteInternalFile(first)
             mediaManager.deleteInternalFile(second)
-            db.clearAllTables()
+            databaseCleaner.deleteEverything()
         }
+    }
+
+    @Test
+    fun keepsTheHiddenMemoriesWhenTheyAreNotIncluded() = runTest {
+        every { workerParams.inputData } returns workDataOf(DeleteAllDataWorker.INCLUDE_HIDDEN to false)
+        coEvery { mediaDao.getAllVisibleMedia() } returns listOf(media("first"))
+        coEvery { mediaManager.deleteInternalFile(first) } returns true
+
+        assertEquals(Result.success(), worker.doWork())
+
+        coVerify(exactly = 1) { mediaManager.deleteInternalFile(any()) }
+        coVerify(exactly = 1) { databaseCleaner.deleteAllExceptHidden() }
+        verify(exactly = 0) { databaseCleaner.deleteEverything() }
     }
 
     @Test
@@ -74,13 +89,13 @@ class DeleteAllDataWorkerTest {
 
         assertEquals(Result.failure(counts(deleted = 1, total = 2)), worker.doWork())
 
-        verify(exactly = 0) { db.clearAllTables() }
+        verify(exactly = 0) { databaseCleaner.deleteEverything() }
     }
 
     @Test
     fun reportsTheDeletedFilesWhenTheDatabaseFails() = runTest {
         coEvery { mediaManager.deleteInternalFile(any()) } returns true
-        every { db.clearAllTables() } throws IllegalStateException()
+        every { databaseCleaner.deleteEverything() } throws IllegalStateException()
 
         assertEquals(Result.failure(counts(deleted = 2, total = 2)), worker.doWork())
     }

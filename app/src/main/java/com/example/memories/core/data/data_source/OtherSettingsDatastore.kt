@@ -43,6 +43,7 @@ class OtherSettingsDatastore(
         val LOCAL_RETENTION = stringPreferencesKey("local_retention")
         val SYNC_OVER_CELLULAR = booleanPreferencesKey("sync_over_cellular")
         val SYNC_HIDDEN_MEMORIES = booleanPreferencesKey("sync_hidden_memories")
+        val DELETE_ALL_INCLUDES_HIDDEN = booleanPreferencesKey("delete_all_includes_hidden")
     }
 
     /** Null when the theme follows the phone, which is the default. */
@@ -106,6 +107,10 @@ class OtherSettingsDatastore(
 
     val syncHiddenMemories: Flow<Boolean> = context.datastore.data.map { preferences ->
         preferences[SYNC_HIDDEN_MEMORIES] ?: false
+    }
+
+    val deleteAllIncludesHidden: Flow<Boolean> = context.datastore.data.map { preferences ->
+        preferences[DELETE_ALL_INCLUDES_HIDDEN] ?: true
     }
 
     fun isCustomPinSet(): Flow<Boolean> {
@@ -201,6 +206,12 @@ class OtherSettingsDatastore(
     suspend fun setSyncHiddenMemories(enabled: Boolean) {
         context.datastore.edit { preferences ->
             preferences[SYNC_HIDDEN_MEMORIES] = enabled
+        }
+    }
+
+    suspend fun setDeleteAllIncludesHidden(enabled: Boolean) {
+        context.datastore.edit { preferences ->
+            preferences[DELETE_ALL_INCLUDES_HIDDEN] = enabled
         }
     }
 

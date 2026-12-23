@@ -25,6 +25,20 @@ interface TagDao {
     @Query("SELECT COUNT(*) FROM TagEntity")
     suspend fun getTagCount(): Int
 
+    @Query(
+        """
+        SELECT COUNT(*) FROM TagEntity WHERE tag_id NOT IN (
+            SELECT mt.tag_id FROM MemoryTagCrossRef mt
+            JOIN MemoryEntity m ON m.memory_id = mt.memory_id
+            WHERE m.hidden = 1
+        )
+        """
+    )
+    suspend fun getTagCountWithoutHiddenMemories(): Int
+
+    @Query("DELETE FROM TagEntity WHERE tag_id NOT IN (SELECT tag_id FROM MemoryTagCrossRef)")
+    suspend fun deleteUnusedTags()
+
     @Transaction
     @Query("SELECT * FROM TagEntity WHERE label LIKE '%' || :label || '%'")
     fun getAllTagsByLabel(label : String): Flow<List<TagEntity>>

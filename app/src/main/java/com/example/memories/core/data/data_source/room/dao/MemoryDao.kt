@@ -38,6 +38,9 @@ interface MemoryDao {
     @Query("DELETE FROM MemoryEntity where hidden = 1")
     suspend fun deleteAllHiddenMemories()
 
+    @Query("DELETE FROM MemoryEntity WHERE hidden = 0")
+    suspend fun deleteAllVisibleMemories()
+
     @Query("UPDATE MemoryEntity SET hidden = 0 WHERE hidden = 1")
     suspend fun unHideAllMemories()
 

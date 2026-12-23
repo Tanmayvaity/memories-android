@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
+import androidx.work.workDataOf
 import com.example.memories.core.data.data_source.media.MediaManager
 import com.example.memories.core.data.data_source.room.dao.MediaDao
 import com.example.memories.core.data.data_source.room.dao.MemoryDao
@@ -33,31 +34,42 @@ class DeleteAllDataServiceImpl @Inject constructor(
     private val mediaManager: MediaManager,
     private val db: MemoryDatabase
 ) {
-    suspend fun getSummary(): DeleteAllDataSummary {
-        val media = mediaDao.getAllMedia()
+    suspend fun getSummary(includeHidden: Boolean): DeleteAllDataSummary {
+        val media = if (includeHidden) mediaDao.getAllMedia() else mediaDao.getAllVisibleMedia()
+        val visibleMemoryCount = memoryDao.getTotalMemoryCount().first()
         val hiddenMemoryCount = memoryDao.getHiddenMemoryCount().first()
         return DeleteAllDataSummary(
-            memoryCount = memoryDao.getTotalMemoryCount().first() + hiddenMemoryCount,
+            includesHidden = includeHidden,
+            memoryCount = visibleMemoryCount + if (includeHidden) hiddenMemoryCount else 0,
             hiddenMemoryCount = hiddenMemoryCount,
             mediaCount = media.size,
-            tagCount = tagDao.getTagCount(),
-            databaseBytes = context.getDatabasePath(db.openHelper.databaseName).length(),
+            tagCount = if (includeHidden) tagDao.getTagCount() else tagDao.getTagCountWithoutHiddenMemories(),
+            databaseBytes = if (includeHidden || hiddenMemoryCount == 0) {
+                context.getDatabasePath(db.openHelper.databaseName).length()
+            } else null,
             mediaBytes = mediaManager.getInternalFilesSize(media.map { it.uri.toUri() })
         )
     }
 
     /** Starts the deletion, or follows the one that is already running. */
-    fun deleteAllData(): Flow<DeletionStatus> = flow {
-        val name = DeleteAllDataWorker.DELETE_ALL_DATA_WORKER
+    fun deleteAllData(includeHidden: Boolean): Flow<DeletionStatus> = flow {
         val request = OneTimeWorkRequestBuilder<DeleteAllDataWorker>()
-            .addTag(name)
+            .addTag(WORK_NAME)
+            .setInputData(workDataOf(DeleteAllDataWorker.INCLUDE_HIDDEN to includeHidden))
             .build()
         // Waits, or the first status could be the one of an earlier deletion.
-        workManager.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, request).await()
-        emitAll(
-            workManager.getWorkInfosForUniqueWorkFlow(name).map { it.firstOrNull().toStatus() }
-        )
+        workManager.enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.KEEP, request).await()
+        emitAll(workInfo.map { it.toStatus() })
     }
+
+    /** Follows a deletion that was started earlier; emits nothing if none is running. */
+    fun followRunningDeletion(): Flow<DeletionStatus> = flow {
+        val isRunning = workInfo.first()?.state?.isFinished == false
+        if (isRunning) emitAll(workInfo.map { it.toStatus() })
+    }
+
+    private val workInfo: Flow<WorkInfo?>
+        get() = workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME).map { it.firstOrNull() }
 
     private fun WorkInfo?.toStatus(): DeletionStatus = when (this?.state) {
         WorkInfo.State.SUCCEEDED -> DeletionStatus.Success
@@ -75,4 +87,8 @@ class DeleteAllDataServiceImpl @Inject constructor(
 
     private val Data.deletedMedia get() = getInt(DeleteAllDataWorker.DELETED_MEDIA, 0)
     private val Data.totalMedia get() = getInt(DeleteAllDataWorker.TOTAL_MEDIA, 0)
+
+    private companion object {
+        const val WORK_NAME = DeleteAllDataWorker.DELETE_ALL_DATA_WORKER
+    }
 }

@@ -15,6 +15,10 @@ interface MediaDao {
     @Query("SELECT * FROM MediaEntity")
     suspend fun getAllMedia(): List<MediaEntity>
 
+    /** Media of the memories that aren't hidden. */
+    @Query("SELECT * FROM MediaEntity WHERE memory_id IN (SELECT memory_id FROM MemoryEntity WHERE hidden = 0)")
+    suspend fun getAllVisibleMedia(): List<MediaEntity>
+
     @Query("SELECT * FROM MediaEntity WHERE favourite = 1")
     suspend fun getAllFavouriteMedia(): List<MediaEntity>
 

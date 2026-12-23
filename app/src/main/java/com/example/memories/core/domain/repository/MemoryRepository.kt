@@ -15,6 +15,7 @@ import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import kotlinx.coroutines.flow.Flow
 import java.time.YearMonth
+import java.time.LocalDate
 
 interface MemoryRepository {
 
@@ -73,12 +74,9 @@ interface MemoryRepository {
 
     fun getMemoryByTag(id: String): Flow<PagingData<MemoryWithMediaModel>>
 
-    suspend fun getEarliestMemoryTimeStamp(): Long?
+    suspend fun getEarliestMemoryDate(): LocalDate?
 
-    suspend fun getMemoriesWithinRange(
-        min: Long,
-        max: Long,
-    ): Flow<List<MemoryWithMediaModel>>
+    fun getMemoriesForDates(dates: List<LocalDate>): Flow<List<MemoryWithMediaModel>>
 
     fun getRecentMemories(limit: Int): Flow<List<MemoryWithMediaModel>>
 

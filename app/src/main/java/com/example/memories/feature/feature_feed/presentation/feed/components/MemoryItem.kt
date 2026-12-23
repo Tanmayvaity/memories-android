@@ -62,9 +62,10 @@ import coil3.toUri
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Type
 import com.example.memories.core.presentation.components.IconItem
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.feature.feature_memory.presentation.components.ImageContainer
 import com.example.memories.ui.theme.MemoriesTheme
+import java.time.LocalDate
 
 
 @Composable
@@ -78,7 +79,7 @@ fun MemoryItem(
     type: Type? = Type.IMAGE_JPG,
     title: String,
     content: String,
-    memoryForTimeStamp: Long = 0L
+    memoryForTimeStamp: LocalDate = LocalDate.now()
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
@@ -133,7 +134,7 @@ fun MemoryItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = memoryForTimeStamp.formatTime(),
+                    text = memoryForTimeStamp.formatDate(format = "dd MMM yyyy"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f),
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,

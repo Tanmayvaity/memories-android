@@ -5,12 +5,14 @@ import androidx.paging.testing.asSnapshot
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.util.isSameMonthAs
+import com.example.memories.core.util.toLocalDate
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Calendar
+import java.time.LocalDate
 
 class MemoryListItemTest {
 
@@ -20,7 +22,7 @@ class MemoryListItemTest {
             set(2026, month, day, hour, 0)
         }.timeInMillis
 
-    private fun memory(id: String, added: Long, createdFor: Long = added) = MemoryWithMediaModel(
+    private fun memory(id: String, added: Long, createdFor: LocalDate = added.toLocalDate()) = MemoryWithMediaModel(
         memory = MemoryModel(
             memoryId = id,
             title = id,
@@ -32,7 +34,7 @@ class MemoryListItemTest {
 
     private val memories = listOf(
         memory("a", time(Calendar.DECEMBER, 22, hour = 20)),
-        memory("b", time(Calendar.DECEMBER, 22, hour = 8), createdFor = time(Calendar.DECEMBER, 1)),
+        memory("b", time(Calendar.DECEMBER, 22, hour = 8), createdFor = LocalDate.of(2026, 12, 1)),
         memory("c", time(Calendar.DECEMBER, 21)),
         memory("d", time(Calendar.NOVEMBER, 21)),
     )
@@ -64,7 +66,7 @@ class MemoryListItemTest {
     @Test
     fun `months get one header each`() = runTest {
         val keys = keysOf(
-            PagingData.from(memories).withDateHeaders(Long::isSameMonthAs) { it.memoryForTimeStamp }
+            PagingData.from(memories).withDateHeaders(LocalDate::isSameMonthAs) { it.memoryForTimeStamp }
         )
 
         assertEquals(
@@ -76,7 +78,7 @@ class MemoryListItemTest {
     @Test
     fun `an empty list has no headers`() = runTest {
         val keys = keysOf(
-            PagingData.from(emptyList<MemoryWithMediaModel>()).withDateHeaders { it.timeStamp }
+            PagingData.from(emptyList<MemoryWithMediaModel>()).withDateHeaders { it.memoryForTimeStamp }
         )
 
         assertEquals(emptyList<String>(), keys)

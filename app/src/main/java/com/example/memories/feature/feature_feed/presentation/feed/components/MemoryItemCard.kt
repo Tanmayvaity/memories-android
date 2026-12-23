@@ -52,12 +52,12 @@ import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.MenuItem
 import com.example.memories.core.presentation.components.ActionSelectorBottomSheet
 import com.example.memories.core.presentation.components.MediaPager
-import com.example.memories.core.util.formatTime
-import com.example.memories.core.util.isSameDayAs
+import com.example.memories.core.util.formatDate
 import com.example.memories.feature.feature_remote_sync.navigation.IS_REMOTE_SYNC_ENABLED
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private const val MAX_VISIBLE_TAGS = 2
 
@@ -70,7 +70,7 @@ fun MemoryItemCard(
     onFavouriteButtonClick: () -> Unit = {},
     onHideButtonClick: () -> Unit = {},
     onDeleteButtonClick: () -> Unit = {},
-    headerDay: Long? = null,
+    headerDay: LocalDate? = null,
     isPlayerActive: Boolean = false,
     player: ExoPlayer? = null
 ) {
@@ -98,8 +98,8 @@ fun MemoryItemCard(
                     MetaRow(
                         text = listOfNotNull(
                             memory.memoryForTimeStamp
-                                ?.takeUnless { headerDay != null && it.isSameDayAs(headerDay) }
-                                ?.formatTime(format = "dd MMM yyyy"),
+                                ?.takeUnless { it == headerDay }
+                                ?.formatDate(format = "dd MMM yyyy"),
                             memoryItem.mediaList.countLabel(),
                         ).joinToString(" · "),
                         syncStatus = memory.syncStatus,
@@ -357,7 +357,7 @@ fun MemoryItemCardPreview() {
                 memory = MemoryModel(
                     title = "Trip to the Hills",
                     content = "A peaceful day in the mountains 🌄 Fog rolled in by noon and we waited it out with chai.",
-                    memoryForTimeStamp = 0L,
+                    memoryForTimeStamp = LocalDate.of(2026, 10, 2),
                     favourite = true,
                 ),
                 tagsList = listOf(
@@ -380,7 +380,7 @@ fun MemoryItemCardWithMediaPreview() {
                 memory = MemoryModel(
                     title = "Trip to the Hills",
                     content = "A peaceful day in the mountains 🌄",
-                    memoryForTimeStamp = 0L
+                    memoryForTimeStamp = LocalDate.of(2026, 10, 2)
                 ),
                 mediaList = listOf(
                     MediaModel(

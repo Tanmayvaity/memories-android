@@ -138,7 +138,7 @@ class MemoryViewModel @Inject constructor(
             }
 
             is DateChanged -> {
-                _memoryState.update { it.copy(memoryForTimeStamp = event.dateInMillis) }
+                _memoryState.update { it.copy(memoryForTimeStamp = event.date) }
             }
 
             is TagDelete -> {

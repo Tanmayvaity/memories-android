@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import java.time.YearMonth
 import javax.inject.Inject
+import java.time.LocalDate
 
 class MemoryRepositoryImpl @Inject constructor(
     val mediaManager: MediaManager,
@@ -296,15 +297,12 @@ class MemoryRepositoryImpl @Inject constructor(
             }
     }
 
-    override suspend fun getEarliestMemoryTimeStamp(): Long? {
-        return memoryDao.getEarliestMemoryTimestamp()
+    override suspend fun getEarliestMemoryDate(): LocalDate? {
+        return memoryDao.getEarliestMemoryDate()
     }
 
-    override suspend fun getMemoriesWithinRange(
-        min: Long,
-        max: Long
-    ): Flow<List<MemoryWithMediaModel>> {
-        return memoryDao.getMemoriesBetweenTimestamps(min, max)
+    override fun getMemoriesForDates(dates: List<LocalDate>): Flow<List<MemoryWithMediaModel>> {
+        return memoryDao.getMemoriesForDates(dates)
             .map { list -> list.map { it -> it.toDomain() } }
     }
 

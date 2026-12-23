@@ -95,8 +95,8 @@ import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MediaCaptureHost
 import com.example.memories.core.presentation.components.TagDeleteBottomSheet
 import com.example.memories.core.util.PlayButton
-import com.example.memories.core.util.formatTime
-import com.example.memories.core.util.utcDateToLocalStartOfDay
+import com.example.memories.core.util.datePickerMillisToLocalDate
+import com.example.memories.core.util.formatDate
 import com.example.memories.feature.feature_memory.domain.model.MediaSlot
 import com.example.memories.feature.feature_memory.presentation.components.CustomTextField
 import com.example.memories.feature.feature_memory.presentation.components.MediaPreviewDialog
@@ -261,7 +261,7 @@ fun MemoryScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 DateField(
-                    timestamp = state.memoryForTimeStamp,
+                    date = state.memoryForTimeStamp,
                     onDatePickerToggle = { showDatePicker = !showDatePicker }
                 )
 
@@ -367,14 +367,14 @@ fun MemoryScreen(
                     focusManager.clearFocus()
                 },
                 onConfirm = { dateInMillis ->
-                    onEvent(MemoryEvents.DateChanged(dateInMillis?.utcDateToLocalStartOfDay()))
+                    onEvent(MemoryEvents.DateChanged(dateInMillis?.datePickerMillisToLocalDate()))
                     focusManager.clearFocus()
                     showDatePicker = false
                 },
                 datePickerState = rememberDatePickerState(
                     selectableDates = object : SelectableDates {
                         override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                            return utcTimeMillis <= System.currentTimeMillis()
+                            return utcTimeMillis.datePickerMillisToLocalDate() <= LocalDate.now()
                         }
 
                         @RequiresApi(Build.VERSION_CODES.O)
@@ -616,11 +616,11 @@ private fun MediaGridItem(
 
 @Composable
 private fun DateField(
-    timestamp: Long?,
+    date: LocalDate?,
     onDatePickerToggle: () -> Unit,
 ) {
     OutlinedTextField(
-        value = timestamp?.formatTime(format = "dd/MM/yyyy") ?: "",
+        value = date?.formatDate(format = "dd/MM/yyyy") ?: "",
         onValueChange = {},
         label = { Text("Date") },
         placeholder = { Text("DD/MM/YYYY") },

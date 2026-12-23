@@ -111,6 +111,7 @@ import com.example.memories.core.presentation.components.HeadingText
 import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LargeHeadingText
 import com.example.memories.core.util.PlayButton
+import com.example.memories.core.util.formatDate
 import com.example.memories.core.util.formatTime
 import com.example.memories.feature.feature_feed.presentation.common.MemoriesStateContent
 import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
@@ -127,7 +128,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -176,16 +176,8 @@ fun HistoryScreen(
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val todayMillis = remember {
-        LocalDate.now()
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
-    }
-
-
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = todayMillis
+        initialSelectedDate = LocalDate.now()
     )
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
@@ -788,13 +780,13 @@ private fun HistoryMemoryCard(
         if (showDateHeader) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = item.memory.memoryForTimeStamp!!.formatTime("dd"),
+                    text = item.memory.memoryForTimeStamp!!.formatDate("dd"),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = item.memory.memoryForTimeStamp.formatTime("EEE"),
+                    text = item.memory.memoryForTimeStamp.formatDate("EEE"),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -909,7 +901,7 @@ private fun HistoryScreenPreview() {
                     title = "Memory $i",
                     content = "Preview content $i",
                     timeStamp = now,
-                    memoryForTimeStamp = now,
+                    memoryForTimeStamp = LocalDate.now(),
                 )
             )
         }

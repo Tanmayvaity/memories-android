@@ -11,6 +11,7 @@ import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.domain.repository.MemoryRepository
 import java.lang.NullPointerException
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.collections.map
 
@@ -26,7 +27,7 @@ class MemoryCreateUseCase @Inject constructor(
         title: String,
         content: String,
         tagList: List<TagModel>,
-        memoryForTimeStamp: Long,
+        memoryForTimeStamp: LocalDate,
     ): Result<String> {
         Log.d(TAG, "invoke: MemoryCreateUseCase called")
 

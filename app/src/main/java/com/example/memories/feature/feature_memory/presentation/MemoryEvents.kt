@@ -6,6 +6,7 @@ import com.example.memories.core.domain.model.MediaType
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.feature.feature_memory.domain.model.MediaSlot
+import java.time.LocalDate
 
 
 sealed class MemoryEvents {
@@ -14,7 +15,7 @@ sealed class MemoryEvents {
     data class ContentChanged(val value : String): MemoryEvents()
     data class ContentFocusChanged(val focusState : FocusState) : MemoryEvents()
 
-    data class DateChanged(val dateInMillis : Long?) : MemoryEvents()
+    data class DateChanged(val date : LocalDate?) : MemoryEvents()
 //    data class DateFocusChanged(val focusState : FocusState) : MemoryEvents()
 
 

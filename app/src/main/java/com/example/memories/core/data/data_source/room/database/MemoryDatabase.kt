@@ -8,6 +8,7 @@ import com.example.memories.core.data.data_source.room.Entity.MemoryEntity
 import com.example.memories.core.data.data_source.room.Entity.MemoryTagCrossRef
 import com.example.memories.core.data.data_source.room.Entity.SearchEntity
 import com.example.memories.core.data.data_source.room.Entity.TagEntity
+import com.example.memories.core.data.data_source.room.converters.LocalDateConverter
 import com.example.memories.core.data.data_source.room.converters.MediaTypeConverter
 import com.example.memories.core.data.data_source.room.converters.SyncStatusConverter
 import com.example.memories.core.data.data_source.room.dao.MediaDao
@@ -24,11 +25,12 @@ import com.example.memories.core.data.data_source.room.dao.TagDao
         MemoryTagCrossRef::class,
         SearchEntity::class
                ],
-    version = 10
+    version = 11
 )
 @TypeConverters(
     MediaTypeConverter::class,
-    SyncStatusConverter::class
+    SyncStatusConverter::class,
+    LocalDateConverter::class
 )
 abstract class MemoryDatabase : RoomDatabase() {
     abstract val mediaDao: MediaDao

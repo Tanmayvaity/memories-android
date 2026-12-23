@@ -76,7 +76,7 @@ import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
@@ -492,7 +492,7 @@ private fun MemoryListRow(
     val shape = RoundedCornerShape(18.dp)
     val fileCount = memoryItem.mediaList.size
     val details = listOfNotNull(
-        memoryItem.memory.memoryForTimeStamp?.formatTime(format = "d MMM yyyy"),
+        memoryItem.memory.memoryForTimeStamp?.formatDate(format = "d MMM yyyy"),
         if (fileCount > 0) "$fileCount ${if (fileCount == 1) "file" else "files"}" else null
     ).joinToString(" · ")
     Surface(

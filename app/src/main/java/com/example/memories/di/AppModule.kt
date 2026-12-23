@@ -103,6 +103,7 @@ import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATI
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_7_8
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_8_9
 import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_9_10
+import com.example.memories.core.data.data_source.room.migrations.MEMORY_MIGRATION_10_11
 import com.example.memories.core.data.repository.AppSettingRepositoryImpl
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryNotificationScheduler
@@ -325,7 +326,8 @@ object AppModule {
                 MEMORY_MIGRATION_6_7,
                 MEMORY_MIGRATION_7_8,
                 MEMORY_MIGRATION_8_9,
-                MEMORY_MIGRATION_9_10
+                MEMORY_MIGRATION_9_10,
+                MEMORY_MIGRATION_10_11
             )
             .build()
     }

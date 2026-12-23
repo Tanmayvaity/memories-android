@@ -20,9 +20,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @HiltWorker
@@ -71,12 +69,10 @@ class OnThisDayNotificationWorker @AssistedInject constructor(
             return@withContext Result.success()
         }
         val today = LocalDate.now()
-        val earliestTimestamp =
-            memoryRepository.getEarliestMemoryTimeStamp() ?: return@withContext Result.success()
+        val earliestDate =
+            memoryRepository.getEarliestMemoryDate() ?: return@withContext Result.success()
 
-        val earliestYear = Instant.ofEpochMilli(earliestTimestamp)
-            .atZone(ZoneId.systemDefault())
-            .year
+        val earliestYear = earliestDate.year
         val currentYear = today.year
 
         val buckets = mutableListOf<Pair<String, LocalDate>>()
@@ -97,12 +93,7 @@ class OnThisDayNotificationWorker @AssistedInject constructor(
         }
 
         buckets.mapNotNull { (label, targetDate) ->
-            val startOfDay = targetDate.atStartOfDay(ZoneId.systemDefault())
-                .toInstant().toEpochMilli()
-            val endOfDay = targetDate.plusDays(1).atStartOfDay(ZoneId.systemDefault())
-                .toInstant().toEpochMilli()
-
-            val memories = memoryRepository.getMemoriesWithinRange(startOfDay, endOfDay).first()
+            val memories = memoryRepository.getMemoriesForDates(listOf(targetDate)).first()
             if (memories.isNotEmpty()) {
                 val first = memories[0]
 

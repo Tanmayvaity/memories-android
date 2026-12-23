@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import com.example.memories.core.domain.model.LOCAL_OWNER
 import com.example.memories.core.domain.model.SyncStatus
 import java.util.UUID
+import java.time.LocalDate
 
 @Entity
 data class MemoryEntity(
@@ -21,7 +22,7 @@ data class MemoryEntity(
     val longitude : Long?,
     val latitude : Long?,
     @ColumnInfo("memory_for_time_stamp")
-    val memoryForTimeStamp : Long,
+    val memoryForTimeStamp : LocalDate,
     @ColumnInfo(name = "sync_status", defaultValue = "'CREATE_SYNC_PENDING'")
     val syncStatus: SyncStatus = SyncStatus.CREATE_SYNC_PENDING,
     @ColumnInfo(name = "owner", defaultValue = "'$LOCAL_OWNER'")

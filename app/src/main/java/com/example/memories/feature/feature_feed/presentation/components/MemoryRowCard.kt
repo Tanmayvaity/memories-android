@@ -35,11 +35,11 @@ import coil3.compose.AsyncImage
 import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
-import com.example.memories.core.util.formatTime
-import com.example.memories.core.util.isSameDayAs
+import com.example.memories.core.util.formatDate
 import com.example.memories.feature.feature_feed.presentation.feed.components.countLabel
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
+import java.time.LocalDate
 
 /**
  * Compact memory row: thumbnail, date, title and media count (or the text when there is no media).
@@ -51,7 +51,7 @@ fun MemoryRowCard(
     memoryItem: MemoryWithMediaModel,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    headerDay: Long? = null,
+    headerDay: LocalDate? = null,
     highlight: String = "",
     onLongClick: (() -> Unit)? = null,
     trailingContent: @Composable () -> Unit = {},
@@ -82,11 +82,9 @@ fun MemoryRowCard(
                         .padding(horizontal = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    memory.memoryForTimeStamp?.takeUnless {
-                        headerDay != null && it.isSameDayAs(headerDay)
-                    }?.let { date ->
+                    memory.memoryForTimeStamp?.takeUnless { it == headerDay }?.let { date ->
                         Text(
-                            text = date.formatTime(format = "dd MMM yyyy").uppercase(),
+                            text = date.formatDate(format = "dd MMM yyyy").uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.4.sp,
@@ -170,7 +168,7 @@ private fun MemoryRowCardPreview() {
                 memory = MemoryModel(
                     title = "Hospital week",
                     content = "",
-                    memoryForTimeStamp = 1_791_000_000_000,
+                    memoryForTimeStamp = LocalDate.of(2026, 10, 2),
                 ),
                 mediaList = List(4) { MediaModel(memoryId = "", uri = "") },
             ),

@@ -155,7 +155,7 @@ fun HiddenMemoryScreen(
             ) { item ->
                 when (item) {
                     is MemoryListItem.DateHeader -> DayHeader(
-                        timestamp = item.timestamp,
+                        date = item.date,
                         modifier = Modifier.animateItem()
                     )
 

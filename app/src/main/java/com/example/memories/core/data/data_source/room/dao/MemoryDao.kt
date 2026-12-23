@@ -19,6 +19,7 @@ import com.example.memories.core.domain.model.DailyStat
 import com.example.memories.core.domain.model.MediaBreakdown
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 
 @Dao
@@ -147,11 +148,11 @@ interface MemoryDao {
     fun getAllMemoriesWithMediaAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 ORDER BY memory_for_time_stamp DESC")
+    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 ORDER BY memory_for_time_stamp DESC, time_stamp DESC")
     fun getAllMemoriesWithMediaByMemoryForTimeStamp(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 ORDER BY memory_for_time_stamp ASC")
+    @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 ORDER BY memory_for_time_stamp ASC, time_stamp ASC")
     fun getAllMemoriesWithMediaByMemoryForTimeStampAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
@@ -163,7 +164,7 @@ interface MemoryDao {
     fun getAllMemoriesWithMediaByTitleAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE memory_id IN (:memoryIds) AND hidden = 0 ORDER BY memory_for_time_stamp DESC")
+    @Query("SELECT * FROM MemoryEntity WHERE memory_id IN (:memoryIds) AND hidden = 0 ORDER BY memory_for_time_stamp DESC, time_stamp DESC")
     fun getAllMemoriesWithMediaByTag(memoryIds: List<String>): PagingSource<Int, MemoryWithMedia>
 
     // ==================== PAGED QUERIES - FAVOURITES ====================
@@ -177,11 +178,11 @@ interface MemoryDao {
     fun getAllFavouriteMemoriesWithMediaAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE favourite = 1 AND hidden = 0 ORDER BY memory_for_time_stamp DESC")
+    @Query("SELECT * FROM MemoryEntity WHERE favourite = 1 AND hidden = 0 ORDER BY memory_for_time_stamp DESC, time_stamp DESC")
     fun getAllFavouriteMemoriesWithMediaByMemoryForTimeStamp(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE favourite = 1 AND hidden = 0 ORDER BY memory_for_time_stamp ASC")
+    @Query("SELECT * FROM MemoryEntity WHERE favourite = 1 AND hidden = 0 ORDER BY memory_for_time_stamp ASC, time_stamp ASC")
     fun getAllFavouriteMemoriesWithMediaByMemoryForTimeStampAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
@@ -203,11 +204,11 @@ interface MemoryDao {
     fun getAllHiddenMemoriesWithMediaAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = 1 ORDER BY memory_for_time_stamp DESC")
+    @Query("SELECT * FROM MemoryEntity WHERE hidden = 1 ORDER BY memory_for_time_stamp DESC, time_stamp DESC")
     fun getAllHiddenMemoriesWithMediaByMemoryForTimeStamp(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
-    @Query("SELECT * FROM MemoryEntity WHERE hidden = 1 ORDER BY memory_for_time_stamp ASC")
+    @Query("SELECT * FROM MemoryEntity WHERE hidden = 1 ORDER BY memory_for_time_stamp ASC, time_stamp ASC")
     fun getAllHiddenMemoriesWithMediaByMemoryForTimeStampAscending(): PagingSource<Int, MemoryWithMedia>
 
     @Transaction
@@ -249,32 +250,28 @@ interface MemoryDao {
     suspend fun deleteMemory(memory: MemoryEntity): Int
 
     @Query("SELECT MIN(memory_for_time_stamp) FROM MemoryEntity WHERE hidden = 0")
-    suspend fun getEarliestMemoryTimestamp(): Long?
+    suspend fun getEarliestMemoryDate(): LocalDate?
 
     @Transaction
     @Query(
         """
         SELECT * FROM MemoryEntity 
         WHERE hidden = 0 
-        AND memory_for_time_stamp >= :startTimestamp 
-        AND memory_for_time_stamp < :endTimestamp
-        ORDER BY memory_for_time_stamp DESC
+        AND memory_for_time_stamp IN (:dates)
+        ORDER BY memory_for_time_stamp DESC, time_stamp DESC
     """
     )
-    fun getMemoriesBetweenTimestamps(
-        startTimestamp: Long,
-        endTimestamp: Long
-    ): Flow<List<MemoryWithMedia>>
+    fun getMemoriesForDates(dates: List<LocalDate>): Flow<List<MemoryWithMedia>>
 
     @Query("SELECT * FROM MemoryEntity WHERE hidden = 0 and memory_id IN (:ids)")
     fun getMemoriesByIds(ids: List<String>): Flow<List<MemoryWithMedia>>
 
     // ==================== ANALYTICS AGGREGATES ====================
 
-    /** One row per active local day: memory count + approximate (space-based) word count. */
+    /** One row per active day: memory count + approximate (space-based) word count. */
     @Query(
         """
-        SELECT strftime('%Y-%m-%d', memory_for_time_stamp / 1000, 'unixepoch', 'localtime') AS day,
+        SELECT memory_for_time_stamp AS day,
                COUNT(*) AS count,
                SUM(
                  CASE WHEN TRIM(content) = '' THEN 0

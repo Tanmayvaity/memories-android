@@ -41,6 +41,7 @@ import com.example.memories.navigation.AppScreen
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
+import java.time.LocalDate
 
 @Composable
 fun TagWithMemoryRoot(
@@ -175,7 +176,7 @@ private fun TagWithMemoryScreenPreview() {
                     memoryId = "$it",
                     title = "Party Time",
                     content = "Some Content",
-                    memoryForTimeStamp = 1_791_000_000_000,
+                    memoryForTimeStamp = LocalDate.of(2026, 10, 2),
                 )
             )
         }

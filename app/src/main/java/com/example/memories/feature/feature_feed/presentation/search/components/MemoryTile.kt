@@ -31,9 +31,10 @@ import coil3.compose.AsyncImage
 import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
+import java.time.LocalDate
 
 /** Memory tile sized by the caller: the first photo or video with the title over it, or a paper card when there is no media. */
 @Composable
@@ -100,7 +101,7 @@ private fun TileText(
         val date = memory.memoryForTimeStamp
         if (showDate && date != null) {
             Text(
-                text = date.formatTime(format = "dd MMM yyyy").uppercase(),
+                text = date.formatDate(format = "dd MMM yyyy").uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -142,7 +143,7 @@ private fun MemoryTilePreview() {
                 memory = MemoryModel(
                     title = "Trip to the Hills",
                     content = "A peaceful day in the mountains",
-                    memoryForTimeStamp = 1_791_000_000_000,
+                    memoryForTimeStamp = LocalDate.of(2026, 10, 2),
                 ),
                 mediaList = listOf(MediaModel(memoryId = "", uri = "")),
             ),

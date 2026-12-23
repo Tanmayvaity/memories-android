@@ -14,7 +14,7 @@ class FetchRecentMemoriesUseCase(
 
     operator fun invoke(): Flow<List<MemoryWithMediaModel>> {
         return memoryRepository.getRecentMemories(RECENT_MEMORIES_NUM).map { memories ->
-            memories.sortedBy { it.memory.memoryForTimeStamp }.reversed()
+            memories.sortedByDescending { it.memory.memoryForTimeStamp }
         }
     }
 }

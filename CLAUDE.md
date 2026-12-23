@@ -73,8 +73,9 @@ Bottom-bar visibility is controlled by `onBottomBarVisibilityChange: (Boolean) -
 
 ### Room database
 
-- `MemoryDatabase` (version 10, `core/data/data_source/room/database/`) holds `MemoryEntity`, `MediaEntity`, `TagEntity`, `MemoryTagCrossRef`, `SearchEntity`.
-- Migrations 1→2 through 9→10 live in `core/data/data_source/room/migrations/` and are registered in `AppModule.providesMemoryDatabase`. **When bumping `version` on `@Database`, add a new `MEMORY_MIGRATION_N_M` and add it to the `addMigrations(...)` call** — schema dumps in `app/schemas/` are KSP-generated (`room.schemaLocation` arg set in `app/build.gradle.kts`). New enum columns also need a `@TypeConverter` registered in the `@TypeConverters` list on `MemoryDatabase`.
+- `MemoryDatabase` (version 11, `core/data/data_source/room/database/`) holds `MemoryEntity`, `MediaEntity`, `TagEntity`, `MemoryTagCrossRef`, `SearchEntity`.
+- Migrations 1→2 through 10→11 live in `core/data/data_source/room/migrations/` and are registered in `AppModule.providesMemoryDatabase`. **When bumping `version` on `@Database`, add a new `MEMORY_MIGRATION_N_M` and add it to the `addMigrations(...)` call** — schema dumps in `app/schemas/` are KSP-generated (`room.schemaLocation` arg set in `app/build.gradle.kts`). New enum columns also need a `@TypeConverter` registered in the `@TypeConverters` list on `MemoryDatabase`.
+- `memory_for_time_stamp` is a plain date (`LocalDate`, stored as `yyyy-MM-dd` text); `time_stamp` columns are epoch millis.
 - DB name is `"memory-db"`. A query callback logs every SQL statement to logcat tag `MemoryDatabase`.
 
 ### Background work
@@ -98,6 +99,6 @@ Notification channels (`ON_THIS_DAY_CHANNEL`, `DAILY_REMINDER_CHANNEL`) are crea
 
 ### Testing
 
-- **JVM tests** (`app/src/test`) cover repositories, mappers, use cases, paging sources and `ThemeViewModel`. They use MockK (`mockk(relaxed = true)` + `coVerify`), `runTest`, `androidx.paging.testing`, and MockWebServer for the Retrofit sources. `testOptions.unitTests.isReturnDefaultValues = true` is what lets these touch Android stubs; Robolectric is on the test classpath but no test currently uses it.
+- **JVM tests** (`app/src/test`) cover repositories, mappers, use cases, paging sources and `ThemeViewModel`. They use MockK (`mockk(relaxed = true)` + `coVerify`), `runTest`, `androidx.paging.testing`, and MockWebServer for the Retrofit sources. `testOptions.unitTests.isReturnDefaultValues = true` is what lets these touch Android stubs; Robolectric is used only by the Room migration test (`MemoryMigration1011Test`).
 - ViewModel tests install `MainDispatcherRule` (`app/src/test/java/com/example/memories/util/`) to swap `Dispatchers.Main` for an `UnconfinedTestDispatcher`.
 - **Instrumented tests** (`app/src/androidTest`) are DAO/DataStore/MediaManager tests using `@RunWith(AndroidJUnit4::class)` with `Room.inMemoryDatabaseBuilder` — the runner is plain `AndroidJUnitRunner`, there is no Hilt test setup. Shared entity fixtures live in `TestEntities.kt`.

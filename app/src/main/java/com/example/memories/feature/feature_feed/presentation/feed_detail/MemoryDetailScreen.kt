@@ -68,10 +68,11 @@ import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.core.util.startChooser
 import com.example.memories.core.util.startMediaChooser
+import com.example.memories.core.util.toLocalDate
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.FullScreenMediaDialog
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.MemoryActionBar
@@ -379,7 +380,7 @@ fun MemoryDetailScreen(
             },
             uriList = memory?.mediaList?.map { UriType(it.uri, it.type) } ?: emptyList(),
             memoryTitle = memory.memory.title,
-            memoryTime = memory.memory.memoryForTimeStamp!!,
+            memoryDate = memory.memory.memoryForTimeStamp!!,
             page = pagerState.currentPage,
             isDownloading = state.isDownloading,
             isSharing = state.isSharing,
@@ -441,8 +442,8 @@ private fun MemoryText(
                 .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 120.dp)
         ) {
             Text(
-                text = (item.memoryForTimeStamp ?: item.timeStamp)
-                    .formatTime(format = "EEE, dd MMM yyyy")
+                text = (item.memoryForTimeStamp ?: item.timeStamp.toLocalDate())
+                    .formatDate(format = "EEE, dd MMM yyyy")
                     .uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,

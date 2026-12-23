@@ -16,6 +16,7 @@ import com.example.memories.core.domain.model.Type
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class MemoryMapperTest {
 
@@ -26,7 +27,7 @@ class MemoryMapperTest {
         hidden: Boolean = false,
         favourite: Boolean = false,
         timeStamp: Long = 100L,
-        memoryFor: Long = 200L,
+        memoryFor: LocalDate = LocalDate.of(2026, 12, 24),
         syncStatus: SyncStatus = SyncStatus.CREATE_SYNC_PENDING,
     ) = MemoryEntity(
         memoryId = id,
@@ -65,7 +66,7 @@ class MemoryMapperTest {
             hidden = true,
             favourite = false,
             timeStamp = 5L,
-            memoryForTimeStamp = 9L,
+            memoryForTimeStamp = LocalDate.of(2026, 1, 9),
         )
 
         val entity = model.toEntity()
@@ -76,7 +77,7 @@ class MemoryMapperTest {
         assertEquals(true, entity.hidden)
         assertEquals(false, entity.favourite)
         assertEquals(5L, entity.timeStamp)
-        assertEquals(9L, entity.memoryForTimeStamp)
+        assertEquals(LocalDate.of(2026, 1, 9), entity.memoryForTimeStamp)
         assertNull(entity.longitude)
         assertNull(entity.latitude)
     }
@@ -93,7 +94,7 @@ class MemoryMapperTest {
         val model = MemoryModel(
             title = "T",
             content = "C",
-            memoryForTimeStamp = 9L,
+            memoryForTimeStamp = LocalDate.of(2026, 1, 9),
             syncStatus = SyncStatus.SYNCED,
         )
 

@@ -45,10 +45,11 @@ import com.example.memories.core.presentation.components.DarkFullScreenDialog
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.presentation.components.MediaViewerButton
 import com.example.memories.core.presentation.components.MediaViewerIconButton
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** Shows one memory's media full screen, always on a dark background. */
 @Composable
@@ -58,7 +59,7 @@ fun FullScreenMediaDialog(
     uriList: List<UriType> = emptyList(),
     page: Int = 0,
     memoryTitle: String = "Summer Beach Trip",
-    memoryTime: Long = System.currentTimeMillis(),
+    memoryDate: LocalDate = LocalDate.now(),
     onDownload: (Uri, Type) -> Unit = {_,_ ->},
     onShare: (Uri) -> Unit = {},
     isDownloading: Boolean = false,
@@ -80,7 +81,7 @@ fun FullScreenMediaDialog(
     DarkFullScreenDialog(onDismiss = onDismiss) {
         MediaViewerHeader(
             title = memoryTitle,
-            date = memoryTime.formatTime(format = "dd MMM yyyy"),
+            date = memoryDate.formatDate(format = "dd MMM yyyy"),
             currentPage = pagerState.currentPage,
             pageCount = uriList.size,
             onClose = onDismiss

@@ -6,6 +6,7 @@ import com.example.memories.core.domain.model.MediaType
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.model.UriType
+import java.time.LocalDate
 
 data class MemoryState(
     val creationState: CreationState = CreationState.CREATE,
@@ -22,7 +23,7 @@ data class MemoryState(
     val tagTextFieldValue: String = "",
     val uriMap: Map<Int, UriType> = emptyMap(),
     val downloadingPositions: Set<Int> = emptySet(),
-    val memoryForTimeStamp: Long? = null,
+    val memoryForTimeStamp: LocalDate? = null,
     val timeStamp: Long? = null,
     val memory: MemoryWithMediaModel? = null,
     val originalMediaList: List<MediaModel> = emptyList(),

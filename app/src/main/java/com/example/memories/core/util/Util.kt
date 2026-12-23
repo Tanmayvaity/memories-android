@@ -20,14 +20,14 @@ import java.io.File
 import java.net.URLConnection
 import java.text.SimpleDateFormat
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import kotlin.text.startsWith
 
 const val TAG = "CoreUtil"
@@ -97,33 +97,21 @@ fun isSdkSmallerOrEqualToX(
 }
 
 
-/** Memory dates are date-only (local midnight), so no time of day is shown. */
-fun Long.formatTime(): String {
-    val date = Date(this)
-    val format = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
-    return format.format(date)
-}
-
 fun Long.formatTime(format: String = "dd/MMM/yyyy"): String {
     val date = Date(this)
     val format = SimpleDateFormat(format, Locale.getDefault())
     return format.format(date)
 }
 
-/**
- * Material3 `DatePicker` reports the picked day as midnight **UTC**, while the rest of the app reads
- * timestamps in the device's zone. Converts that UTC midnight to local midnight of the same calendar
- * date, so the date doesn't shift by the device's UTC offset (or to the previous day west of UTC).
- */
-fun Long.utcDateToLocalStartOfDay(): Long {
-    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        timeInMillis = this@utcDateToLocalStartOfDay
-    }
-    return Calendar.getInstance().apply {
-        clear()
-        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
-    }.timeInMillis
-}
+fun LocalDate.formatDate(format: String): String =
+    format(DateTimeFormatter.ofPattern(format, Locale.getDefault()))
+
+/** The day this moment falls on in the phone's time zone. */
+fun Long.toLocalDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
+    Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
+
+/** Material3 `DatePicker` reports the picked day as midnight UTC, so it has to be read back in UTC. */
+fun Long.datePickerMillisToLocalDate(): LocalDate = toLocalDate(ZoneOffset.UTC)
 
 fun formatTime(hour: Int, minute: Int, format: String = "hh:mm a"): String {
     val time = LocalTime.of(hour, minute)
@@ -197,19 +185,16 @@ val Any.TAG: String
     get() = this::class.java.simpleName
 
 
-fun Long.isSameDayAs(other: Long): Boolean =
-    formatTime(format = "yyyyMMdd") == other.formatTime(format = "yyyyMMdd")
-
 fun Long.toYearMonth(zone: ZoneId = ZoneId.systemDefault()): YearMonth =
     YearMonth.from(Instant.ofEpochMilli(this).atZone(zone))
 
-fun Long.isSameMonthAs(other: Long): Boolean =
-    formatTime(format = "yyyyMM") == other.formatTime(format = "yyyyMM")
+fun LocalDate.isSameMonthAs(other: LocalDate): Boolean =
+    YearMonth.from(this) == YearMonth.from(other)
 
-/** "Wed · Today" for [now]'s day, "Tue" within its month, "Fri · Aug" within its year, else "Fri · Aug 2025". */
-fun Long.dayHeaderLabel(now: Long = System.currentTimeMillis()): String = when {
-    isSameDayAs(now) -> "${formatTime(format = "EEE")} · Today"
-    isSameMonthAs(now) -> formatTime(format = "EEE")
-    formatTime(format = "yyyy") == now.formatTime(format = "yyyy") -> formatTime(format = "EEE · MMM")
-    else -> formatTime(format = "EEE · MMM yyyy")
+/** "Wed · Today" for [today], "Tue" within its month, "Fri · Aug" within its year, else "Fri · Aug 2025". */
+fun LocalDate.dayHeaderLabel(today: LocalDate = LocalDate.now()): String = when {
+    this == today -> "${formatDate(format = "EEE")} · Today"
+    isSameMonthAs(today) -> formatDate(format = "EEE")
+    year == today.year -> formatDate(format = "EEE · MMM")
+    else -> formatDate(format = "EEE · MMM yyyy")
 }

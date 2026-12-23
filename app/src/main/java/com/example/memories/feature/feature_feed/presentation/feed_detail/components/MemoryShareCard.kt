@@ -34,7 +34,8 @@ import coil3.compose.AsyncImage
 import com.example.memories.LocalTheme
 import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
+import com.example.memories.core.util.toLocalDate
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import com.example.memories.ui.theme.Sage
@@ -98,8 +99,8 @@ fun MemoryShareCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = (item.memoryForTimeStamp ?: item.timeStamp)
-                        .formatTime(format = "d MMMM yyyy"),
+                    text = (item.memoryForTimeStamp ?: item.timeStamp.toLocalDate())
+                        .formatDate(format = "d MMMM yyyy"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

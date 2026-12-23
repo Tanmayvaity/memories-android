@@ -15,13 +15,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.core.util.dayHeaderLabel
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
+import java.time.LocalDate
 
 /** Large day numeral with a hairline, shown above the first memory of each day. */
 @Composable
-fun DayHeader(timestamp: Long, modifier: Modifier = Modifier) {
+fun DayHeader(date: LocalDate, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -30,13 +31,13 @@ fun DayHeader(timestamp: Long, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            text = timestamp.formatTime(format = "d"),
+            text = date.formatDate(format = "d"),
             fontFamily = Fraunces,
             fontSize = 26.sp,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Text(
-            text = timestamp.dayHeaderLabel().uppercase(),
+            text = date.dayHeaderLabel().uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.5.sp,
@@ -53,6 +54,6 @@ fun DayHeader(timestamp: Long, modifier: Modifier = Modifier) {
 @Composable
 private fun DayHeaderPreview() {
     MemoriesTheme {
-        DayHeader(timestamp = System.currentTimeMillis())
+        DayHeader(date = LocalDate.now())
     }
 }

@@ -53,7 +53,7 @@ class HistoryViewModel @Inject constructor(
 
 
     val memoriesByMonth = historyUseCaseWrapper.fetchAllMemories()
-        .map { paged -> paged.withDateHeaders(Long::isSameMonthAs) { it.memoryForTimeStamp } }
+        .map { paged -> paged.withDateHeaders(LocalDate::isSameMonthAs) { it.memoryForTimeStamp } }
         .catch { e ->
             e.printStackTrace()
             Log.e("HistoryViewModel", "error while fetching memories: ${e.message}")

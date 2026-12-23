@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class MemoryDaoTest {
@@ -198,29 +199,44 @@ class MemoryDaoTest {
     }
 
     @Test
-    fun getEarliestMemoryTimestamp_ignoresHidden() = runTest {
-        dao.insertMemory(TestEntities.memory("hidden", hidden = true, memoryForTimeStamp = 50))
-        dao.insertMemory(TestEntities.memory("visible", hidden = false, memoryForTimeStamp = 500))
+    fun getEarliestMemoryDate_ignoresHidden() = runTest {
+        dao.insertMemory(TestEntities.memory("hidden", hidden = true, memoryForTimeStamp = LocalDate.of(2020, 1, 1)))
+        dao.insertMemory(TestEntities.memory("visible", hidden = false, memoryForTimeStamp = LocalDate.of(2024, 1, 1)))
 
-        assertEquals(500L, dao.getEarliestMemoryTimestamp())
+        assertEquals(LocalDate.of(2024, 1, 1), dao.getEarliestMemoryDate())
+    }
+
+    @Test
+    fun getMemoriesForDates_returnsThoseDaysNewestFirst() = runTest {
+        val day = LocalDate.of(2026, 12, 24)
+        dao.insertMemory(TestEntities.memory("morning", timeStamp = 100, memoryForTimeStamp = day))
+        dao.insertMemory(TestEntities.memory("evening", timeStamp = 200, memoryForTimeStamp = day))
+        dao.insertMemory(TestEntities.memory("lastYear", memoryForTimeStamp = day.minusYears(1)))
+        dao.insertMemory(TestEntities.memory("otherDay", memoryForTimeStamp = day.plusDays(1)))
+        dao.insertMemory(TestEntities.memory("hidden", hidden = true, memoryForTimeStamp = day))
+
+        val memories = dao.getMemoriesForDates(listOf(day, day.minusYears(1))).first()
+
+        assertEquals(listOf("evening", "morning", "lastYear"), memories.map { it.memory.memoryId })
     }
 
     @Test
     fun getDailyStats_aggregatesCountAndWordCount() = runTest {
-        val day = 1_700_000_000_000L // shared timestamp -> same local day bucket
+        val day = LocalDate.of(2026, 12, 24)
         dao.insertMemory(TestEntities.memory("m1", content = "two words", memoryForTimeStamp = day))
         dao.insertMemory(TestEntities.memory("m2", content = "single", memoryForTimeStamp = day))
 
         val stats = dao.getDailyStats().first()
 
         assertEquals(1, stats.size)
+        assertEquals("2026-12-24", stats.first().day)
         assertEquals(2, stats.first().count)
         assertEquals(3, stats.first().words) // 2 + 1
     }
 
     @Test
     fun getDailyStats_treatsEmptyContentAsZeroWords() = runTest {
-        dao.insertMemory(TestEntities.memory("m1", content = "   ", memoryForTimeStamp = 1_700_000_000_000L))
+        dao.insertMemory(TestEntities.memory("m1", content = "   ", memoryForTimeStamp = LocalDate.of(2026, 12, 24)))
 
         val stats = dao.getDailyStats().first()
 

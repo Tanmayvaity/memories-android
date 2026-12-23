@@ -3,6 +3,7 @@ package com.example.memories.core.domain.model
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import java.util.UUID
+import java.time.LocalDate
 
 data class MemoryModel(
     val memoryId : String = UUID.randomUUID().toString(),
@@ -11,7 +12,7 @@ data class MemoryModel(
     val hidden : Boolean = false,
     val favourite : Boolean = false,
     val timeStamp : Long = System.currentTimeMillis(),
-    val memoryForTimeStamp : Long? = null,
+    val memoryForTimeStamp : LocalDate? = null,
     val syncStatus : SyncStatus = SyncStatus.CREATE_SYNC_PENDING,
 )
 

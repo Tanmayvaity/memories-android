@@ -38,7 +38,7 @@ import com.example.memories.core.data.data_source.room.Entity.MemoryWithMedia
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.util.PlayButton
-import com.example.memories.core.util.formatTime
+import com.example.memories.core.util.formatDate
 import com.example.memories.ui.theme.MemoriesTheme
 
 
@@ -109,8 +109,8 @@ fun MemoryCard(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = memory.memory.memoryForTimeStamp!!.formatTime(
-                        format = "dd MMM YYYY"
+                    text = memory.memory.memoryForTimeStamp!!.formatDate(
+                        format = "dd MMM yyyy"
                     ), // Replace with your date logic
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,

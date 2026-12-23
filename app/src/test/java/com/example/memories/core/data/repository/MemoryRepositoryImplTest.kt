@@ -72,20 +72,22 @@ class MemoryRepositoryImplTest {
     }
 
     @Test
-    fun getMemoriesWithinRange_mapsList() = runTest {
-        every { memoryDao.getMemoriesBetweenTimestamps(0, 10) } returns
+    fun getMemoriesForDates_mapsList() = runTest {
+        val dates = listOf(LocalDate.of(2026, 12, 24))
+        every { memoryDao.getMemoriesForDates(dates) } returns
             flowOf(listOf(memoryWithMedia("a")))
 
-        val result = repository.getMemoriesWithinRange(0, 10).first()
+        val result = repository.getMemoriesForDates(dates).first()
 
         assertEquals(listOf("a"), result.map { it.memory.memoryId })
     }
 
     @Test
-    fun getEarliestMemoryTimeStamp_passesThrough() = runTest {
-        coEvery { memoryDao.getEarliestMemoryTimestamp() } returns 1234L
+    fun getEarliestMemoryDate_passesThrough() = runTest {
+        val date = LocalDate.of(2024, 1, 15)
+        coEvery { memoryDao.getEarliestMemoryDate() } returns date
 
-        assertEquals(1234L, repository.getEarliestMemoryTimeStamp())
+        assertEquals(date, repository.getEarliestMemoryDate())
     }
 
     @Test
@@ -106,7 +108,7 @@ class MemoryRepositoryImplTest {
 
     @Test
     fun insertMemory_delegatesWithMappedEntity() = runTest {
-        repository.insertMemory(MemoryModel(memoryId = "m1", title = "t", content = "c", memoryForTimeStamp = 1L))
+        repository.insertMemory(MemoryModel(memoryId = "m1", title = "t", content = "c", memoryForTimeStamp = LocalDate.of(2026, 12, 24)))
 
         coVerify { memoryDao.insertMemory(match { it.memoryId == "m1" }) }
     }
@@ -238,7 +240,7 @@ class MemoryRepositoryImplTest {
             timeStamp = 0L,
             longitude = null,
             latitude = null,
-            memoryForTimeStamp = 0L,
+            memoryForTimeStamp = LocalDate.of(2026, 12, 24),
         ),
         list = if (mediaId == null) emptyList() else listOf(
             MediaEntity(

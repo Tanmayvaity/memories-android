@@ -1,5 +1,6 @@
 package com.example.memories.feature.feature_other
 
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.usecase.GetMediaSizeByMonthUseCase
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
 import com.example.memories.feature.feature_other.presentation.viewmodels.ManageMediaEvents
@@ -7,6 +8,7 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.Manage
 import com.example.memories.util.MainDispatcherRule
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -34,7 +36,7 @@ class ManageMediaViewModelTest {
 
     @Test
     fun switchingToHiddenNeverShowsTheVisibleSizes() = runTest {
-        val viewModel = ManageMediaViewModel(useCases, mockk())
+        val viewModel = ManageMediaViewModel(useCases, mockk(relaxed = true))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.monthSizes.collect {}
         }
@@ -45,5 +47,17 @@ class ManageMediaViewModelTest {
 
         hiddenSizes.emit(mapOf(month to 7L))
         assertEquals(mapOf(month to 7L), viewModel.monthSizes.value)
+    }
+
+    @Test
+    fun theEyeButtonReportsHiddenMediaToTheLock() = runTest {
+        val lockHelper = mockk<HiddenLockHelper>(relaxed = true)
+        val viewModel = ManageMediaViewModel(useCases, lockHelper)
+
+        viewModel.onEvent(ManageMediaEvents.SetShowHidden(true))
+        verify { lockHelper.setHiddenOpen(viewModel, true) }
+
+        viewModel.onEvent(ManageMediaEvents.SetShowHidden(false))
+        verify { lockHelper.setHiddenOpen(viewModel, false) }
     }
 }

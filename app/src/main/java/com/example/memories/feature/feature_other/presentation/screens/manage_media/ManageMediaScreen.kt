@@ -138,6 +138,7 @@ fun ManageMediaRoot(
         HiddenLockPrompt(
             lockHelper = viewModel.hiddenLockHelper,
             message = "Confirm it's you to show hidden media.",
+            skipIfUnlocked = true,
             onUnlocked = {
                 isAskingForLock = false
                 viewModel.onEvent(ManageMediaEvents.SetShowHidden(true))

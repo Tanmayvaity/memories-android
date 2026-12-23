@@ -21,16 +21,23 @@ import com.example.memories.feature.feature_other.presentation.screens.hidden_me
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Asks for the current hidden memories lock; without one, [onUnlocked] runs right away. */
+/** Asks for the hidden memories lock; [skipIfUnlocked] accepts an unlock that is still valid. */
 @Composable
 fun HiddenLockPrompt(
     lockHelper: HiddenLockHelper,
     message: String,
     onUnlocked: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    skipIfUnlocked: Boolean = false
 ) {
+    // NONE also stands for a lock that was passed recently enough.
     val lockMethod by produceState<LockMethod?>(initialValue = null) {
-        value = lockHelper.getLockMethod()
+        val canSkip = skipIfUnlocked && lockHelper.isUnlocked()
+        value = if (canSkip) LockMethod.NONE else lockHelper.getLockMethod()
+    }
+    val onLockPassed = {
+        lockHelper.onUnlocked()
+        onUnlocked()
     }
     when (val method = lockMethod) {
         null -> Unit
@@ -38,14 +45,14 @@ fun HiddenLockPrompt(
         LockMethod.CUSTOM_PIN -> CustomPinPrompt(
             message = message,
             isPinCorrect = lockHelper::isPinCorrect,
-            onUnlocked = onUnlocked,
+            onUnlocked = onLockPassed,
             onCancel = onCancel
         )
 
         LockMethod.DEVICE_BIOMETRIC, LockMethod.DEVICE_PATTERN -> DeviceLockPrompt(
             lockMethod = method,
             message = message,
-            onUnlocked = onUnlocked,
+            onUnlocked = onLockPassed,
             onCancel = onCancel
         )
     }

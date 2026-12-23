@@ -71,7 +71,7 @@ fun LockDurationSheet(
 ) {
     LockOptionSheet(
         title = "Lock duration",
-        subtitle = "Choose when they lock again after you leave",
+        subtitle = "Choose when they lock again after you unlock them",
         options = LockDuration.entries.map { LockOption(it, it.title) },
         current = current,
         onSelect = onSelect,

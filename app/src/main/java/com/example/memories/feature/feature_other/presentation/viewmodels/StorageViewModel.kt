@@ -123,6 +123,10 @@ class StorageViewModel @Inject constructor(
             UiState.Error("Couldn't read the app's storage", e)
         }
 
+    override fun onCleared() {
+        hiddenLockHelper.setHiddenOpen(this, false)
+    }
+
     fun onEvent(event : StorageEvents){
         when(event){
             is StorageEvents.Refresh -> refresh.update { it + 1 }
@@ -138,7 +142,10 @@ class StorageViewModel @Inject constructor(
 
             is StorageEvents.MemoryQueryChange -> memoryQuery.update { event.query }
 
-            is StorageEvents.SetShowHidden -> showHidden.update { event.show }
+            is StorageEvents.SetShowHidden -> {
+                showHidden.update { event.show }
+                hiddenLockHelper.setHiddenOpen(this, event.show)
+            }
 
             is StorageEvents.TagQueryChange -> tagQuery.update { event.query }
 

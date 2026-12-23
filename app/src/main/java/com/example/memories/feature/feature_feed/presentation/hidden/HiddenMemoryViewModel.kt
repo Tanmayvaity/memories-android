@@ -16,6 +16,7 @@ import com.example.memories.feature.feature_feed.presentation.common.MemoryListI
 import com.example.memories.feature.feature_feed.presentation.common.groupDay
 import com.example.memories.feature.feature_feed.presentation.common.withDateHeaders
 import com.example.memories.feature.feature_feed.presentation.feed_detail.MemoryDetailEvents
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,7 +44,8 @@ import javax.inject.Inject
 class HiddenMemoryViewModel @Inject constructor(
     val hiddenUseCase: HiddenUseCase,
     val memoryActionHandler: MemoryActionHandler,
-    appSettingRepository: AppSettingRepository
+    appSettingRepository: AppSettingRepository,
+    private val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
     private val _inputText = MutableStateFlow("")
     val inputText = _inputText.asStateFlow()
@@ -74,6 +76,14 @@ class HiddenMemoryViewModel @Inject constructor(
                 .map { paged -> paged.withDateHeaders { it.groupDay(SortType.DateAdded) } }
         }
         .cachedIn(viewModelScope)
+
+    init {
+        hiddenLockHelper.setHiddenOpen(this, true)
+    }
+
+    override fun onCleared() {
+        hiddenLockHelper.setHiddenOpen(this, false)
+    }
 
     fun onEvent(event : HiddenMemoryEvents){
         when(event){

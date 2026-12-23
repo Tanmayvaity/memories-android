@@ -53,6 +53,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
 import com.example.memories.core.data.data_source.OtherSettingsDatastore
@@ -64,7 +65,9 @@ import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.util.createSettingsIntent
 import com.example.memories.core.util.hasPostNotificationPermission
 import com.example.memories.core.util.isPermissionGranted
+import com.example.memories.feature.feature_other.domain.HiddenLockHelper
 import com.example.memories.feature.feature_other.presentation.ThemeTypes
+import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockCover
 import com.example.memories.ui.theme.MemoriesTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -75,16 +78,23 @@ import javax.inject.Inject
 
 val LocalTheme = compositionLocalOf { false }
 
+private const val IS_HIDDEN_AREA_OPEN = "isHiddenAreaOpen"
+
 
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var invokeNotificationUseCase: InvokeNotificationUseCase
+    @Inject lateinit var hiddenLockHelper: HiddenLockHelper
 
     @OptIn(ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        when {
+            savedInstanceState == null -> hiddenLockHelper.reset()
+            savedInstanceState.getBoolean(IS_HIDDEN_AREA_OPEN) -> hiddenLockHelper.onHiddenScreenRestored()
+        }
         enableEdgeToEdge()
         setContent {
             val viewmodel = hiltViewModel<ThemeViewModel>()
@@ -172,6 +182,12 @@ class MainActivity : AppCompatActivity() {
                 }
 
             }
+            MemoriesTheme(
+                darkTheme = isDarkModeEnabled,
+                dynamicColor = false
+            ) {
+                HiddenLockCover(lockHelper = hiddenLockHelper, navController = navController)
+            }
             if (showPermissionDeniedDialog) {
                 GeneralAlertDialog(
                     title = "Permission Denied",
@@ -214,6 +230,21 @@ class MainActivity : AppCompatActivity() {
             }
 
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { hiddenLockHelper.lockIfExpired() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) hiddenLockHelper.onAppBackground()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(IS_HIDDEN_AREA_OPEN, hiddenLockHelper.isHiddenAreaOpen)
     }
 }
 

@@ -304,8 +304,8 @@ private fun LockNote(isLockSet: Boolean, lockDuration: LockDuration) {
 
 private fun LockDuration.noteText(): String = when (this) {
     LockDuration.IMMEDIATELY -> "Locks again as soon as you leave"
-    LockDuration.ONE_MINUTE -> "Locks again one minute after you leave"
-    LockDuration.THIRTY_MINUTES -> "Locks again 30 minutes after you leave"
+    LockDuration.ONE_MINUTE -> "Locks again one minute after you unlock"
+    LockDuration.THIRTY_MINUTES -> "Locks again 30 minutes after you unlock"
 }
 
 private fun HiddenMemoryState.summaryText(): String {

@@ -29,7 +29,7 @@ class HiddenMemoryViewModelTest {
             every { hiddenMemoryLockDuration } returns flowOf(lockDuration.name)
             every { syncHiddenMemories } returns flowOf(sync)
         }
-        return HiddenMemoryViewModel(hiddenUseCase, mockk(relaxed = true), settings)
+        return HiddenMemoryViewModel(hiddenUseCase, mockk(relaxed = true), settings, mockk(relaxed = true))
     }
 
     @Test

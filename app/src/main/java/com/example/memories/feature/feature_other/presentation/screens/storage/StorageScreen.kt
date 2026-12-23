@@ -117,6 +117,7 @@ fun StorageRoot(
         HiddenLockPrompt(
             lockHelper = viewModel.hiddenLockHelper,
             message = "Confirm it's you to show hidden memories.",
+            skipIfUnlocked = true,
             onUnlocked = {
                 isAskingForLock = false
                 viewModel.onEvent(StorageEvents.SetShowHidden(true))

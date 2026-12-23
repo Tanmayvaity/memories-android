@@ -163,6 +163,7 @@ fun OtherRoot(
         HiddenLockPrompt(
             lockHelper = otherViewModel.hiddenLockHelper,
             message = "Confirm it's you to open your hidden memories.",
+            skipIfUnlocked = true,
             onUnlocked = {
                 isAskingForLock = false
                 onNavigateToHiddenMemory(AppScreen.HiddenMemory)

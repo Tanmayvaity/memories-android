@@ -70,9 +70,16 @@ class ManageMediaViewModel @Inject constructor(
 
     private var associatedMemoryJob: Job? = null
 
+    override fun onCleared() {
+        hiddenLockHelper.setHiddenOpen(this, false)
+    }
+
     fun onEvent(event: ManageMediaEvents) {
         when (event) {
-            is ManageMediaEvents.SetShowHidden -> showHidden.update { event.show }
+            is ManageMediaEvents.SetShowHidden -> {
+                showHidden.update { event.show }
+                hiddenLockHelper.setHiddenOpen(this, event.show)
+            }
 
             is ManageMediaEvents.LoadAssociatedMemory -> {
                 associatedMemoryJob?.cancel()

@@ -14,9 +14,10 @@ enum class LockMethod(
 }
 
 enum class LockDuration(
-    val title : String
+    val title : String,
+    val millis: Long
 ){
-    IMMEDIATELY("Immediately"),
-    ONE_MINUTE("After 1 minute"),
-    THIRTY_MINUTES("After 30 minutes")
+    IMMEDIATELY("Immediately", 0L),
+    ONE_MINUTE("After 1 minute", 60_000L),
+    THIRTY_MINUTES("After 30 minutes", 30 * 60_000L)
 }

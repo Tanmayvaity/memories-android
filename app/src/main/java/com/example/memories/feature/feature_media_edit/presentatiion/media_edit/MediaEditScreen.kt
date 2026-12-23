@@ -941,12 +941,12 @@ private fun MoreOptionsSheet(
     ActionSelectorBottomSheet(
         onDismiss = onDismiss,
         sheetState = sheetState,
-        sheetTitle = "More Options",
+        sheetTitle = "More options",
         showLoading = loadingState,
         loadingItemIndex = loadingItemIndex,
         items = listOf(
             MenuItem(
-                title = "Save to Device",
+                title = "Save to device",
                 icon = R.drawable.ic_download,
                 content = "Save a copy to your local gallery",
                 onClick = {
@@ -954,9 +954,9 @@ private fun MoreOptionsSheet(
                 }
             ),
             MenuItem(
-                title = "Share to Social",
+                title = "Share to social",
                 icon = R.drawable.ic_share,
-                content = "Share this with your friends without saving to your gallery",
+                content = "Share without saving to your gallery",
                 onClick = {
                     onSharingImage(1)
                 }

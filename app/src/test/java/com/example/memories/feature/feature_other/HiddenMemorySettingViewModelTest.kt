@@ -36,7 +36,8 @@ class HiddenMemorySettingViewModelTest {
     private val hiddenUseCase = mockk<HiddenUseCase> {
         every { deleteAllHiddenMemoriesUseCase } returns this@HiddenMemorySettingViewModelTest.deleteAllHiddenMemoriesUseCase
     }
-    private val viewModel = createViewModel()
+    // Lazy, or it is created before the rule swaps Dispatchers.Main and the tests fail at random.
+    private val viewModel by lazy { createViewModel() }
 
     private fun createViewModel() = HiddenMemorySettingViewModel(
         appSettingRepository,

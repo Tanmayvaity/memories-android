@@ -612,6 +612,17 @@ class MediaManager(
     }
 
 
+    /** Deletes one saved photo or video. Returns false if the file is still there. */
+    suspend fun deleteInternalFile(uri: Uri): Boolean = withContext(dispatcher) {
+        val file = uri.path?.let { File(it) } ?: return@withContext true
+        file.delete() || !file.exists()
+    }
+
+    /** Total bytes of the saved photos and videos; a missing file counts as 0. */
+    suspend fun getInternalFilesSize(uriList: List<Uri>): Long = withContext(dispatcher) {
+        uriList.sumOf { uri -> uri.path?.let { File(it).length() } ?: 0L }
+    }
+
     @RequiresApi(Build.VERSION_CODES.Q)
     suspend fun getMediaThumbnail(
         uri: Uri,

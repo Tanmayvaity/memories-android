@@ -1,15 +1,19 @@
 package com.example.memories.feature.feature_other.data.worker
 
 import android.content.Context
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.Data
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.example.memories.core.data.data_source.media.MediaManager
 import com.example.memories.core.data.data_source.room.dao.MediaDao
 import com.example.memories.core.data.data_source.room.database.MemoryDatabase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,18 +28,39 @@ class DeleteAllDataWorker @AssistedInject constructor(
 
     companion object {
         const val DELETE_ALL_DATA_WORKER = "DELETE_ALL_DATA_WORKER"
+        const val DELETED_MEDIA = "deleted_media"
+        const val TOTAL_MEDIA = "total_media"
+        private const val TAG = "DeleteAllDataWorker"
     }
 
-        override suspend fun doWork(): Result {
-            return withContext(Dispatchers.IO) {
-                runCatching {
-                    val uriList = mediaDao.getAllMedia().map { it -> it.uri.toUri() }
-                    db.clearAllTables()
-                    mediaManager.deleteInternalMedia(uriList)
-                }.fold(
-                    onSuccess = { Result.success() },
-                    onFailure = { Result.failure() }
-                )
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        var deleted = 0
+        var total = 0
+        try {
+            val uris = mediaDao.getAllMedia().map { it.uri.toUri() }
+            total = uris.size
+            // Every progress update is a database write, so only report about 100 of them.
+            val reportEvery = (total / 100).coerceAtLeast(1)
+            setProgress(mediaCounts(deleted, total))
+            uris.forEachIndexed { index, uri ->
+                if (mediaManager.deleteInternalFile(uri)) deleted++
+                if ((index + 1) % reportEvery == 0) setProgress(mediaCounts(deleted, total))
             }
+            if (deleted < total) {
+                Result.failure(mediaCounts(deleted, total))
+            } else {
+                // Cleared last: after a failure, "Try again" still needs the file paths.
+                db.clearAllTables()
+                Result.success()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "doWork: couldn't delete all data", e)
+            Result.failure(mediaCounts(deleted, total))
         }
+    }
+
+    private fun mediaCounts(deleted: Int, total: Int): Data =
+        workDataOf(DELETED_MEDIA to deleted, TOTAL_MEDIA to total)
 }

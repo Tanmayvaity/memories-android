@@ -3,14 +3,15 @@ package com.example.memories.feature.feature_other.presentation.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.data.repository.DeleteAllDataServiceImpl
+import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
 import com.example.memories.feature.feature_other.domain.model.DeletionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -22,50 +23,39 @@ class DeleteAllDataViewModel @Inject constructor(
     private val deleteAllDataService: DeleteAllDataServiceImpl
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(DeleteDataState())
-    val state = _state.asStateFlow()
+    val summary: StateFlow<UiState<DeleteAllDataSummary>>
+        field = MutableStateFlow<UiState<DeleteAllDataSummary>>(UiState.Loading)
 
+    val deletion: StateFlow<DeletionStatus>
+        field = MutableStateFlow<DeletionStatus>(DeletionStatus.Idle)
 
-    private val _event = MutableSharedFlow<String>(replay = 1)
-    val event = _event.asSharedFlow()
-
-
-    fun deleteAllData() {
-        _state.update { it.copy(isDeleting = true) }
-        deleteAllDataService.deleteAllData()
-            .onEach { status ->
-                when (status) {
-                    is DeletionStatus.Error -> {
-                        _state.update { it.copy(isDeleting = false) }
-                        Log.e("DeleteAllDataViewModel", "deleteAllData: ${status.message}")
-                        _event.emit("Failed to delete")
-                    }
-
-                    is DeletionStatus.InProgress -> {
-                        _state.update { it.copy(isDeleting = true) }
-                    }
-
-                    DeletionStatus.Success -> {
-                        Log.d("DeleteAllDataViewModel", "deleteAllData: Success")
-                        _event.emit("Successfully deleted")
-                        _state.update { it.copy(isDeleting = false) }
-                    }
-
-                    else -> {
-                        _state.update {
-                            it.copy(isDeleting = false)
-                        }
-                    }
-                }
-
-            }
-            .launchIn(viewModelScope)
-
+    init {
+        loadSummary()
     }
 
+    fun loadSummary() {
+        viewModelScope.launch {
+            summary.update { UiState.Loading }
+            val loaded = try {
+                UiState.Success(deleteAllDataService.getSummary())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                UiState.Error("Couldn't check what will be deleted", e)
+            }
+            summary.update { loaded }
+        }
+    }
 
+    fun deleteAllData() {
+        if (deletion.value is DeletionStatus.InProgress) return
+        deletion.update { DeletionStatus.InProgress() }
+        deleteAllDataService.deleteAllData()
+            .onEach { status -> deletion.update { status } }
+            .catch { e ->
+                Log.e("DeleteAllDataViewModel", "deleteAllData: ${e.message}", e)
+                deletion.update { DeletionStatus.Error() }
+            }
+            .launchIn(viewModelScope)
+    }
 }
-
-data class DeleteDataState(
-    val isDeleting: Boolean = false
-)

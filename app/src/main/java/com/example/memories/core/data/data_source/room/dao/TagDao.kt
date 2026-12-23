@@ -22,6 +22,9 @@ interface TagDao {
     @Query("SELECT * FROM TagEntity")
     fun getAllTags(): Flow<List<TagEntity>>
 
+    @Query("SELECT COUNT(*) FROM TagEntity")
+    suspend fun getTagCount(): Int
+
     @Transaction
     @Query("SELECT * FROM TagEntity WHERE label LIKE '%' || :label || '%'")
     fun getAllTagsByLabel(label : String): Flow<List<TagEntity>>

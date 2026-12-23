@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,9 +53,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,19 +71,19 @@ import androidx.compose.ui.unit.sp
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.compose.AsyncImage
 import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.core.presentation.components.SectionLabel
+import com.example.memories.core.util.formatTime
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
-import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
-import com.example.memories.feature.feature_feed.presentation.components.SearchTextField
 import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.feature.feature_feed.presentation.search.components.SectionLabel
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
@@ -117,7 +131,10 @@ fun ManageUserDataSheet(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(width = 36.dp, color = MaterialTheme.colorScheme.outline)
+        }
     ) {
         Column(
             modifier = Modifier
@@ -317,38 +334,47 @@ private fun MemoriesTab(
                 )
             }
         ) { item ->
-            val isSelected = selected.containsKey(item.memory.memoryId)
-            MemoryRowCard(
+            MemoryListRow(
                 memoryItem = item,
-                selected = isSelected,
                 onClick = { if (selectionMode) toggle(item) else onMemoryClick(item.memory.memoryId) },
                 onLongClick = { toggle(item) },
-                trailingContent = {
-                    if (selectionMode) SelectionMarker(selected = isSelected)
+                leadingContent = {
+                    SelectionCheckbox(
+                        checked = selected.containsKey(item.memory.memoryId),
+                        onToggle = { toggle(item) }
+                    )
                 }
             )
         }
     }
 }
 
+/** Square checkbox whose touch area fills the start of the row. */
 @Composable
-private fun SelectionMarker(selected: Boolean) {
+private fun SelectionCheckbox(checked: Boolean, onToggle: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(7.dp)
     Box(
         modifier = Modifier
-            .padding(end = 4.dp)
-            .size(22.dp)
-            .background(if (selected) colors.primary else Color.Transparent, CircleShape)
-            .border(1.5.dp, if (selected) colors.primary else colors.outline, CircleShape),
+            .size(width = 45.dp, height = 66.dp)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() }),
         contentAlignment = Alignment.Center
     ) {
-        if (selected) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Selected",
-                tint = colors.onPrimary,
-                modifier = Modifier.size(14.dp)
-            )
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .background(if (checked) colors.primary else Color.Transparent, shape)
+                .border(1.5.dp, if (checked) colors.primary else colors.outline, shape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checked) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
@@ -379,7 +405,7 @@ private fun SearchesAndTagsTab(
                 placeholder = "Search tags"
             )
         }
-        item { SectionLabel(text = "Tags") }
+        item { SectionLabel(text = "Tags", modifier = Modifier.padding(top = 8.dp)) }
         item {
             SectionStateContainer(
                 state = tags,
@@ -426,7 +452,7 @@ private fun SearchesAndTagsTab(
                 items = recentSearches.data,
                 key = { it.memory.memoryId }
             ) { item ->
-                MemoryRowCard(
+                MemoryListRow(
                     memoryItem = item,
                     onClick = { onRecentSearchClick(item.memory.memoryId) },
                     modifier = Modifier.animateItem(),
@@ -452,20 +478,155 @@ private fun SearchesAndTagsTab(
 
 /* ----------------------------- shared ----------------------------- */
 
+/** Small memory row: thumbnail, title, then the date and file count on one line. */
+@Composable
+private fun MemoryListRow(
+    memoryItem: MemoryWithMediaModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: @Composable () -> Unit = {}
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    val fileCount = memoryItem.mediaList.size
+    val details = listOfNotNull(
+        memoryItem.memory.memoryForTimeStamp?.formatTime(format = "d MMM yyyy"),
+        if (fileCount > 0) "$fileCount ${if (fileCount == 1) "file" else "files"}" else null
+    ).joinToString(" · ")
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = shape,
+        color = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            leadingContent?.invoke()
+            MemoryThumbnail(
+                uri = memoryItem.mediaList.firstOrNull()?.uri,
+                modifier = Modifier.padding(
+                    start = if (leadingContent == null) 11.dp else 0.dp,
+                    top = 11.dp,
+                    bottom = 11.dp
+                )
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = memoryItem.memory.title,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (details.isNotEmpty()) {
+                    Text(
+                        text = details,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
+            trailingContent()
+        }
+    }
+}
+
+/** Shows the first photo or video, or a document icon for a memory without any. */
+@Composable
+private fun MemoryThumbnail(uri: String?, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(colors.secondaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        if (uri == null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_document),
+                contentDescription = null,
+                tint = colors.onSecondaryContainer,
+                modifier = Modifier.size(19.dp)
+            )
+        } else {
+            AsyncImage(
+                model = uri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
 @Composable
 private fun SheetSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
-    SearchTextField(
+    val colors = MaterialTheme.colorScheme
+    val focusManager = LocalFocusManager.current
+    val shape = RoundedCornerShape(16.dp)
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        placeholder = placeholder,
-        shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        borderColor = MaterialTheme.colorScheme.outlineVariant
-    )
+        singleLine = true,
+        textStyle = TextStyle(fontSize = 14.sp, color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus(force = true) }),
+        modifier = Modifier.fillMaxWidth()
+    ) { textField ->
+        Row(
+            modifier = Modifier
+                .height(48.dp)
+                .background(colors.surfaceContainerLow, shape)
+                .border(1.dp, colors.outlineVariant, shape)
+                .padding(start = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(17.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp)
+            ) {
+                if (value.isEmpty()) {
+                    Text(text = placeholder, fontSize = 14.sp, color = colors.onSurfaceVariant)
+                }
+                textField()
+            }
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = "Clear search",
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -481,9 +642,10 @@ private fun SelectableChip(text: String, selected: Boolean, onClick: () -> Unit)
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }
 }

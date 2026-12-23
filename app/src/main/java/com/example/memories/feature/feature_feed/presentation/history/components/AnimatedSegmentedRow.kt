@@ -1,8 +1,5 @@
 package com.example.memories.feature.feature_feed.presentation.history.components
 
-import android.R.attr.translationX
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,7 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.memories.feature.feature_feed.presentation.history.TimeLineDisplayMode
 import com.example.memories.ui.theme.MemoriesTheme
 
@@ -35,14 +33,15 @@ fun AnimatedSegmentedRow(
     options: List<String>,
     onSelect: (Int) -> Unit,
     pagerPosition : Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 13.sp
 ) {
     Box(
         modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(50))
+            .height(54.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(4.dp)
+            .padding(5.dp)
     ) {
         // The sliding indicator — positioned via fraction of total width
         Box(
@@ -52,8 +51,8 @@ fun AnimatedSegmentedRow(
                 .graphicsLayer {
                     translationX = size.width * pagerPosition
                 }
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surface)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
         )
 
         // The labels on top
@@ -71,8 +70,10 @@ fun AnimatedSegmentedRow(
                 ) {
                     Text(
                         text = label,
-                        fontWeight = if (index == selectedIndex) FontWeight.SemiBold
-                        else FontWeight.Medium
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (index == selectedIndex) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

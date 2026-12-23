@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +47,10 @@ fun ManageDataChoiceSheet(
         sheetState = state,
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(width = 36.dp, color = MaterialTheme.colorScheme.outline)
+        }
     ) {
         Column(
             modifier = Modifier
@@ -70,13 +74,13 @@ fun ManageDataChoiceSheet(
                 )
             }
             ChoiceCard(
-                iconRes = R.drawable.ic_feed,
+                iconRes = R.drawable.ic_image,
                 title = "Manage media",
                 subtitle = "Photos & videos stored on your device",
                 onClick = onManageMedia
             )
             ChoiceCard(
-                iconRes = R.drawable.ic_terms,
+                iconRes = R.drawable.ic_document,
                 title = "Manage user created data",
                 subtitle = "Memories, tags & recent searches",
                 onClick = onManageUserData

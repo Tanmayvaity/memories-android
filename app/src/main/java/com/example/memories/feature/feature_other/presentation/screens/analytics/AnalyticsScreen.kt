@@ -17,9 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -241,17 +239,16 @@ private fun PeriodToggle(
 ) {
     val periods = AnalyticsPeriod.entries
     val position by animateFloatAsState(targetValue = period.ordinal.toFloat())
-    ProvideTextStyle(LocalTextStyle.current.copy(fontSize = 11.sp, lineHeight = 14.sp)) {
-        AnimatedSegmentedRow(
-            selectedIndex = period.ordinal,
-            options = periods.map { if (it == AnalyticsPeriod.WEEK) "Weekly" else "Monthly" },
-            onSelect = { onChange(periods[it]) },
-            pagerPosition = position,
-            modifier = Modifier
-                .width(148.dp)
-                .height(34.dp)
-        )
-    }
+    AnimatedSegmentedRow(
+        selectedIndex = period.ordinal,
+        options = periods.map { if (it == AnalyticsPeriod.WEEK) "Weekly" else "Monthly" },
+        onSelect = { onChange(periods[it]) },
+        pagerPosition = position,
+        modifier = Modifier
+            .width(148.dp)
+            .height(34.dp),
+        fontSize = 11.sp
+    )
 }
 
 @Composable

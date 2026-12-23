@@ -48,7 +48,6 @@ fun MemoryRowCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     headerDay: Long? = null,
-    selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     trailingContent: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
@@ -62,9 +61,9 @@ fun MemoryRowCard(
             .clip(shape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = shape,
-        color = if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+        color = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
-        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Row(

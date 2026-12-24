@@ -1,6 +1,7 @@
 package com.example.memories.feature.feature_feed.presentation.feed
 
 import com.example.memories.feature.feature_feed.presentation.feed.components.DayHeader
+import com.example.memories.feature.feature_feed.presentation.feed.components.FeedCreateSheet
 import com.example.memories.feature.feature_feed.presentation.feed.components.FeedTopBar
 import com.example.memories.feature.feature_feed.presentation.feed.components.SyncStatusBanner
 import androidx.compose.animation.expandVertically
@@ -20,23 +21,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -132,12 +128,11 @@ fun FeedScreen(
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentItem by remember { mutableStateOf<MemoryWithMediaModel?>(null) }
-    var expandFab by rememberSaveable() { mutableStateOf(false) }
+    var showCreateSheet by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val lazyListState = rememberLazyListState()
     var currentScrollValue by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
-    var currentMemoryEntryMode by remember { mutableStateOf<MemoryEntryMode?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val exoPlayer = remember {
@@ -216,81 +211,24 @@ fun FeedScreen(
             }
         },
         floatingActionButton = {
-
-            val items = listOf(
-                Triple(
-                    MemoryEntryMode.CreateMemory,
-                    Icons.Default.AddCircle,
-                    "Create Memory"
-                ),
-                Triple(MemoryEntryMode.EditImage, Icons.Outlined.Edit, "Edit Media"),
-            )
-
-
-
-            FloatingActionButtonMenu(
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = isScrollingUp,
-                    alignment = Alignment.TopCenter,
-                ),
-                expanded = expandFab,
-                button = {
-                    ToggleFloatingActionButton(
-                        checked = expandFab,
-                        onCheckedChange = {
-                            expandFab = it
-                        },
-                        containerColor = ToggleFloatingActionButtonDefaults.containerColor(
-                            initialColor = MaterialTheme.colorScheme.tertiary,
-                            finalColor = MaterialTheme.colorScheme.primary,
-                        ),
-                        containerSize = { 62.dp },
-                        containerCornerRadius = { 22.dp },
-                    ) {
-                        Icon(
-                            imageVector = if (expandFab) Icons.Default.Close else Icons.Default.Add,
-                            contentDescription = if (expandFab) "Close create menu" else "Create a memory",
-                            tint = if (expandFab) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onTertiary
-                            }
-                        )
-                    }
-                }
-            ) {
-                items.forEachIndexed { index, item ->
-                    FloatingActionButtonMenuItem(
-                        onClick = {
-                            expandFab = false
-                            currentMemoryEntryMode = item.first
-                            if (currentMemoryEntryMode == MemoryEntryMode.CreateMemory) {
-                                onNavigateToMemoryCreate(
-                                    AppScreen.Memory(
-                                        memoryId = null,
-                                        emptyList()
-                                    )
-                                )
-                                return@FloatingActionButtonMenuItem
-                            }
-                            if (currentMemoryEntryMode == MemoryEntryMode.EditImage) {
-                                onBottomBarVisibilityToggle(false)
-                                onNavigateToImageEdit(AppScreen.MediaEdit)
-                            }
-                        },
-                        text = { Text(item.third) },
-                        icon = {
-                            Icon(
-                                imageVector = item.second,
-                                contentDescription = null
-                            )
-                        },
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
+            FloatingActionButton(
+                onClick = { showCreateSheet = true },
+                modifier = Modifier
+                    .padding(end = 16.dp, bottom = 16.dp)
+                    .animateFloatingActionButton(
+                        visible = isScrollingUp,
+                        alignment = Alignment.TopCenter,
                     )
-                }
+                    .size(62.dp),
+                shape = RoundedCornerShape(22.dp),
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Create a memory or edit media",
+                )
             }
-
         }
     ) { innerPadding ->
         PagedListContainer(
@@ -374,6 +312,18 @@ fun FeedScreen(
                 isLoading = state.isDeleting
             )
 
+        }
+        if (showCreateSheet) {
+            FeedCreateSheet(
+                onDismiss = { showCreateSheet = false },
+                onCreateMemory = {
+                    onNavigateToMemoryCreate(AppScreen.Memory(memoryId = null, emptyList()))
+                },
+                onEditMedia = {
+                    onBottomBarVisibilityToggle(false)
+                    onNavigateToImageEdit(AppScreen.MediaEdit)
+                },
+            )
         }
         if (showSheet) {
             FilterActionSheet(

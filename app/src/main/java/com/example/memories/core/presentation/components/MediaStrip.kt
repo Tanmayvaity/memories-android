@@ -26,10 +26,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,12 +62,14 @@ private val THUMBNAIL_GAP = 10.dp
  */
 class MediaPages(
     val pagerState: PagerState,
-    val slots: List<Int>,
+    private val slotsState: State<List<Int>>,
     val media: Map<Int, UriType>,
     val downloadingSlots: Set<Int>,
     /** Removes the item in a slot and slides to its neighbour. */
     val remove: (slot: Int) -> Unit,
 ) {
+    val slots: List<Int> by slotsState
+
     // The pager only notices a removed last page when it is measured.
     val selectedIndex: Int get() = pagerState.currentPage.coerceIn(0, slots.lastIndex.coerceAtLeast(0))
     val selectedSlot: Int? get() = slots.getOrNull(selectedIndex)
@@ -82,7 +86,9 @@ fun rememberMediaPages(
     var leavingMedia by remember { mutableStateOf(emptyMap<Int, UriType>()) }
     val shownMedia = leavingMedia + media
     val allSlots = (shownMedia.keys + downloadingSlots).sorted()
-    val pagerState = rememberPagerState { allSlots.size }
+    // One state for the count and the slots: the pager can read both before it is recomposed.
+    val slotsState = rememberUpdatedState(allSlots)
+    val pagerState = rememberPagerState { slotsState.value.size }
     val scope = rememberCoroutineScope()
     var previousSlots by remember { mutableStateOf(filledSlots) }
 
@@ -114,7 +120,7 @@ fun rememberMediaPages(
 
     return MediaPages(
         pagerState = pagerState,
-        slots = allSlots,
+        slotsState = slotsState,
         media = shownMedia,
         downloadingSlots = downloadingSlots,
         remove = ::removeItem,

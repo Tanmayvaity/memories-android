@@ -69,6 +69,7 @@ import com.example.memories.feature.feature_camera.presentation.camera.component
 import com.example.memories.feature.feature_camera.presentation.camera.components.GridLines
 import com.example.memories.feature.feature_camera.presentation.camera.components.MicrophonePermissionCard
 import com.example.memories.feature.feature_camera.presentation.camera.components.TimerCountdown
+import com.example.memories.feature.feature_camera.presentation.camera.components.VolumeDownEffect
 import com.example.memories.feature.feature_camera.presentation.camera.components.ZoomSelector
 import com.example.memories.feature.feature_other.presentation.screens.components.LightStatusBarIcons
 import com.example.memories.navigation.AppScreen
@@ -257,6 +258,19 @@ fun CameraScreen(
                 }
             }
 
+            val onShutterClick = {
+                when {
+                    isTimerRunning -> onEvent(CameraEvent.CancelTimer)
+                    state.isRecording -> onEvent(CameraEvent.Stop)
+                    state.captureTimer != CaptureTimer.OFF -> onEvent(CameraEvent.Timer)
+                    else -> onEvent(CameraEvent.Take)
+                }
+            }
+
+            if (state.mode == CameraMode.PHOTO) {
+                VolumeDownEffect(onPress = { if (!state.cameraMediaSaving) onShutterClick() })
+            }
+
             CameraBottomBar(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 cameraMode = state.mode,
@@ -266,14 +280,7 @@ fun CameraScreen(
                 isSaving = state.cameraMediaSaving && !state.isRecording,
                 enabled = state.mode != CameraMode.VIDEO ||
                         microphone.status == PermissionStatus.Granted,
-                onShutterClick = {
-                    when {
-                        isTimerRunning -> onEvent(CameraEvent.CancelTimer)
-                        state.isRecording -> onEvent(CameraEvent.Stop)
-                        state.captureTimer != CaptureTimer.OFF -> onEvent(CameraEvent.Timer)
-                        else -> onEvent(CameraEvent.Take)
-                    }
-                },
+                onShutterClick = onShutterClick,
                 onPauseClick = {
                     if (state.videoState == VideoState.Pause) onEvent(CameraEvent.Resume)
                     else onEvent(CameraEvent.Pause)

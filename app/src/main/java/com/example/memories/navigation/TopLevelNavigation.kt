@@ -1,8 +1,12 @@
 package com.example.memories.navigation
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.memories.R
+
+/** Space the floating bottom bar covers at the end of a top level screen. */
+val BOTTOM_BAR_SPACE = 88.dp
 
 val TOP_LEVEL_DESTINATIONS = listOf(
     TopLevelDestination(

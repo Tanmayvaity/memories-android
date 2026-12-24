@@ -80,6 +80,7 @@ import com.example.memories.feature.feature_feed.presentation.components.PagedLi
 import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItemCard
 import com.example.memories.feature.feature_feed.presentation.hidden.HiddenMemoryEvents
 import com.example.memories.navigation.AppScreen
+import com.example.memories.navigation.BOTTOM_BAR_SPACE
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -214,7 +215,7 @@ fun FeedScreen(
             FloatingActionButton(
                 onClick = { showCreateSheet = true },
                 modifier = Modifier
-                    .padding(end = 16.dp, bottom = 16.dp)
+                    .padding(end = 16.dp, bottom = BOTTOM_BAR_SPACE)
                     .animateFloatingActionButton(
                         visible = isScrollingUp,
                         alignment = Alignment.TopCenter,
@@ -235,7 +236,9 @@ fun FeedScreen(
             items = memories,
             modifier = Modifier.padding(innerPadding),
             lazyListState = lazyListState,
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp, top = 8.dp, end = 20.dp, bottom = BOTTOM_BAR_SPACE + 16.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             itemKey = { it.key },
             itemContentType = { it::class },

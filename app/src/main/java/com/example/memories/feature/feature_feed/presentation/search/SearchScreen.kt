@@ -34,6 +34,7 @@ import com.example.memories.feature.feature_feed.presentation.search.components.
 import com.example.memories.feature.feature_feed.presentation.search.components.RecentSearchSection
 import com.example.memories.feature.feature_feed.presentation.search.components.SearchEmptyState
 import com.example.memories.navigation.AppScreen
+import com.example.memories.navigation.BOTTOM_BAR_SPACE
 import com.example.memories.ui.theme.MemoriesTheme
 import com.example.memories.feature.feature_feed.presentation.search.components.OnThisDaySection
 import com.example.memories.feature.feature_feed.presentation.search.components.RecentMemoriesSection
@@ -128,7 +129,9 @@ fun SearchScreen(
         // Recent searches can hold memories even when the user has none of their own.
         if (state.recentMemories is SectionState.Empty && state.recentSearches !is SectionState.Success) {
             SearchEmptyState(
-                modifier = Modifier.padding(innerPadding),
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .padding(bottom = BOTTOM_BAR_SPACE),
                 onCreateMemoryClick = { onNavigateToMemoryCreate(AppScreen.Memory()) },
             )
             return@Scaffold
@@ -139,7 +142,9 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp, top = 8.dp, end = 20.dp, bottom = BOTTOM_BAR_SPACE + 16.dp
+            ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalItemSpacing = 8.dp
         ) {

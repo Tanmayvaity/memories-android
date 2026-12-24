@@ -44,6 +44,7 @@ import com.example.memories.feature.feature_other.presentation.screens.component
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherState
 import com.example.memories.feature.feature_other.presentation.viewmodels.OtherViewModel
 import com.example.memories.navigation.AppScreen
+import com.example.memories.navigation.BOTTOM_BAR_SPACE
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
@@ -212,7 +213,7 @@ fun OtherScreen(
                 .padding(innerPadding)
                 .verticalScroll(state = scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(top = 8.dp, bottom = 24.dp),
+                .padding(top = 8.dp, bottom = BOTTOM_BAR_SPACE + 24.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             if (showRemoteSync) {

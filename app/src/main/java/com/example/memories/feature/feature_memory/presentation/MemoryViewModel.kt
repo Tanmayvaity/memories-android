@@ -208,7 +208,7 @@ class MemoryViewModel @Inject constructor(
                         when (result) {
                             is Result.Error -> {
                                 Log.e(TAG, "onEvent: Update Memory : ${result.error.message}")
-                                _mediaResultChannel.send(Error(result.error.message.toString()))
+                                _mediaResultChannel.send(Error("Couldn't save your changes"))
                                 _memoryState.update { it.copy(isLoading = false) }
                             }
 

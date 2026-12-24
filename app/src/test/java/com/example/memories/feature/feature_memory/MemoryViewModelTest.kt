@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Result
+import com.example.memories.core.presentation.MediaResult
 import com.example.memories.feature.feature_memory.domain.usecase.MemoryUseCase
 import com.example.memories.feature.feature_memory.presentation.CreationState
 import com.example.memories.feature.feature_memory.presentation.MemoryEvents
@@ -14,6 +15,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -94,5 +96,19 @@ class MemoryViewModelTest {
 
         assertTrue(viewModel.memoryState.value.isContentMissing)
         coVerify(exactly = 0) { useCases.updateMemoryUseCase(any(), any()) }
+    }
+
+    @Test
+    fun aFailedEditShowsAnErrorAndKeepsTheChanges() = runTest {
+        coEvery { useCases.updateMemoryUseCase(any(), any()) } returns
+                Result.Error(IllegalStateException("Bitmap is null"))
+        val viewModel = MemoryViewModel(useCases, SavedStateHandle(mapOf("memoryId" to "1")))
+        viewModel.onEvent(MemoryEvents.TitleChanged("New title"))
+
+        viewModel.onEvent(MemoryEvents.UpdateMemory(emptyList()))
+
+        assertEquals(MediaResult.Error("Couldn't save your changes"), viewModel.mediaResultChannel.first())
+        assertEquals("New title", viewModel.memoryState.value.title)
+        assertFalse(viewModel.memoryState.value.isLoading)
     }
 }

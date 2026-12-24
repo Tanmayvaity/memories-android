@@ -37,6 +37,9 @@ class MemoryUpdateUseCase @Inject constructor(
             return Result.Error(IllegalArgumentException("content cannot be null"))
         }
 
+        // Deleted again if the update fails, so a retry doesn't leave unused files behind.
+        val copiedUris = mutableListOf<Uri>()
+
         runCatching {
 
             val finalMediaList = mutableListOf<MediaModel>()
@@ -49,21 +52,21 @@ class MemoryUpdateUseCase @Inject constructor(
                     is MediaSlot.New -> {
                         val savedUri = memoryRepository.saveToInternalStorage(listOf(mediaSlot.uriType.uri!!.toUri()))
                         when(savedUri){
-                            is Result.Error -> {
-                                return@runCatching Result.Error(savedUri.error)
-                            }
+                            // Thrown, because returning it from runCatching would count as a success.
+                            is Result.Error -> throw savedUri.error
 
                             is Result.Success -> {
-                                savedUri.data?.firstOrNull()?.let { uri ->
-                                    finalMediaList.add(
-                                        MediaModel(
-                                            memoryId = item.memoryId,
-                                            uri = uri.toString(),
-                                            position = index,
-                                            type = mediaSlot.uriType.type!!
-                                        )
+                                val uri = savedUri.data?.firstOrNull()
+                                    ?: throw IllegalStateException("Copy returned no uri")
+                                copiedUris.add(uri)
+                                finalMediaList.add(
+                                    MediaModel(
+                                        memoryId = item.memoryId,
+                                        uri = uri.toString(),
+                                        position = index,
+                                        type = mediaSlot.uriType.type!!
                                     )
-                                }
+                                )
                             }
                         }
                     }
@@ -89,6 +92,8 @@ class MemoryUpdateUseCase @Inject constructor(
                 mediaList = finalMediaList,
                 tagList = memory.tagsList
             )
+            // The memory uses them now.
+            copiedUris.clear()
 
             // delete media not part of the memory
             if(urisToDelete.isNotEmpty()){
@@ -99,6 +104,7 @@ class MemoryUpdateUseCase @Inject constructor(
 
         }.onFailure { e ->
             Log.e(TAG, "invoke: ${e.message}")
+            if (copiedUris.isNotEmpty()) memoryRepository.deleteInternalMedia(copiedUris)
             return Result.Error(e)
         }.onSuccess {
             Log.d(TAG, "invoke: Memory Updated Successfully")

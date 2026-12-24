@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,8 @@ fun AnimatedSegmentedRow(
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 13.sp,
     icons: List<Int?> = emptyList(),
+    indicatorColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    selectedTextColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Box(
         modifier = modifier
@@ -57,7 +60,7 @@ fun AnimatedSegmentedRow(
                     translationX = size.width * pagerPosition
                 }
                 .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(indicatorColor)
         )
 
         // The labels on top
@@ -73,7 +76,7 @@ fun AnimatedSegmentedRow(
                         ) { onSelect(index) },
                     contentAlignment = Alignment.Center
                 ) {
-                    val color = if (index == selectedIndex) MaterialTheme.colorScheme.onSurface
+                    val color = if (index == selectedIndex) selectedTextColor
                     else MaterialTheme.colorScheme.onSurfaceVariant
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),

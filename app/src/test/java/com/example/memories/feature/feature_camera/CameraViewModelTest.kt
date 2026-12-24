@@ -1,5 +1,7 @@
 package com.example.memories.feature.feature_camera
 
+import com.example.memories.core.domain.model.CameraSetting
+import com.example.memories.core.domain.model.CameraSettingsState
 import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.MediaResult
@@ -11,6 +13,7 @@ import com.example.memories.feature.feature_camera.presentation.camera.TimerMode
 import com.example.memories.feature.feature_camera.presentation.camera.VideoState
 import com.example.memories.feature.feature_camera.presentation.camera.components.zoomLabel
 import com.example.memories.feature.feature_camera.presentation.camera.components.zoomSteps
+import com.example.memories.feature.feature_other.domain.usecase.CameraSettingsUseCase
 import com.example.memories.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -38,6 +41,8 @@ class CameraViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val useCases = mockk<CameraUseCases>(relaxed = true)
+    private val settingsUseCase = mockk<CameraSettingsUseCase>(relaxed = true)
+    private val settings = MutableStateFlow(CameraSettingsState())
     private val zoomRange = MutableStateFlow(1f..1f)
     private val capture = CompletableDeferred<Result<UriType>>()
     private lateinit var viewModel: CameraViewModel
@@ -46,7 +51,8 @@ class CameraViewModelTest {
     fun setUp() {
         every { useCases.getZoomRangeUseCase() } returns zoomRange
         coEvery { useCases.takeMediaUseCase(any()) } coAnswers { capture.await() }
-        viewModel = CameraViewModel(useCases)
+        every { settingsUseCase.observeState() } returns settings
+        viewModel = CameraViewModel(useCases, settingsUseCase)
     }
 
     @Test
@@ -60,6 +66,27 @@ class CameraViewModelTest {
             listOf(CaptureTimer.THREE_SECONDS, CaptureTimer.TEN_SECONDS, CaptureTimer.OFF),
             picked
         )
+    }
+
+    @Test
+    fun `timer picked in the settings sheet is used`() {
+        viewModel.onEvent(CameraEvent.SetTimer(CaptureTimer.TEN_SECONDS))
+
+        assertEquals(CaptureTimer.TEN_SECONDS, viewModel.state.value.captureTimer)
+    }
+
+    @Test
+    fun `setting changed on another screen reaches the camera`() {
+        settings.value = CameraSettingsState(gridLines = true)
+
+        assertEquals(CameraSettingsState(gridLines = true), viewModel.state.value.cameraSettingsState)
+    }
+
+    @Test
+    fun `setting changed in the sheet is saved`() {
+        viewModel.onEvent(CameraEvent.ToggleSetting(CameraSetting.WATERMARK))
+
+        coVerify(exactly = 1) { settingsUseCase.toggle(CameraSetting.WATERMARK) }
     }
 
     @Test

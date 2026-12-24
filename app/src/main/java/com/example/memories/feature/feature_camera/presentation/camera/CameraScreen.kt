@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import com.example.memories.feature.feature_camera.presentation.camera.component
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraBottomBarHeight
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraPermissionHint
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraPermissionMessage
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraSettingsSheet
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBar
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBarHeight
 import com.example.memories.feature.feature_camera.presentation.camera.components.MicrophonePermissionCard
@@ -155,6 +157,7 @@ fun CameraScreen(
     val context = LocalContext.current
     val isCameraGranted = camera.status == PermissionStatus.Granted
     val isTimerRunning = state.timerMode == TimerMode.Running
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val leaveCamera = {
         if (state.isRecording) onEvent(CameraEvent.Cancel)
         onBack()
@@ -297,7 +300,22 @@ fun CameraScreen(
             onClose = leaveCamera,
             onAspectRatioClick = { onEvent(CameraEvent.ToggleAspectRatio) },
             onTimerClick = { onEvent(CameraEvent.ChangeTimer) },
-            onTorchClick = { onEvent(CameraEvent.TorchToggle) }
+            onTorchClick = { onEvent(CameraEvent.TorchToggle) },
+            onSettingsClick = { showSettings = true }
+        )
+    }
+
+    if (showSettings && cameraSettingsState != null) {
+        CameraSettingsSheet(
+            settings = cameraSettingsState,
+            aspectRatio = state.aspectRatio,
+            captureTimer = state.captureTimer,
+            onSettingClick = { onEvent(CameraEvent.ToggleSetting(it)) },
+            onAspectRatioChange = {
+                if (it != state.aspectRatio) onEvent(CameraEvent.ToggleAspectRatio)
+            },
+            onTimerChange = { onEvent(CameraEvent.SetTimer(it)) },
+            onDismiss = { showSettings = false }
         )
     }
 

@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.Flow
 
 interface CameraSettingsRepository {
 
+    /** All settings together; sends a new value whenever one of them changes. */
+    val settings: Flow<CameraSettingsState>
+
     val enableShutterSound: Flow<Boolean>
     val enableSaveLocation: Flow<Boolean>
     val enableMirrorImage: Flow<Boolean>

@@ -3,7 +3,9 @@ package com.example.memories.feature.feature_camera.presentation.camera
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.LifecycleOwner
+import com.example.memories.core.domain.model.CameraSetting
 import com.example.memories.feature.feature_camera.domain.model.CameraMode
+import com.example.memories.feature.feature_camera.domain.model.CaptureTimer
 import java.io.File
 
 sealed class CameraEvent {
@@ -28,9 +30,11 @@ sealed class CameraEvent {
     object Stop : CameraEvent()
 
     object Cancel : CameraEvent()
-    object Fetch : CameraEvent()
     object Timer : CameraEvent()
     object CancelTimer : CameraEvent()
 
     object ChangeTimer : CameraEvent()
+    data class SetTimer(val timer: CaptureTimer) : CameraEvent()
+
+    data class ToggleSetting(val setting: CameraSetting) : CameraEvent()
 }

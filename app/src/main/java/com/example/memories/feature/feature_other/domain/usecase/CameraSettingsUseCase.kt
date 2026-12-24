@@ -1,5 +1,6 @@
 package com.example.memories.feature.feature_other.domain.usecase
 
+import com.example.memories.core.domain.model.CameraSetting
 import com.example.memories.core.domain.model.CameraSettingsState
 import com.example.memories.feature.feature_other.domain.repository.CameraSettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -11,6 +12,24 @@ class CameraSettingsUseCase @Inject constructor(
 
     suspend fun getState(): CameraSettingsState {
         return cameraSettingsRepository.getState()
+    }
+
+    fun observeState(): Flow<CameraSettingsState> {
+        return cameraSettingsRepository.settings
+    }
+
+    /** Switches one setting on or off and saves it. */
+    suspend fun toggle(setting: CameraSetting) {
+        when (setting) {
+            CameraSetting.GRID_LINES -> setGridLines()
+            CameraSetting.SHUTTER_SOUND -> setShutterSound()
+            CameraSetting.SAVE_LOCATION -> setSaveLocation()
+            CameraSetting.WATERMARK -> setWatermark()
+            CameraSetting.HEIF_PICTURES -> setHeifPictures()
+            CameraSetting.HEVC_VIDEOS -> setHevcVideos()
+            CameraSetting.MIRROR_IMAGE -> setMirrorImage()
+            CameraSetting.FLIP_CAMERA -> setFlipCamera()
+        }
     }
 
     fun getShutterSound(): Flow<Boolean> {

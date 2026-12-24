@@ -32,7 +32,6 @@ import com.example.memories.feature.feature_camera.domain.repository.CameraRepos
 import com.example.memories.feature.feature_camera.domain.usecase.BindToCameraUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.CameraUseCases
 import com.example.memories.feature.feature_camera.domain.usecase.CancelRecordingUseCase
-import com.example.memories.feature.feature_camera.domain.usecase.GetCameraSettingsUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.GetZoomRangeUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.PauseRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.ResumeRecordingUseCase
@@ -177,10 +176,9 @@ object AppModule {
     @Singleton
     fun provideCameraRepository(
         cameraManager: CameraManager,
-        cameraSettingsDatastore: CameraSettingsDatastore,
         mediaManager: MediaManager
     ): CameraRepository {
-        return CameraRepositoryImpl(cameraManager,mediaManager, cameraSettingsDatastore)
+        return CameraRepositoryImpl(cameraManager, mediaManager)
     }
 
     @Provides
@@ -198,8 +196,7 @@ object AppModule {
             ResumeRecordingUseCase(repository),
             PauseRecordingUseCase(repository),
             StopRecordingUseCase(repository),
-            CancelRecordingUseCase(repository),
-            GetCameraSettingsUseCase(repository)
+            CancelRecordingUseCase(repository)
         )
     }
 

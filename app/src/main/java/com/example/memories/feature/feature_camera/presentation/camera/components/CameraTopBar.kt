@@ -43,7 +43,7 @@ val CameraTopBarHeight = 62.dp
 
 private val ControlShape = RoundedCornerShape(16.dp)
 
-/** Close on the left; ratio, timer and torch on the right; the running time while recording. */
+/** Close on the left; ratio, timer, torch and settings on the right; the running time while recording. */
 @Composable
 fun CameraTopBar(
     modifier: Modifier = Modifier,
@@ -58,7 +58,8 @@ fun CameraTopBar(
     onClose: () -> Unit = {},
     onAspectRatioClick: () -> Unit = {},
     onTimerClick: () -> Unit = {},
-    onTorchClick: () -> Unit = {}
+    onTorchClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -106,6 +107,13 @@ fun CameraTopBar(
                     isOn = isTorchOn,
                     onClick = onTorchClick
                 )
+                if (!isRecording && !isTimerRunning) {
+                    CameraIconButton(
+                        icon = R.drawable.ic_adjust,
+                        contentDescription = "Camera settings",
+                        onClick = onSettingsClick
+                    )
+                }
             }
         }
     }

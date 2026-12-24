@@ -55,6 +55,20 @@ class CameraSettingsDatastore(
         preferences[HEVC_VIDEOS_KEY] ?: false
     }
 
+    /** All settings together; sends a new value whenever one of them changes. */
+    val settings: Flow<CameraSettingsState> = context.datastore.data.map { preferences ->
+        CameraSettingsState(
+            shutterSound = preferences[SHUTTER_SOUND_KEY] ?: true,
+            saveLocation = preferences[SAVE_LOCATION_KEY] ?: false,
+            mirrorImage = preferences[MIRROR_IMAGE_KEY] ?: false,
+            gridLines = preferences[GRID_LINES_KEY] ?: false,
+            flipCameraUsingSwipe = preferences[FLIP_CAMERA_KEY] ?: true,
+            watermark = preferences[WATERMARK_KEY] ?: false,
+            heifPictures = preferences[HEIF_PICTURES_KEY] ?: false,
+            hevcVideos = preferences[HEVC_VIDEOS_KEY] ?: false
+        )
+    }
+
     // write
     suspend fun setShutterSoundSetting(){
         context.datastore.edit { preferences ->
@@ -111,16 +125,7 @@ class CameraSettingsDatastore(
     }
 
     suspend fun getState(): CameraSettingsState {
-        return CameraSettingsState(
-            shutterSound = enableShutterSound.first(),
-            saveLocation = enableSaveLocation.first(),
-            mirrorImage = enableMirrorImage.first(),
-            gridLines = enableGridLines.first(),
-            flipCameraUsingSwipe = enableFlipCamera.first(),
-            watermark = enableWatermark.first(),
-            heifPictures = enableHeifPictures.first(),
-            hevcVideos = enableHevcVideos.first()
-        )
+        return settings.first()
     }
 
 

@@ -9,6 +9,8 @@ import javax.inject.Inject
 class CameraSettingsRepositoryImpl @Inject constructor(
     val cameraSettingsDatastore: CameraSettingsDatastore,
 ) : CameraSettingsRepository {
+    override val settings: Flow<CameraSettingsState>
+        get() = cameraSettingsDatastore.settings
     override val enableShutterSound: Flow<Boolean>
         get() = cameraSettingsDatastore.enableShutterSound
     override val enableSaveLocation: Flow<Boolean>

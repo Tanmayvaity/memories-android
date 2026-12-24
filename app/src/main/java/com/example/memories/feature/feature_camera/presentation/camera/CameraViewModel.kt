@@ -32,6 +32,7 @@ import javax.inject.Inject
 @HiltViewModel
 class CameraViewModel @Inject constructor(
     private val cameraUseCase: CameraUseCases,
+    private val cameraSettingsUseCase: CameraSettingsUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<CameraState>(CameraState())
@@ -47,9 +48,9 @@ class CameraViewModel @Inject constructor(
     private var pictureTimerJob: Job? = null
 
     init {
-        onEvent(CameraEvent.Fetch)
         onEvent(CameraEvent.SurfaceCallback)
         observeZoomRange()
+        observeSettings()
 
 //        Log.d(TAG, "${_state.value.cameraSettingsState.toString()}")
     }
@@ -72,6 +73,14 @@ class CameraViewModel @Inject constructor(
         viewModelScope.launch {
             cameraUseCase.getZoomRangeUseCase().collect { range ->
                 _state.update { it.copy(zoomRange = range) }
+            }
+        }
+    }
+
+    private fun observeSettings() {
+        viewModelScope.launch {
+            cameraSettingsUseCase.observeState().collect { settings ->
+                _state.update { it.copy(cameraSettingsState = settings) }
             }
         }
     }
@@ -262,15 +271,9 @@ class CameraViewModel @Inject constructor(
                 reset()
             }
 
-            CameraEvent.Fetch -> {
+            is CameraEvent.ToggleSetting -> {
                 viewModelScope.launch {
-                    Log.d(TAG, "onEvent: called")
-
-                    val state = cameraUseCase.cameraSettingsUseCase()
-                    _state.update { it.copy(cameraSettingsState = state) }
-
-                    Log.d(TAG, "onEvent: ${_state.value.cameraSettingsState.toString()}")
-
+                    cameraSettingsUseCase.toggle(event.setting)
                 }
             }
 
@@ -302,6 +305,10 @@ class CameraViewModel @Inject constructor(
                     val timers = CaptureTimer.entries
                     it.copy(captureTimer = timers[(it.captureTimer.ordinal + 1) % timers.size])
                 }
+            }
+
+            is CameraEvent.SetTimer -> {
+                _state.update { it.copy(captureTimer = event.timer) }
             }
 
         }

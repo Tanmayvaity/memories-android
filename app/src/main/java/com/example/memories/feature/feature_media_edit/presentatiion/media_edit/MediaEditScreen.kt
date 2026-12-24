@@ -186,7 +186,8 @@ fun MediaEditScreen(
                 onMoreClick = { showEditBottomSheet = true },
                 onNextClick = { onEvent(MediaEvents.SaveMultipleImages) },
                 isMoreEnabled = hasSelectedMedia,
-                isNextEnabled = state.uriMap.isNotEmpty(),
+                // A photo that is still downloading would be left behind.
+                isNextEnabled = state.uriMap.isNotEmpty() && state.downloadingPositions.isEmpty(),
                 isLoading = state.isDownloadingForNavigation
             )
         }

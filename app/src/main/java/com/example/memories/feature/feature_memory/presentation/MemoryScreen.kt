@@ -467,6 +467,8 @@ private fun MemoryTopBar(
         actions = {
             TopBarButton(
                 text = if (isCreating) "Create" else "Save",
+                // A photo that is still downloading would be left out of the memory.
+                enabled = state.downloadingPositions.isEmpty(),
                 isLoading = state.isLoading,
                 loadingText = "Saving",
                 onClick = {

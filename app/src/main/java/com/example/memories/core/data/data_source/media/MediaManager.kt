@@ -42,6 +42,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import java.net.URI
 import java.net.URL
 
+private const val DOWNLOAD_TIMEOUT_MILLIS = 15_000
+
 class MediaManager(
     val context: Context,
     val dispatcher : CoroutineDispatcher = Dispatchers.IO
@@ -298,7 +300,12 @@ class MediaManager(
     ): Result<UriType> = withContext(dispatcher) {
         runCatching {
             val file = createMediaFile(isImage = isImage)
-            URL(url).openStream().use { input ->
+            // Without timeouts a stalled download never ends.
+            val connection = URL(url).openConnection().apply {
+                connectTimeout = DOWNLOAD_TIMEOUT_MILLIS
+                readTimeout = DOWNLOAD_TIMEOUT_MILLIS
+            }
+            connection.getInputStream().use { input ->
                 FileOutputStream(file).use { output ->
                     input.copyTo(output)
                 }

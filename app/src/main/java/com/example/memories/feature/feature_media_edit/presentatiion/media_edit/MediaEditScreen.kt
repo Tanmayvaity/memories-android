@@ -413,16 +413,13 @@ fun MediaEditScreen(
             },
             onSharingImage = { index ->
                 loadingItemIndex = index
-                if (state.isImageAt(currentPage)) {
-                    onEvent(
-                        MediaEvents.ShareImage(
-                            uri = pageUri?.toUri(),
-                            page = currentPage,
-                            degrees = targetRotation
-                        )
+                onEvent(
+                    MediaEvents.ShareMedia(
+                        uri = pageUri?.toUri(),
+                        page = currentPage,
+                        degrees = targetRotation
                     )
-                }
-
+                )
             }
         )
     }

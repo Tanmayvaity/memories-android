@@ -147,7 +147,7 @@ fun Context.hasPostNotificationPermission(): Boolean {
 
 fun Context.startChooser(uri: Uri?) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "image/*"
+        type = uri?.let { contentResolver.getType(it) } ?: "*/*"
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

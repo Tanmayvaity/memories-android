@@ -11,7 +11,7 @@ import com.example.memories.feature.feature_media_edit.domain.model.FilterType
 sealed class MediaEvents {
     data class DownloadMedia(val uri: Uri?, val page : Int, val degrees : Float = 0f) : MediaEvents()
 //
-    data class ShareImage(val uri : Uri?, val page : Int,val degrees: Float = 0f) : MediaEvents()
+    data class ShareMedia(val uri : Uri?, val page : Int,val degrees: Float = 0f) : MediaEvents()
 //
 
     data class ChangeRotation(val value : Float, val direction : RotationDirection,val page : Int) : MediaEvents()

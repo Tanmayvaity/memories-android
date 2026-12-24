@@ -181,7 +181,7 @@ class MediaViewModel @Inject constructor(
                 }
             }
 
-            is MediaEvents.ShareImage -> {
+            is MediaEvents.ShareMedia -> {
                 _state.update { it.copy(isSharing = true) }
                 viewModelScope.launch {
 

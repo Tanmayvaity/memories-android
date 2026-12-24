@@ -84,7 +84,7 @@ import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.shimmerEffect
 import com.example.memories.core.util.hideWithCallback
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
 import com.example.memories.feature.feature_other.domain.model.DeletionStatus
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
@@ -112,7 +112,7 @@ fun DeleteAllDataRoot(
         summary = summary,
         deletion = deletion,
         onBackClick = onBack,
-        lockHelper = viewmodel.hiddenLockHelper,
+        lockActions = viewmodel.lockActions,
         onIncludeHiddenChange = viewmodel::setIncludeHidden,
         onDeleteClick = viewmodel::deleteAllData,
         onReloadClick = viewmodel::reloadSummary
@@ -124,7 +124,7 @@ fun DeleteAllDataRoot(
 fun DeleteAllDataScreen(
     summary: UiState<DeleteAllDataSummary> = UiState.Loading,
     deletion: DeletionStatus = DeletionStatus.Idle,
-    lockHelper: HiddenLockHelper? = null, // null only in previews
+    lockActions: HiddenLockActions = HiddenLockActions(),
     onBackClick: () -> Unit = {},
     onIncludeHiddenChange: (Boolean) -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -230,9 +230,9 @@ fun DeleteAllDataScreen(
         )
     }
 
-    if (isAskingForLock && lockHelper != null) {
+    if (isAskingForLock) {
         HiddenLockPrompt(
-            lockHelper = lockHelper,
+            lockActions = lockActions,
             message = "Confirm it's you to delete your hidden memories too.",
             onUnlocked = {
                 isAskingForLock = false

@@ -1,4 +1,4 @@
-package com.example.memories.feature.feature_feed.presentation.history.components
+package com.example.memories.core.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.memories.feature.feature_feed.presentation.history.TimeLineDisplayMode
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -110,7 +109,7 @@ private fun AnimatedSegmentedRowPreview() {
     MemoriesTheme {
         AnimatedSegmentedRow(
             selectedIndex = 1,
-            options = TimeLineDisplayMode.entries.toList().map { it -> it.displayName },
+            options = listOf("First", "Second"),
             onSelect = {},
             pagerPosition = 0f
         )

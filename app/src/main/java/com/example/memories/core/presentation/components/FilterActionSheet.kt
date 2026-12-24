@@ -41,7 +41,6 @@ import com.example.memories.feature.feature_feed.domain.model.FilterOption
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
 import com.example.memories.feature.feature_feed.domain.model.SortType
 import com.example.memories.feature.feature_feed.presentation.feed.FeedState
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlin.enums.EnumEntries

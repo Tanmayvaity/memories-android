@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.data.repository.DeleteAllDataServiceImpl
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
 import com.example.memories.feature.feature_other.domain.model.DeletionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,8 +32,10 @@ import javax.inject.Inject
 class DeleteAllDataViewModel @Inject constructor(
     private val deleteAllDataService: DeleteAllDataServiceImpl,
     private val appSettingRepository: AppSettingRepository,
-    val hiddenLockHelper: HiddenLockHelper
+    hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
+
+    val lockActions = hiddenLockHelper.lockActions
 
     private val reloads = MutableStateFlow(0)
 

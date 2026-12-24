@@ -82,7 +82,7 @@ import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCount
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.search.components.SectionLabel
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme

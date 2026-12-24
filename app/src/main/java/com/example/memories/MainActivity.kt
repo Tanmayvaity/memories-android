@@ -65,7 +65,7 @@ import com.example.memories.core.presentation.components.GeneralAlertSheet
 import com.example.memories.core.util.createSettingsIntent
 import com.example.memories.core.util.hasPostNotificationPermission
 import com.example.memories.core.util.isPermissionGranted
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.presentation.ThemeTypes
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockCover
 import com.example.memories.ui.theme.MemoriesTheme
@@ -186,7 +186,14 @@ class MainActivity : AppCompatActivity() {
                 darkTheme = isDarkModeEnabled,
                 dynamicColor = false
             ) {
-                HiddenLockCover(lockHelper = hiddenLockHelper, navController = navController)
+                val isLocked by hiddenLockHelper.isLocked.collectAsStateWithLifecycle()
+                HiddenLockCover(
+                    isLocked = isLocked,
+                    lockActions = hiddenLockHelper.lockActions,
+                    navController = navController,
+                    onLeftRestoredScreen = hiddenLockHelper::onLeftRestoredScreen,
+                    onRemoveCover = hiddenLockHelper::removeCover
+                )
             }
             if (showPermissionDeniedDialog) {
                 GeneralAlertDialog(

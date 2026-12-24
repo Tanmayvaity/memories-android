@@ -47,7 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.R
 import com.example.memories.core.presentation.UiState
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
 import com.example.memories.feature.feature_other.presentation.BiometricResult
@@ -86,7 +86,7 @@ fun HiddenMemorySettingRoot(
     HiddenMemorySettingScreen(
         onBack = onBack,
         state = state,
-        lockHelper = viewModel.hiddenLockHelper,
+        lockActions = viewModel.lockActions,
         events = viewModel.events,
         onEvent = viewModel::onEvent
     )
@@ -97,7 +97,7 @@ fun HiddenMemorySettingRoot(
 fun HiddenMemorySettingScreen(
     onBack: () -> Unit = {},
     state: UiState<HiddenMemorySettingScreenState> = UiState.Loading,
-    lockHelper: HiddenLockHelper? = null, // null only in previews
+    lockActions: HiddenLockActions = HiddenLockActions(),
     events: Flow<HiddenScreenOneTimeEvent> = emptyFlow(),
     onEvent: (HiddenMemorySettingEvents) -> Unit = {}
 ) {
@@ -132,7 +132,7 @@ fun HiddenMemorySettingScreen(
 
             is UiState.Success -> HiddenMemorySettingContent(
                 state = state.data,
-                lockHelper = lockHelper,
+                lockActions = lockActions,
                 events = events,
                 onEvent = onEvent,
                 modifier = Modifier.padding(innerPadding)
@@ -144,7 +144,7 @@ fun HiddenMemorySettingScreen(
 @Composable
 private fun HiddenMemorySettingContent(
     state: HiddenMemorySettingScreenState,
-    lockHelper: HiddenLockHelper?,
+    lockActions: HiddenLockActions,
     events: Flow<HiddenScreenOneTimeEvent>,
     onEvent: (HiddenMemorySettingEvents) -> Unit,
     modifier: Modifier = Modifier
@@ -257,14 +257,12 @@ private fun HiddenMemorySettingContent(
     }
 
     lockedAction?.let { action ->
-        if (lockHelper != null) {
-            HiddenLockPrompt(
-                lockHelper = lockHelper,
-                message = action.lockMessage,
-                onUnlocked = { runAction(action) },
-                onCancel = { lockedAction = null }
-            )
-        }
+        HiddenLockPrompt(
+            lockActions = lockActions,
+            message = action.lockMessage,
+            onUnlocked = { runAction(action) },
+            onCancel = { lockedAction = null }
+        )
     }
 
     if (showPinSetupDialog) {

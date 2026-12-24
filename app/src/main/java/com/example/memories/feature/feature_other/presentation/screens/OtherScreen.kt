@@ -161,7 +161,7 @@ fun OtherRoot(
 
     if (isAskingForLock) {
         HiddenLockPrompt(
-            lockHelper = otherViewModel.hiddenLockHelper,
+            lockActions = otherViewModel.lockActions,
             message = "Confirm it's you to open your hidden memories.",
             skipIfUnlocked = true,
             onUnlocked = {

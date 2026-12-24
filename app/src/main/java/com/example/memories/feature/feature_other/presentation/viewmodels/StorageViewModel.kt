@@ -18,7 +18,7 @@ import com.example.memories.feature.feature_feed.presentation.common.MemoryActio
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.toSectionState
 import com.example.memories.feature.feature_feed.presentation.tags.SortBy
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.StorageStats
 import com.example.memories.feature.feature_other.domain.usecase.SystemUseCaseWrapper
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,8 +46,10 @@ class StorageViewModel @Inject constructor(
     private val searchUseCase: SearchUseCase,
     private val tagUseCase: TagUseCaseWrapper,
     private val memoryActionHandler: MemoryActionHandler,
-    val hiddenLockHelper: HiddenLockHelper
+    private val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
+
+    val lockActions = hiddenLockHelper.lockActions
 
     val refresh: StateFlow<Long>
         field = MutableStateFlow(1)

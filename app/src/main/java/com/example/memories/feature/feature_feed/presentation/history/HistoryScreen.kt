@@ -119,7 +119,7 @@ import com.example.memories.feature.feature_feed.presentation.common.SectionStat
 import com.example.memories.feature.feature_feed.presentation.common.yearMonth
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.feed_detail.MemoryDetailRoot
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.search.components.EmptyResultPlaceHolder
 import com.example.memories.navigation.AppScreen
 import com.example.memories.ui.theme.MemoriesTheme

@@ -40,7 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.memories.core.domain.model.LocalRetention
 import com.example.memories.core.domain.model.RetentionUnit
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.ui.theme.MemoriesTheme
 
 private const val MAX_CUSTOM_AMOUNT = 999

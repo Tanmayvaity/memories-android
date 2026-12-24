@@ -16,7 +16,7 @@ import com.example.memories.feature.feature_feed.presentation.common.MemoryListI
 import com.example.memories.feature.feature_feed.presentation.common.groupDay
 import com.example.memories.feature.feature_feed.presentation.common.withDateHeaders
 import com.example.memories.feature.feature_feed.presentation.feed_detail.MemoryDetailEvents
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import dagger.hilt.android.lifecycle.HiltViewModel

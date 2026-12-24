@@ -24,7 +24,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.memories.core.domain.model.Photo
 import com.example.memories.core.domain.model.Video
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch

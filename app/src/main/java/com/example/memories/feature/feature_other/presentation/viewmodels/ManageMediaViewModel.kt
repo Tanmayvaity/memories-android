@@ -10,7 +10,7 @@ import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.Type
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
 import com.example.memories.feature.feature_other.presentation.screens.manage_media.MediaListItem
 import com.example.memories.feature.feature_other.presentation.screens.manage_media.withMonthHeaders
@@ -40,9 +40,10 @@ import com.example.memories.core.util.toUriOrNull
 @HiltViewModel
 class ManageMediaViewModel @Inject constructor(
     private val mediaUseCase: MediaManagementUseCaseWrapper,
-    val hiddenLockHelper: HiddenLockHelper
+    private val hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
 
+    val lockActions = hiddenLockHelper.lockActions
 
     val showHidden: StateFlow<Boolean>
         field = MutableStateFlow(false)

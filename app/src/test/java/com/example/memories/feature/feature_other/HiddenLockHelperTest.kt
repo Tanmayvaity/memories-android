@@ -2,7 +2,7 @@ package com.example.memories.feature.feature_other
 
 import android.os.SystemClock
 import com.example.memories.core.domain.repository.AppSettingRepository
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import io.mockk.coEvery
@@ -71,6 +71,15 @@ class HiddenLockHelperTest {
 
         savedDuration.value = LockDuration.THIRTY_MINUTES.name
         assertTrue(helper.isUnlocked())
+    }
+
+    @Test
+    fun getLockToAskSkipsAValidUnlockOnlyWhenAllowed() = runTest {
+        assertEquals(LockMethod.CUSTOM_PIN, helper.getLockToAsk(skipIfUnlocked = true))
+
+        helper.onUnlocked()
+        assertEquals(LockMethod.NONE, helper.getLockToAsk(skipIfUnlocked = true))
+        assertEquals(LockMethod.CUSTOM_PIN, helper.getLockToAsk(skipIfUnlocked = false))
     }
 
     @Test

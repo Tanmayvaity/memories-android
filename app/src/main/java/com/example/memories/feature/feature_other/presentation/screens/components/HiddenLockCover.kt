@@ -15,38 +15,43 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.withResumed
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.navigation.TOP_LEVEL_DESTINATIONS
 import com.example.memories.navigation.TopLevelScreen
 
 /** Covers the open hidden screen until the lock is passed; cancelling goes to Settings. */
 @Composable
 fun HiddenLockCover(
-    lockHelper: HiddenLockHelper,
-    navController: NavController
+    isLocked: Boolean,
+    lockActions: HiddenLockActions,
+    navController: NavController,
+    onLeftRestoredScreen: () -> Unit,
+    onRemoveCover: () -> Unit
 ) {
-    val isLocked by lockHelper.isLocked.collectAsStateWithLifecycle()
-
     LaunchedEffect(navController) {
         navController.currentBackStackEntryFlow.collect { entry ->
             val isTopLevel = TOP_LEVEL_DESTINATIONS.any { entry.destination.hasRoute(it.route::class) }
-            if (isTopLevel) lockHelper.onLeftRestoredScreen()
+            if (isTopLevel) onLeftRestoredScreen()
         }
     }
 
     if (isLocked) {
-        LockedCover(lockHelper = lockHelper, navController = navController)
+        LockedCover(
+            lockActions = lockActions,
+            navController = navController,
+            onRemoveCover = onRemoveCover
+        )
     }
 }
 
 @Composable
 private fun LockedCover(
-    lockHelper: HiddenLockHelper,
-    navController: NavController
+    lockActions: HiddenLockActions,
+    navController: NavController,
+    onRemoveCover: () -> Unit
 ) {
     var isLeaving by remember { mutableStateOf(false) }
 
@@ -71,13 +76,13 @@ private fun LockedCover(
             navController.popBackStack(TopLevelScreen.Other, inclusive = false)
             // Resumed once the hidden screen has faded out, so the cover doesn't show it.
             navController.currentBackStackEntry?.lifecycle?.withResumed {}
-            lockHelper.removeCover()
+            onRemoveCover()
         }
     } else {
         HiddenLockPrompt(
-            lockHelper = lockHelper,
+            lockActions = lockActions,
             message = "Confirm it's you to keep viewing your hidden memories.",
-            onUnlocked = lockHelper::removeCover,
+            onUnlocked = onRemoveCover,
             onCancel = { isLeaving = true }
         )
     }

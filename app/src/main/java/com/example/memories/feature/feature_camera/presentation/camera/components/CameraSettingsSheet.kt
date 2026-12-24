@@ -36,7 +36,7 @@ import com.example.memories.core.domain.model.CameraSetting
 import com.example.memories.core.domain.model.CameraSettingsState
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.CaptureTimer
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 

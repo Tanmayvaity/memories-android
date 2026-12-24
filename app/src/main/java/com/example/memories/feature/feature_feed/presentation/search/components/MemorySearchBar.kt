@@ -70,7 +70,7 @@ import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.SEARCH_RESULT_LIMIT
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.search.SearchMode
 import com.example.memories.feature.feature_feed.presentation.search.SearchState
 import com.example.memories.feature.feature_feed.presentation.search.SearchStatus

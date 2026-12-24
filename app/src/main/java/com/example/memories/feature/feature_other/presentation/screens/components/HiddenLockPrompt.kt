@@ -11,7 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.BiometricPromptManager
 import com.example.memories.feature.feature_other.presentation.BiometricResult
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 /** Asks for the hidden memories lock; [skipIfUnlocked] accepts an unlock that is still valid. */
 @Composable
 fun HiddenLockPrompt(
-    lockHelper: HiddenLockHelper,
+    lockActions: HiddenLockActions,
     message: String,
     onUnlocked: () -> Unit,
     onCancel: () -> Unit,
@@ -32,11 +32,10 @@ fun HiddenLockPrompt(
 ) {
     // NONE also stands for a lock that was passed recently enough.
     val lockMethod by produceState<LockMethod?>(initialValue = null) {
-        val canSkip = skipIfUnlocked && lockHelper.isUnlocked()
-        value = if (canSkip) LockMethod.NONE else lockHelper.getLockMethod()
+        value = lockActions.getLockToAsk(skipIfUnlocked)
     }
     val onLockPassed = {
-        lockHelper.onUnlocked()
+        lockActions.onLockPassed()
         onUnlocked()
     }
     when (val method = lockMethod) {
@@ -44,7 +43,7 @@ fun HiddenLockPrompt(
         LockMethod.NONE -> LaunchedEffect(Unit) { onUnlocked() }
         LockMethod.CUSTOM_PIN -> CustomPinPrompt(
             message = message,
-            isPinCorrect = lockHelper::isPinCorrect,
+            isPinCorrect = lockActions.isPinCorrect,
             onUnlocked = onLockPassed,
             onCancel = onCancel
         )

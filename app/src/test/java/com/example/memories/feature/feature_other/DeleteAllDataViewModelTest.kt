@@ -56,7 +56,7 @@ class DeleteAllDataViewModelTest {
     }
 
     /** Collects the summary too, as the screen does. */
-    private fun TestScope.viewModel() = DeleteAllDataViewModel(service, settings, mockk()).also {
+    private fun TestScope.viewModel() = DeleteAllDataViewModel(service, settings, mockk(relaxed = true)).also {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { it.summary.collect {} }
     }
 

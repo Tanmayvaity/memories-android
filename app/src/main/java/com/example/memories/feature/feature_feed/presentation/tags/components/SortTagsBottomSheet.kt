@@ -22,7 +22,7 @@ import com.example.memories.core.presentation.components.OptionChips
 import com.example.memories.core.presentation.components.SectionLabel
 import com.example.memories.core.presentation.components.SheetButtons
 import com.example.memories.feature.feature_feed.domain.model.SortOrder
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.tags.SortBy
 import com.example.memories.feature.feature_feed.presentation.tags.TagsState
 import com.example.memories.ui.theme.Fraunces

@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.memories.core.domain.model.SyncSummary
 import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.usecase.GetSyncSummaryUseCase
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.SettingClickEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,8 +21,10 @@ import javax.inject.Inject
 class OtherViewModel @Inject constructor(
     appSettingRepository: AppSettingRepository,
     getSyncSummaryUseCase: GetSyncSummaryUseCase,
-    val hiddenLockHelper: HiddenLockHelper
+    hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
+
+    val lockActions = hiddenLockHelper.lockActions
 
     private val _settingEvents = MutableSharedFlow<SettingClickEvent>()
     val settingEvent = _settingEvents.asSharedFlow()

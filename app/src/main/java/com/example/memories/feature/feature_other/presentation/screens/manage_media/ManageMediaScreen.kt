@@ -73,7 +73,7 @@ import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.util.startChooser
 import com.example.memories.core.util.startMediaChooser
 import com.example.memories.core.util.startMultiShareChooser
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_feed.presentation.search.components.SectionLabel
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.manage_media.components.MediaViewerDialog
@@ -136,7 +136,7 @@ fun ManageMediaRoot(
 
     if (isAskingForLock) {
         HiddenLockPrompt(
-            lockHelper = viewModel.hiddenLockHelper,
+            lockActions = viewModel.lockActions,
             message = "Confirm it's you to show hidden media.",
             skipIfUnlocked = true,
             onUnlocked = {

@@ -1,4 +1,4 @@
-package com.example.memories.feature.feature_other.domain
+package com.example.memories.feature.feature_other.presentation
 
 import android.os.SystemClock
 import com.example.memories.core.domain.repository.AppSettingRepository
@@ -24,6 +24,13 @@ class HiddenLockHelper @Inject constructor(
     val isLocked: StateFlow<Boolean>
         field = MutableStateFlow(false)
 
+    /** The part of this class that HiddenLockPrompt may use. */
+    val lockActions = HiddenLockActions(
+        getLockToAsk = ::getLockToAsk,
+        isPinCorrect = ::isPinCorrect,
+        onLockPassed = ::onUnlocked
+    )
+
     val isHiddenAreaOpen: Boolean
         get() = openHiddenScreens.isNotEmpty()
 
@@ -40,6 +47,10 @@ class HiddenLockHelper @Inject constructor(
         val start = unlockedAt ?: return false
         return SystemClock.elapsedRealtime() - start < duration.millis
     }
+
+    /** The saved lock; NONE if [skipIfUnlocked] is set and the last unlock is still valid. */
+    suspend fun getLockToAsk(skipIfUnlocked: Boolean): LockMethod =
+        if (skipIfUnlocked && isUnlocked()) LockMethod.NONE else getLockMethod()
 
     fun onUnlocked() {
         unlockedAt = SystemClock.elapsedRealtime()

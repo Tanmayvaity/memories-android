@@ -39,7 +39,7 @@ import com.example.memories.core.domain.model.DailyStat
 import com.example.memories.core.domain.model.MediaBreakdown
 import com.example.memories.core.presentation.components.AppTopBar
 import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_other.domain.AnalyticsCalculator
 import com.example.memories.feature.feature_other.domain.model.AnalyticsData
 import com.example.memories.feature.feature_other.domain.model.AnalyticsPeriod

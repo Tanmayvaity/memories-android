@@ -6,7 +6,7 @@ import com.example.memories.core.domain.repository.AppSettingRepository
 import com.example.memories.core.domain.repository.MemoryRepository
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_feed.domain.usecase.hidden_usecase.HiddenUseCase
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.model.LockDuration
 import com.example.memories.feature.feature_other.domain.model.LockMethod
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingEvents.*
@@ -27,9 +27,10 @@ class HiddenMemorySettingViewModel @Inject constructor(
     private val appSettingRepository: AppSettingRepository,
     private val memoryRepository: MemoryRepository,
     private val hiddenUseCase: HiddenUseCase,
-    val hiddenLockHelper: HiddenLockHelper
+    hiddenLockHelper: HiddenLockHelper
 ) : ViewModel() {
 
+    val lockActions = hiddenLockHelper.lockActions
 
     private val _events = Channel<HiddenScreenOneTimeEvent>()
     val events = _events.receiveAsFlow()

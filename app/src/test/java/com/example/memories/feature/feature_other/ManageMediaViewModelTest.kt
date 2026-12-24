@@ -1,6 +1,6 @@
 package com.example.memories.feature.feature_other
 
-import com.example.memories.feature.feature_other.domain.HiddenLockHelper
+import com.example.memories.feature.feature_other.presentation.HiddenLockHelper
 import com.example.memories.feature.feature_other.domain.usecase.GetMediaSizeByMonthUseCase
 import com.example.memories.feature.feature_other.domain.usecase.MediaManagementUseCaseWrapper
 import com.example.memories.feature.feature_other.presentation.viewmodels.ManageMediaEvents

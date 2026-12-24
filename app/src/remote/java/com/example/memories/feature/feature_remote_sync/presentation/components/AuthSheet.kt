@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.R
 import com.example.memories.core.util.noRippleClickable
-import com.example.memories.feature.feature_feed.presentation.history.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.feature.feature_remote_sync.domain.model.SocialProvider
 import com.example.memories.feature.feature_remote_sync.presentation.AuthMode
 import com.example.memories.ui.theme.MemoriesTheme

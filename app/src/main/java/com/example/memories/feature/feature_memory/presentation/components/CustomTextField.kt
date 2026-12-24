@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextMotion
@@ -54,8 +55,9 @@ fun CustomTextField(
     ),
     textColorWithoutVisibleHint: Color = MaterialTheme.colorScheme.onSurface,
     fontWeight : FontWeight = FontWeight.Normal,
-    fontSize : TextUnit = 18.sp
-
+    fontSize : TextUnit = 18.sp,
+    fontFamily : FontFamily? = null,
+    lineHeight : TextUnit = TextUnit.Unspecified
 ) {
     val displayedText = if (isHintVisible) hintContent else content
 
@@ -97,6 +99,8 @@ fun CustomTextField(
             textMotion = TextMotion.Animated,
             fontWeight = fontWeight,
             fontSize = fontSize,
+            fontFamily = fontFamily,
+            lineHeight = lineHeight,
         )
     )
 

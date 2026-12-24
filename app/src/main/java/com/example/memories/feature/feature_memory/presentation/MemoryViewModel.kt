@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.collections.map
 
@@ -92,12 +93,11 @@ class MemoryViewModel @Inject constructor(
 
 
     init {
-        savedStateHandle.get<String>("memoryId")?.let { id ->
-            if (id != null) {
-                Log.d(TAG, "memory id is $id")
-                onEvent(MemoryEvents.FetchMemory(id))
-            }
-            Log.d(TAG, "${id == null}: ")
+        val memoryId = savedStateHandle.get<String>("memoryId")
+        if (memoryId != null) {
+            onEvent(MemoryEvents.FetchMemory(memoryId))
+        } else {
+            _memoryState.update { it.copy(memoryForTimeStamp = LocalDate.now()) }
         }
     }
 
@@ -151,6 +151,7 @@ class MemoryViewModel @Inject constructor(
             }
 
             is CreateMemory -> {
+                if (isTextMissing()) return
                 viewModelScope.launch {
                     if (_memoryState.value.memoryForTimeStamp == null) {
                         _mediaResultChannel.send(Error("Memory timestamp cannot be empty"))
@@ -182,6 +183,7 @@ class MemoryViewModel @Inject constructor(
             }
 
             is UpdateMemory -> {
+                if (isTextMissing()) return
                 viewModelScope.launch {
 
                     if (_memoryState.value.memoryForTimeStamp == null) {
@@ -449,6 +451,16 @@ class MemoryViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** True if the title or the text is empty; the screen then shows a message under that field. */
+    private fun isTextMissing(): Boolean {
+        val state = _memoryState.value
+        val isMissing = state.title.isBlank() || state.content.isBlank()
+        if (isMissing) {
+            _memoryState.update { it.copy(failedSaveAttempts = it.failedSaveAttempts + 1) }
+        }
+        return isMissing
     }
 
     /** Runs ML Kit labeling on each image uri and merges the results into [MemoryState.recommendedTags]. */

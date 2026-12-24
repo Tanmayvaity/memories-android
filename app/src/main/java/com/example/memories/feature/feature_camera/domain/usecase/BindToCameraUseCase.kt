@@ -12,8 +12,9 @@ class BindToCameraUseCase @Inject constructor(
     suspend operator fun invoke(
         lifecycleOwner: LifecycleOwner,
         lensFacing: LensFacing,
-        torch: Boolean
+        torch: Boolean,
+        mirrorSelfies: Boolean
     ){
-        repository.bindToCamera(lifecycleOwner,lensFacing,torch)
+        repository.bindToCamera(lifecycleOwner, lensFacing, torch, mirrorSelfies)
     }
 }

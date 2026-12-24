@@ -1,5 +1,6 @@
 package com.example.memories.feature.feature_camera
 
+import androidx.lifecycle.LifecycleOwner
 import com.example.memories.core.domain.model.CameraSetting
 import com.example.memories.core.domain.model.CameraSettingsState
 import com.example.memories.core.domain.model.Result
@@ -87,6 +88,18 @@ class CameraViewModelTest {
         viewModel.onEvent(CameraEvent.ToggleSetting(CameraSetting.WATERMARK))
 
         coVerify(exactly = 1) { settingsUseCase.toggle(CameraSetting.WATERMARK) }
+    }
+
+    @Test
+    fun `camera starts with the saved mirror selfies setting`() {
+        val lifecycleOwner = mockk<LifecycleOwner>()
+        settings.value = CameraSettingsState(mirrorImage = true)
+
+        viewModel.onEvent(CameraEvent.Preview(lifecycleOwner))
+
+        coVerify(exactly = 1) {
+            useCases.bindToCameraUseCase(lifecycleOwner, any(), any(), mirrorSelfies = true)
+        }
     }
 
     @Test

@@ -28,9 +28,10 @@ class CameraRepositoryImpl @Inject constructor(
     override suspend fun bindToCamera(
         lifecycleOwner: LifecycleOwner,
         lensFacing: LensFacing,
-        torch : Boolean
+        torch : Boolean,
+        mirrorSelfies: Boolean
     ) {
-        cameraManager.bindToCamera(lifecycleOwner, lensFacing, torch)
+        cameraManager.bindToCamera(lifecycleOwner, lensFacing, torch, mirrorSelfies)
     }
 
     override fun torchToggle(torch: Boolean) {

@@ -14,6 +14,7 @@ import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.MeteringPoint
+import androidx.camera.core.MirrorMode
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.SurfaceRequest
@@ -73,6 +74,7 @@ class CameraManager(
     private var videoAspectRatio: Int = androidx.camera.core.AspectRatio.RATIO_4_3
     private var cameraRecording: Recording? = null
     private var isRecordingPaused = false
+    private var mirrorSelfies = false
 
     private val _zoomRange = MutableStateFlow(1f..1f)
     val zoomRange = _zoomRange.asStateFlow()
@@ -125,17 +127,31 @@ class CameraManager(
             .setQualitySelector(qualitySelector)
             .setAspectRatio(videoAspectRatio)
             .build()
-        videoCaptureUseCase = VideoCapture.withOutput(recorder)
+        videoCaptureUseCase = createVideoCapture()
 //        videoCaptureUseCase = VideoCapture.Builder(recorder).build()
     }
+
+
+    private fun createVideoCapture(): VideoCapture<Recorder> = VideoCapture.Builder(recorder)
+        .setMirrorMode(
+            if (mirrorSelfies) MirrorMode.MIRROR_MODE_ON_FRONT_ONLY else MirrorMode.MIRROR_MODE_OFF
+        )
+        .build()
 
 
     suspend fun bindToCamera(
         lifecycleOwner: LifecycleOwner,
         lensFacing: LensFacing = LensFacing.BACK,
-        torch: Boolean = false
+        torch: Boolean = false,
+        mirrorSelfies: Boolean = false
     ) {
         Log.d(TAG, "bindToCamera: lensFacing : ${lensFacing.toString()}")
+
+        if (this.mirrorSelfies != mirrorSelfies) {
+            this.mirrorSelfies = mirrorSelfies
+            // The mirror mode of a video can only be set when its use case is built
+            videoCaptureUseCase = createVideoCapture()
+        }
 
         // A recording the user paused must stay paused after the camera is bound again
         val resumeAfterBind = cameraRecording != null && !isRecordingPaused
@@ -256,7 +272,13 @@ class CameraManager(
         }
 
         return suspendCancellableCoroutine { continuation ->
-            val outputFileOptions = ImageCapture.OutputFileOptions.Builder(file).build()
+            val metadata = ImageCapture.Metadata().apply {
+                isReversedHorizontal =
+                    mirrorSelfies && cameraInfo?.lensFacing == LENS_FACING_FRONT
+            }
+            val outputFileOptions = ImageCapture.OutputFileOptions.Builder(file)
+                .setMetadata(metadata)
+                .build()
             val imageSavedCallback = object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     Log.d(TAG, "${outputFileResults.savedUri}")

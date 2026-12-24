@@ -19,7 +19,8 @@ interface CameraRepository {
     suspend fun bindToCamera(
         lifecycleOwner: LifecycleOwner,
         lensFacing: LensFacing,
-        torch : Boolean
+        torch : Boolean,
+        mirrorSelfies: Boolean
     )
 
     fun torchToggle(torch : Boolean)

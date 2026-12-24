@@ -62,10 +62,11 @@ class CameraViewModel @Inject constructor(
     private fun bindToCamera(
         lifecycleOwner: LifecycleOwner,
         lensFacing: LensFacing,
-        torch: Boolean
+        torch: Boolean,
+        mirrorSelfies: Boolean
     ) {
         viewModelScope.launch {
-            cameraUseCase.bindToCameraUseCase(lifecycleOwner, lensFacing, torch)
+            cameraUseCase.bindToCameraUseCase(lifecycleOwner, lensFacing, torch, mirrorSelfies)
         }
     }
 
@@ -91,9 +92,10 @@ class CameraViewModel @Inject constructor(
             is CameraEvent.Preview -> {
                 val lensFacing = _state.value.lensFacing
                 val torch = _state.value.torchState
+                val mirrorSelfies = _state.value.cameraSettingsState?.mirrorImage == true
                 // Binding resets the camera to 1x
                 _state.update { it.copy(zoomRatio = 1f) }
-                bindToCamera(event.lifecycleOwner, lensFacing, torch)
+                bindToCamera(event.lifecycleOwner, lensFacing, torch, mirrorSelfies)
             }
 
             is CameraEvent.SurfaceCallback -> {

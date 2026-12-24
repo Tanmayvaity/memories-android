@@ -324,8 +324,12 @@ fun CameraScreen(
         )
     }
 
-    LaunchedEffect(lifecycleOwner, isCameraGranted, state.lensFacing, state.aspectRatio) {
-        if (!isCameraGranted) return@LaunchedEffect
+    // Null until the settings are loaded; the camera has to know this one before it starts
+    val mirrorSelfies = cameraSettingsState?.mirrorImage
+    LaunchedEffect(
+        lifecycleOwner, isCameraGranted, state.lensFacing, state.aspectRatio, mirrorSelfies
+    ) {
+        if (!isCameraGranted || mirrorSelfies == null) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             onEvent(CameraEvent.Preview(lifecycleOwner))
         }

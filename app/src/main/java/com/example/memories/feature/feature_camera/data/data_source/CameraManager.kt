@@ -43,6 +43,9 @@ import com.example.memories.core.util.createVideoFile
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.LensFacing
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import java.util.concurrent.Executor
@@ -69,6 +72,10 @@ class CameraManager(
     private lateinit var recorder: Recorder
     private var videoAspectRatio: Int = androidx.camera.core.AspectRatio.RATIO_4_3
     private var cameraRecording: Recording? = null
+    private var isRecordingPaused = false
+
+    private val _zoomRange = MutableStateFlow(1f..1f)
+    val zoomRange = _zoomRange.asStateFlow()
 
     private lateinit var processCameraProvider: ProcessCameraProvider
     private lateinit var surfaceMeteringPointFactory: SurfaceOrientedMeteringPointFactory
@@ -130,7 +137,9 @@ class CameraManager(
     ) {
         Log.d(TAG, "bindToCamera: lensFacing : ${lensFacing.toString()}")
 
-        if (cameraRecording != null) {
+        // A recording the user paused must stay paused after the camera is bound again
+        val resumeAfterBind = cameraRecording != null && !isRecordingPaused
+        if (resumeAfterBind) {
             pauseRecording()
         }
         processCameraProvider = ProcessCameraProvider.awaitInstance(context)
@@ -151,8 +160,11 @@ class CameraManager(
 
             cameraControl = camera.cameraControl
             cameraInfo = camera.cameraInfo
+            camera.cameraInfo.zoomState.value?.let { zoom ->
+                _zoomRange.update { zoom.minZoomRatio..zoom.maxZoomRatio }
+            }
             cameraControl?.enableTorch(torch)
-            if (cameraRecording != null) {
+            if (resumeAfterBind) {
                 resumeRecording()
             }
 
@@ -228,8 +240,8 @@ class CameraManager(
         cameraControl?.enableTorch(torch)
     }
 
-    fun zoom(scale: Float) {
-        cameraControl?.setLinearZoom(scale)
+    fun setZoomRatio(ratio: Float) {
+        cameraControl?.setZoomRatio(ratio)
     }
 
     suspend fun takePicture(file : File?): Result<UriType> {
@@ -288,6 +300,7 @@ class CameraManager(
         val fileOutputOptions: FileOutputOptions = FileOutputOptions.Builder(file).build()
         Log.i(TAG, "takeVideo: file : ${fileOutputOptions.file.path}")
         var videoUri: Uri? = null
+        isRecordingPaused = false
 
         cameraRecording = videoCaptureUseCase.output
             .prepareRecording(context, fileOutputOptions)
@@ -358,6 +371,7 @@ class CameraManager(
         }
 
         cameraRecording?.pause()
+        isRecordingPaused = true
         Log.i(TAG, "pauseRecording")
 
 
@@ -371,6 +385,7 @@ class CameraManager(
         }
 
         cameraRecording?.resume()
+        isRecordingPaused = false
         Log.i(TAG, "resume recording")
 
     }

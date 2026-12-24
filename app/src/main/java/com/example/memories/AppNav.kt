@@ -52,6 +52,7 @@ import com.example.memories.navigation.AppScreen
 import com.example.memories.navigation.TOP_LEVEL_DESTINATIONS
 import com.example.memories.navigation.TopLevelDestination
 import com.example.memories.navigation.TopLevelNavigation
+import com.example.memories.ui.theme.Ink
 import kotlinx.coroutines.launch
 
 
@@ -63,6 +64,7 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
     var isBottomBarVisible by remember { mutableStateOf(true) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val isCameraOpen = currentDestination?.hasRoute<AppScreen.Camera>() == true
     val scrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
     val nestedScrollState = scrollBehavior.nestedScrollConnection
 
@@ -74,6 +76,8 @@ fun AppNav(navController: NavHostController = rememberNavController()) {
     ) {
         Scaffold(
             modifier = Modifier.nestedScroll(nestedScrollState),
+            // Shows behind the system bars, which the camera keeps dark in both themes
+            containerColor = if (isCameraOpen) Ink else MaterialTheme.colorScheme.background,
             bottomBar = {
                 AnimatedVisibility(
                     visible = isBottomBarVisible,

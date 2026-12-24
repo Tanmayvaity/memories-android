@@ -1,12 +1,9 @@
 package com.example.memories.feature.feature_camera.presentation.camera
 
-import android.Manifest
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.viewfinder.compose.MutableCoordinateTransformer
@@ -17,20 +14,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,14 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.takeOrElse
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -59,22 +48,30 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.memories.R
 import com.example.memories.core.domain.model.CameraSettingsState
 import com.example.memories.core.presentation.MediaResult
-import com.example.memories.core.presentation.components.RationaleDialog
 import com.example.memories.core.presentation.permission.AppPermission
-import com.example.memories.core.presentation.permission.hasPermission
-import com.example.memories.core.presentation.permission.rememberHasPermission
-import com.example.memories.core.presentation.permission.rememberPermissionRequester
-import com.example.memories.core.util.PermissionHelper
+import com.example.memories.core.presentation.permission.PermissionState
+import com.example.memories.core.presentation.permission.PermissionStatus
+import com.example.memories.core.presentation.permission.rememberPermissionState
 import com.example.memories.core.util.createSettingsIntent
+import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.CameraMode
-import com.example.memories.feature.feature_camera.presentation.camera.components.LowerBox
-import com.example.memories.feature.feature_camera.presentation.camera.components.UpperBox
+import com.example.memories.feature.feature_camera.domain.model.CaptureTimer
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraBottomBar
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraBottomBarHeight
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraPermissionHint
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraPermissionMessage
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBar
+import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBarHeight
+import com.example.memories.feature.feature_camera.presentation.camera.components.MicrophonePermissionCard
+import com.example.memories.feature.feature_camera.presentation.camera.components.TimerCountdown
+import com.example.memories.feature.feature_camera.presentation.camera.components.ZoomSelector
+import com.example.memories.feature.feature_other.presentation.screens.components.LightStatusBarIcons
 import com.example.memories.navigation.AppScreen
+import com.example.memories.ui.theme.Ink
+import com.example.memories.ui.theme.PaperText
 import kotlinx.coroutines.delay
-import java.util.Locale
 import java.util.UUID
 
 private const val TAG = "CameraScreen"
@@ -88,10 +85,8 @@ fun CameraRoot(
 ) {
 
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var showRationale by remember { mutableStateOf(false) }
-    var showAudioRationale by remember { mutableStateOf(false) }
-    var showCameraScreen by remember { mutableStateOf<Boolean?>(null) }
+    val camera = rememberPermissionState(AppPermission.CAMERA)
+    val microphone = rememberPermissionState(AppPermission.RECORD_AUDIO)
     val viewModel: CameraViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -117,121 +112,16 @@ fun CameraRoot(
         }
     }
 
-    // check permission
-
-    val cameraRequestLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {
-        showRationale = false
-        showCameraScreen = true
-    }
-    val audioRequestLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) {
-        showAudioRationale = false
-        showCameraScreen = true
-    }
-
-//    PermissionHelper(
-//        lifecycleOwner = lifecycleOwner,
-//        onGranted = {
-//            showRationale = false
-//            showCameraScreen = true
-//        },
-//        onRationale = {
-//            showRationale = true
-//            showCameraScreen = false
-//        },
-//        onRequest = { permission ->
-//            cameraRequestLauncher.launch(
-//                Manifest.permission.CAMERA
-//            )
-//        },
-//        permission = Manifest.permission.CAMERA,
-//        context = context
-//    )
-
-
-//    PermissionHelper(
-//        lifecycleOwner = lifecycleOwner,
-//        onGranted = {
-//            showAudioRationale = false
-//            showCameraScreen = true
-//        },
-//        onRationale = {
-//            showAudioRationale = true
-//            showCameraScreen = false
-//        },
-//        onRequest = { permission ->
-//            audioRequestLauncher.launch(
-//                Manifest.permission.RECORD_AUDIO
-//            )
-//        },
-//        permission = Manifest.permission.RECORD_AUDIO,
-//        context = context
-//    )
-
-    if (showRationale) {
-        RationaleDialog(
-            title = "Camera permission has not been granted",
-            body = "You won't be able to access camera features without this permission." +
-                    "Go to settings and grant Camera permission",
-            icon = R.drawable.ic_camera,
-            iconContentDescription = stringResource(R.string.camera_icon),
-            onConfirm = {
-                createSettingsIntent(context)
-                showRationale = false
-            },
-            onDismiss = {
-                showRationale = false
-            }
-        )
-    }
-
-    if (showAudioRationale) {
-        RationaleDialog(
-            title = "Audio permission has not been granted",
-            body = "You won't be able to record audio features without this permission." +
-                    "Go to settings and grant audio permission",
-            icon = R.drawable.ic_camera,
-            iconContentDescription = stringResource(R.string.camera_icon),
-            onConfirm = {
-                createSettingsIntent(context)
-                showAudioRationale = false
-            },
-            onDismiss = {
-                showAudioRationale = false
-                onBack(null)
-            }
-        )
-    }
-
-    val requestPermission = rememberPermissionRequester(
-        onGranted = { viewModel.onEvent(CameraEvent.Preview(lifecycleOwner)) },
-    )
     LaunchedEffect(Unit) {
-        if (context.hasPermission(AppPermission.CAMERA)) {
-            showCameraScreen = true
-        } else {
-            requestPermission(arrayOf(Manifest.permission.CAMERA))
-        }
+        if (camera.status != PermissionStatus.Granted) camera.request()
     }
 
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                showCameraScreen = context.hasPermission(AppPermission.CAMERA)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
+    LightStatusBarIcons()
 
     CameraScreen(
         modifier = modifier,
-        permissionStatus = showCameraScreen,
+        camera = camera,
+        microphone = microphone,
         state = state,
         onEvent = viewModel::onEvent,
         onBack = {
@@ -248,7 +138,8 @@ fun CameraRoot(
 @Composable
 fun CameraScreen(
     modifier: Modifier = Modifier,
-    permissionStatus: Boolean?,
+    camera: PermissionState,
+    microphone: PermissionState,
     state: CameraState,
     onEvent: (CameraEvent) -> Unit = {},
     onBack: () -> Unit = {},
@@ -260,13 +151,15 @@ fun CameraScreen(
             Log.d(TAG, "CameraScreen: ${cameraSettingsState.toString()}")
         }
     }
-    val audioRequestPermission = rememberPermissionRequester(
-        onGranted = { onEvent(CameraEvent.VideoMode) },
-    )
     val lifecycleOwner = LocalLifecycleOwner.current
-    var co by remember { mutableStateOf(Offset(0f, 0f)) }
-    var showTimer by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val isCameraGranted = camera.status == PermissionStatus.Granted
+    val isTimerRunning = state.timerMode == TimerMode.Running
+    val leaveCamera = {
+        if (state.isRecording) onEvent(CameraEvent.Cancel)
+        onBack()
+    }
+
     DisposableEffect(Unit) {
         val observer = object : LifecycleEventObserver {
             override fun onStateChanged(
@@ -286,16 +179,161 @@ fun CameraScreen(
         }
     }
 
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Ink),
+    ) {
+        if (camera.status == PermissionStatus.NotAsked) {
+            CameraPermissionHint(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = CameraTopBarHeight + 8.dp)
+            )
+        }
 
+        if (camera.status == PermissionStatus.Denied || camera.status == PermissionStatus.Blocked) {
+            CameraPermissionMessage(
+                isBlocked = camera.status == PermissionStatus.Blocked,
+                onAllow = camera.request,
+                onOpenSettings = { createSettingsIntent(context) },
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+
+        if (isCameraGranted) {
+            // 4:3 starts below the top bar, 16:9 needs the full height and runs behind it
+            val viewfinderTop =
+                if (state.aspectRatio == AspectRatio.RATIO_4_3) CameraTopBarHeight else 0.dp
+            val viewfinderHeight =
+                minOf(maxWidth / state.aspectRatio.ratio, maxHeight - viewfinderTop)
+            val hiddenByBottomBar =
+                viewfinderTop + viewfinderHeight - (maxHeight - CameraBottomBarHeight)
+            val overlayPadding = 14.dp + hiddenByBottomBar.coerceAtLeast(0.dp)
+            val isMicrophoneOff = microphone.status == PermissionStatus.Denied ||
+                    microphone.status == PermissionStatus.Blocked
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = viewfinderTop)
+                    .height(viewfinderHeight)
+                    .aspectRatio(state.aspectRatio.ratio, matchHeightConstraintsFirst = true)
+            ) {
+                CameraViewfinder(state = state, onEvent = onEvent)
+
+                when {
+                    isTimerRunning -> TimerCountdown(
+                        secondsLeft = state.timerSecondsLeft,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+
+                    state.mode == CameraMode.VIDEO && isMicrophoneOff -> MicrophonePermissionCard(
+                        isBlocked = microphone.status == PermissionStatus.Blocked,
+                        onAllow = microphone.request,
+                        onOpenSettings = { createSettingsIntent(context) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 18.dp)
+                            .padding(bottom = overlayPadding)
+                    )
+
+                    else -> ZoomSelector(
+                        zoomRange = state.zoomRange,
+                        zoomRatio = state.zoomRatio,
+                        onZoomChange = { onEvent(CameraEvent.Zoom(it)) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = overlayPadding)
+                    )
+                }
+            }
+
+            CameraBottomBar(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                cameraMode = state.mode,
+                isRecording = state.isRecording,
+                isPaused = state.videoState == VideoState.Pause,
+                isTimerRunning = isTimerRunning,
+                isSaving = state.cameraMediaSaving && !state.isRecording,
+                enabled = state.mode != CameraMode.VIDEO ||
+                        microphone.status == PermissionStatus.Granted,
+                onShutterClick = {
+                    when {
+                        isTimerRunning -> onEvent(CameraEvent.CancelTimer)
+                        state.isRecording -> onEvent(CameraEvent.Stop)
+                        state.captureTimer != CaptureTimer.OFF -> onEvent(CameraEvent.Timer)
+                        else -> onEvent(CameraEvent.Take)
+                    }
+                },
+                onPauseClick = {
+                    if (state.videoState == VideoState.Pause) onEvent(CameraEvent.Resume)
+                    else onEvent(CameraEvent.Pause)
+                },
+                onSwitchCamera = { onEvent(CameraEvent.ChangeLensFacing) },
+                onCameraModeClick = { mode ->
+                    when (mode) {
+                        CameraMode.PHOTO -> onEvent(CameraEvent.PhotoMode)
+                        CameraMode.PORTRAIT -> onEvent(CameraEvent.PortraitMode)
+                        CameraMode.VIDEO -> {
+                            onEvent(CameraEvent.VideoMode)
+                            if (microphone.status != PermissionStatus.Granted) microphone.request()
+                        }
+                    }
+                }
+            )
+        }
+
+        CameraTopBar(
+            modifier = Modifier.align(Alignment.TopCenter),
+            showControls = isCameraGranted,
+            aspectRatio = state.aspectRatio,
+            captureTimer = state.captureTimer,
+            isTorchOn = state.torchState,
+            isTimerRunning = isTimerRunning,
+            isRecording = state.isRecording,
+            isPaused = state.videoState == VideoState.Pause,
+            recordedSeconds = state.timeElapsed,
+            onClose = leaveCamera,
+            onAspectRatioClick = { onEvent(CameraEvent.ToggleAspectRatio) },
+            onTimerClick = { onEvent(CameraEvent.ChangeTimer) },
+            onTorchClick = { onEvent(CameraEvent.TorchToggle) }
+        )
+    }
+
+    LaunchedEffect(lifecycleOwner, isCameraGranted, state.lensFacing, state.aspectRatio) {
+        if (!isCameraGranted) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            onEvent(CameraEvent.Preview(lifecycleOwner))
+        }
+
+    }
+
+    BackHandler(
+        enabled = true
+    ) {
+        if (isTimerRunning) {
+            onEvent(CameraEvent.CancelTimer)
+        } else {
+            leaveCamera()
+        }
+    }
+}
+
+/** The live preview: tap to focus, double tap to switch the camera. */
+@Composable
+private fun CameraViewfinder(
+    state: CameraState,
+    onEvent: (CameraEvent) -> Unit
+) {
+    val surfaceRequest = state.surfaceRequest ?: return
     val coordinateTransformer = remember(
         state.aspectRatio, state.lensFacing
     ) { MutableCoordinateTransformer() }
 
     var autofocusRequest by remember { mutableStateOf(UUID.randomUUID() to Offset.Unspecified) }
-
     val autofocusRequestId = autofocusRequest.first
-    // Show the autofocus indicator if the offset is specified
-    var showAutofocusIndicator = autofocusRequest.second.isSpecified
+    val showAutofocusIndicator = autofocusRequest.second.isSpecified
     // Cache the initial coords for each autofocus request
     val autofocusCoords = remember(autofocusRequestId) { autofocusRequest.second }
 
@@ -307,246 +345,37 @@ fun CameraScreen(
         }
     }
 
-
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
-    ) {
-        Log.d(TAG, "CameraScreen: permissionStatus = ${permissionStatus} ")
-        if (permissionStatus != null && !permissionStatus) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.Center),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "Camera permission has not been granted",
-                    textAlign = TextAlign.Center,
-                    color = Color.White
-                )
-                Button(
-                    onClick = {
-                        createSettingsIntent(context = context)
-                    }
-                ) {
-                    Text(
-                        text = "Go to Settings"
-                    )
-                }
-            }
-        } else if (permissionStatus != null && permissionStatus) {
-            state.surfaceRequest?.let { surfaceRequest ->
-                CameraXViewfinder(
-                    surfaceRequest = surfaceRequest,
-                    coordinateTransformer = coordinateTransformer,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .aspectRatio(state.aspectRatio.ratio)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onDoubleTap = { tapCoords ->
-                                    onEvent(CameraEvent.ChangeLensFacing)
-                                },
-                                onTap = { offset ->
-                                    co = offset
-                                    with(coordinateTransformer) {
-                                        onEvent(CameraEvent.TapToFocus(offset.transform()))
-                                    }
-
-
-                                    autofocusRequest = UUID.randomUUID() to offset
-                                }
-                            )
-                        }
-                        .pointerInput(Unit) {
-//                        detectTransformGestures { _, _, zoom, _ ->
-//                            val scale = (state.zoomScale + (zoom - 1f)).coerceIn(0f, 1f)
-//                            Log.d(TAG, "zoom scale : $scale")
-//                            onEvent(CameraEvent.Zoom(scale))
-//                        }
-                        }
-                )
-
-                AnimatedVisibility(
-                    visible = showAutofocusIndicator,
-                    enter = fadeIn(
-                        animationSpec = tween(200)
-                    ),
-                    exit = fadeOut(
-                        animationSpec = tween(200)
-                    ),
-                    // will change this later
-                    modifier = Modifier.offset(y = 155.dp)
-                ) {
-                    Spacer(
-                        Modifier
-                            .offset { autofocusCoords.takeOrElse { Offset.Zero }.round() }
-                            .offset((-24).dp, (-24).dp)
-//                        .offset(y = 150.dp)
-                            .border(1.dp, Color.White, CircleShape)
-                            .size(48.dp)
-
-                    )
-                }
-
-            }
-        }
-
-        if (permissionStatus != null && permissionStatus) {
-            UpperBox(
-                modifier = Modifier.align(Alignment.TopEnd),
-                torchState = state.torchState,
-                onTorchToggle = {
-                    onEvent(CameraEvent.TorchToggle)
-                },
-                onAspectRatioChange = {
-                    onEvent(CameraEvent.ToggleAspectRatio)
-                },
-                onTimerSet = {
-                    onEvent(CameraEvent.ToggleTimerMode)
-                },
-                isVideoPlaying = state.videoState == VideoState.Started,
-                isPictureTimerRunning = state.timerMode == TimerMode.Running,
-                onToggleCamera = {
-                    onEvent(CameraEvent.ChangeLensFacing)
-                }
-            )
-        }
-        if (permissionStatus != null && permissionStatus) {
-            LowerBox(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter),
-                isImageSaving = state.cameraMediaSaving,
-                isPictureTimerRunning = state.timerMode == TimerMode.Running,
-                onClick = {
-                    if (state.timerMode == TimerMode.Started) {
-                        onEvent(CameraEvent.Timer)
-                        return@LowerBox
-                    }
-
-                    if (state.timerMode == TimerMode.Running) {
-                        onEvent(CameraEvent.CancelTimer)
-                        return@LowerBox
-                    }
-
-                    if (state.mode == CameraMode.VIDEO && state.videoState == VideoState.Started) {
-                        onEvent(CameraEvent.Stop)
-                        return@LowerBox
-                    }
-
-
-                    onEvent(CameraEvent.Take)
-                },
-                onCameraModeClick = { mode: CameraMode ->
-                    when (mode) {
-                        CameraMode.PHOTO -> {
-                            onEvent(CameraEvent.PhotoMode)
-                        }
-
-                        CameraMode.PORTRAIT -> {
-                            onEvent(CameraEvent.PortraitMode)
-                        }
-
-                        CameraMode.VIDEO -> {
-                            onEvent(CameraEvent.VideoMode)
-                            if (!context.hasPermission(AppPermission.RECORD_AUDIO)) {
-                                audioRequestPermission(arrayOf(Manifest.permission.RECORD_AUDIO))
+    Box(modifier = Modifier.fillMaxSize()) {
+        CameraXViewfinder(
+            surfaceRequest = surfaceRequest,
+            coordinateTransformer = coordinateTransformer,
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(coordinateTransformer) {
+                    detectTapGestures(
+                        onDoubleTap = { onEvent(CameraEvent.ChangeLensFacing) },
+                        onTap = { offset ->
+                            with(coordinateTransformer) {
+                                onEvent(CameraEvent.TapToFocus(offset.transform()))
                             }
+                            autofocusRequest = UUID.randomUUID() to offset
                         }
-                    }
-                },
-                enabled = (state.mode != CameraMode.VIDEO) || context.hasPermission(Manifest.permission.RECORD_AUDIO),
-                cameraMode = state.mode,
-                isVideoPlaying = state.videoState == VideoState.Started
+                    )
+                }
+        )
 
+        AnimatedVisibility(
+            visible = showAutofocusIndicator,
+            enter = fadeIn(animationSpec = tween(200)),
+            exit = fadeOut(animationSpec = tween(200))
+        ) {
+            Spacer(
+                Modifier
+                    .offset { autofocusCoords.takeOrElse { Offset.Zero }.round() }
+                    .offset((-24).dp, (-24).dp)
+                    .border(1.5.dp, PaperText, CircleShape)
+                    .size(48.dp)
             )
-        }
-
-
-
-
-        if (state.videoState == VideoState.Started) {
-
-            Text(
-                text = String.format(
-                    Locale.ENGLISH,
-                    "%02d:%02d",
-                    state.timeElapsed / 60,
-                    state.timeElapsed % 60
-                ),
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(10.dp),
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
-
-
-        LaunchedEffect(state.timerMode) {
-            if (state.timerMode == TimerMode.Running) {
-                showTimer = true
-                return@LaunchedEffect
-            }
-
-            if (state.timerMode == TimerMode.Idle) {
-                showTimer = false
-                return@LaunchedEffect
-            }
-            Log.d(TAG, "CameraScreen: showTimer : ${showTimer}")
-
-        }
-
-        if (showTimer) {
-            Text(
-                text = state.pictureTimerTimeElapsed.toString(),
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(10.dp),
-                fontSize = 128.sp
-            )
-        }
-
-
-    }
-
-
-    LaunchedEffect(lifecycleOwner, state.lensFacing, state.aspectRatio) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            onEvent(CameraEvent.Preview(lifecycleOwner))
-        }
-
-    }
-
-    LaunchedEffect(state.videoState) {
-        if (state.videoState == VideoState.Started) {
-            Log.d(TAG, "started")
-        }
-
-        if (state.videoState == VideoState.Idle) {
-            Log.d(TAG, "idle")
-        }
-
-        if (state.videoState == VideoState.Stop) {
-            Log.d(TAG, "Stop")
-        }
-    }
-
-    BackHandler(
-        enabled = true
-    ) {
-        if (state.timerMode == TimerMode.Running) {
-            onEvent(CameraEvent.CancelTimer)
-        } else {
-            onBack()
         }
     }
 }
-
-

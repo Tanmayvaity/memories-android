@@ -14,6 +14,7 @@ import com.example.memories.feature.feature_camera.data.data_source.CameraManage
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.LensFacing
 import com.example.memories.feature.feature_camera.domain.repository.CameraRepository
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
 class CameraRepositoryImpl @Inject constructor(
@@ -21,6 +22,8 @@ class CameraRepositoryImpl @Inject constructor(
     private val mediaManager: MediaManager,
     private val cameraSettingsDatastore: CameraSettingsDatastore
 ) : CameraRepository {
+    override val zoomRange: StateFlow<ClosedFloatingPointRange<Float>> = cameraManager.zoomRange
+
     override fun setSurfaceCallback(callback: (SurfaceRequest) -> Unit) {
         cameraManager.setSurfaceRequestCallback(callback)
     }
@@ -30,15 +33,15 @@ class CameraRepositoryImpl @Inject constructor(
         lensFacing: LensFacing,
         torch : Boolean
     ) {
-        cameraManager.bindToCamera(lifecycleOwner,lensFacing)
+        cameraManager.bindToCamera(lifecycleOwner, lensFacing, torch)
     }
 
     override fun torchToggle(torch: Boolean) {
         cameraManager.torchToggle(torch)
     }
 
-    override fun zoom(scale : Float) {
-        return cameraManager.zoom(scale)
+    override fun setZoomRatio(ratio: Float) {
+        cameraManager.setZoomRatio(ratio)
     }
 
     override suspend  fun takePicture(): Result<UriType> {

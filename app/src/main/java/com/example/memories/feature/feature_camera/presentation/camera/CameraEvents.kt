@@ -16,7 +16,7 @@ sealed class CameraEvent {
     object PhotoMode : CameraEvent()
     object PortraitMode : CameraEvent()
     object VideoMode : CameraEvent()
-    data class Zoom(val scale: Float) : CameraEvent()
+    data class Zoom(val ratio: Float) : CameraEvent()
 
     object  Take: CameraEvent()
     object Reset : CameraEvent()
@@ -32,5 +32,5 @@ sealed class CameraEvent {
     object Timer : CameraEvent()
     object CancelTimer : CameraEvent()
 
-    object ToggleTimerMode : CameraEvent()
+    object ChangeTimer : CameraEvent()
 }

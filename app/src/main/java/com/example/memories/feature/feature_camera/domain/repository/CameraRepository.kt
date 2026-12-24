@@ -9,8 +9,12 @@ import com.example.memories.core.domain.model.Result
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.LensFacing
+import kotlinx.coroutines.flow.StateFlow
 
 interface CameraRepository {
+    /** Smallest and largest zoom ratio of the bound camera. */
+    val zoomRange: StateFlow<ClosedFloatingPointRange<Float>>
+
     fun setSurfaceCallback(callback: (SurfaceRequest) -> Unit)
 
     suspend fun bindToCamera(
@@ -21,7 +25,7 @@ interface CameraRepository {
 
     fun torchToggle(torch : Boolean)
 
-    fun zoom(scale : Float)
+    fun setZoomRatio(ratio: Float)
 
     suspend fun takePicture(): Result<UriType>
 

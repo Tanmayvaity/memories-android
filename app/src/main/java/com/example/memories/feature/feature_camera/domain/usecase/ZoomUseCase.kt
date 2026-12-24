@@ -5,7 +5,7 @@ import com.example.memories.feature.feature_camera.domain.repository.CameraRepos
 class ZoomUseCase(
     val repository: CameraRepository
 ) {
-    operator fun invoke(scale : Float){
-        return repository.zoom(scale)
+    operator fun invoke(ratio: Float) {
+        repository.setZoomRatio(ratio)
     }
 }

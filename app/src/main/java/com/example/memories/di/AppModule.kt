@@ -33,6 +33,7 @@ import com.example.memories.feature.feature_camera.domain.usecase.BindToCameraUs
 import com.example.memories.feature.feature_camera.domain.usecase.CameraUseCases
 import com.example.memories.feature.feature_camera.domain.usecase.CancelRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.GetCameraSettingsUseCase
+import com.example.memories.feature.feature_camera.domain.usecase.GetZoomRangeUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.PauseRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.ResumeRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.SetAspectRatioUseCase
@@ -190,6 +191,7 @@ object AppModule {
             BindToCameraUseCase(repository),
             TorchToggleUseCase(repository),
             ZoomUseCase(repository),
+            GetZoomRangeUseCase(repository),
             TakeMediaUseCase(repository),
             SetAspectRatioUseCase(repository),
             TapToFocusUseCase(repository),

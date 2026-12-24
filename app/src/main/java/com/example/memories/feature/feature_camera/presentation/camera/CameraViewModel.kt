@@ -11,6 +11,7 @@ import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.MediaResult
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.CameraMode
+import com.example.memories.feature.feature_camera.domain.model.CaptureTimer
 import com.example.memories.feature.feature_camera.domain.model.LensFacing
 import com.example.memories.feature.feature_camera.domain.usecase.CameraUseCases
 import com.example.memories.feature.feature_other.domain.usecase.CameraSettingsUseCase
@@ -41,12 +42,14 @@ class CameraViewModel @Inject constructor(
     private val _mediaEventChannel = Channel<MediaResult<String?>>()
     val mediaEventFlow = _mediaEventChannel.receiveAsFlow()
 
+    private var captureJob: Job? = null
     private var timerJob: Job? = null
     private var pictureTimerJob: Job? = null
 
     init {
         onEvent(CameraEvent.Fetch)
         onEvent(CameraEvent.SurfaceCallback)
+        observeZoomRange()
 
 //        Log.d(TAG, "${_state.value.cameraSettingsState.toString()}")
     }
@@ -65,12 +68,22 @@ class CameraViewModel @Inject constructor(
         }
     }
 
+    private fun observeZoomRange() {
+        viewModelScope.launch {
+            cameraUseCase.getZoomRangeUseCase().collect { range ->
+                _state.update { it.copy(zoomRange = range) }
+            }
+        }
+    }
+
     //  Camera Events
     fun onEvent(event: CameraEvent) {
         when (event) {
             is CameraEvent.Preview -> {
                 val lensFacing = _state.value.lensFacing
                 val torch = _state.value.torchState
+                // Binding resets the camera to 1x
+                _state.update { it.copy(zoomRatio = 1f) }
                 bindToCamera(event.lifecycleOwner, lensFacing, torch)
             }
 
@@ -126,10 +139,10 @@ class CameraViewModel @Inject constructor(
             is CameraEvent.Zoom -> {
                 _state.update {
                     _state.value.copy(
-                        zoomScale = event.scale
+                        zoomRatio = event.ratio
                     )
                 }
-                cameraUseCase.zoomRangeUseCase(event.scale)
+                cameraUseCase.zoomUseCase(event.ratio)
 //                Log.d("CameraViewModel", "zoom : ${event.scale}")
 
             }
@@ -156,11 +169,11 @@ class CameraViewModel @Inject constructor(
             is CameraEvent.Take -> {
                 if (_state.value.mode == CameraMode.VIDEO) {
                     _state.update {
-                        it.copy(videoState = VideoState.Started)
+                        it.copy(videoState = VideoState.Started, timeElapsed = 0)
                     }
                 }
 
-                viewModelScope.launch {
+                captureJob = viewModelScope.launch {
 
                     _state.update { it.copy(cameraMediaSaving = true) }
 
@@ -169,7 +182,10 @@ class CameraViewModel @Inject constructor(
                         is Result.Error -> {
                             _mediaEventChannel.send(MediaResult.Error(result.error.message!!))
                             Log.e(TAG, "onEvent: error : ${result.error.message} ")
-                            _state.update { it.copy(cameraMediaSaving = false) }
+                            timerJob?.cancel()
+                            _state.update {
+                                it.copy(cameraMediaSaving = false, videoState = VideoState.Idle)
+                            }
                         }
 
                         is Result.Success -> {
@@ -197,9 +213,8 @@ class CameraViewModel @Inject constructor(
                         while (isActive) {
                             delay(1000)
                             _state.update {
-                                it.copy(
-                                    timeElapsed = state.value.timeElapsed + 1
-                                )
+                                if (it.videoState == VideoState.Pause) it
+                                else it.copy(timeElapsed = it.timeElapsed + 1)
                             }
                         }
                     }
@@ -237,9 +252,13 @@ class CameraViewModel @Inject constructor(
             }
 
             is CameraEvent.Cancel -> {
+                // Cancelled first, so the closed recording isn't returned as a captured video
+                captureJob?.cancel()
                 cameraUseCase.cancelRecordingUseCase()
                 timerJob?.cancel()
-                _state.update { it.copy(videoState = VideoState.Idle) }
+                _state.update {
+                    it.copy(videoState = VideoState.Idle, cameraMediaSaving = false)
+                }
                 reset()
             }
 
@@ -258,22 +277,18 @@ class CameraViewModel @Inject constructor(
             CameraEvent.Timer -> {
                 cancelTimer()
                 pictureTimerJob = viewModelScope.launch {
-                    _state.update { it.copy(timerMode = TimerMode.Running) }
-                    if (_state.value.timerMode == TimerMode.Running) {
-                        while (isActive && state.value.pictureTimerTimeElapsed >= 1) {
-                            delay(1000)
-//                            state.value.pictureTimerTimeElapsed.update { it - 1 }
-                            _state.update {
-                                it.copy(
-                                    pictureTimerTimeElapsed = state.value.pictureTimerTimeElapsed - 1
-                                )
-                            }
-                        }
-                        onEvent(CameraEvent.Take)
+                    _state.update {
+                        it.copy(
+                            timerMode = TimerMode.Running,
+                            timerSecondsLeft = it.captureTimer.seconds
+                        )
                     }
-
-
-                    onEvent(CameraEvent.ToggleTimerMode)
+                    while (_state.value.timerSecondsLeft > 0) {
+                        delay(1000)
+                        _state.update { it.copy(timerSecondsLeft = it.timerSecondsLeft - 1) }
+                    }
+                    _state.update { it.copy(timerMode = TimerMode.Idle) }
+                    onEvent(CameraEvent.Take)
                 }
             }
 
@@ -282,18 +297,11 @@ class CameraViewModel @Inject constructor(
                 Log.d(TAG, "onEvent: CancelTimer called")
             }
 
-            CameraEvent.ToggleTimerMode -> {
-                if (_state.value.timerMode == TimerMode.Idle) {
-                    _state.update { it.copy(timerMode = TimerMode.Started) }
-                    return
+            CameraEvent.ChangeTimer -> {
+                _state.update {
+                    val timers = CaptureTimer.entries
+                    it.copy(captureTimer = timers[(it.captureTimer.ordinal + 1) % timers.size])
                 }
-                if (_state.value.timerMode == TimerMode.Started || _state.value.timerMode == TimerMode.Running) {
-                    _state.update { it.copy(timerMode = TimerMode.Idle) }
-                    return
-                }
-
-                Log.d(TAG, "onEvent: isTimerModeActive ${_state.value.timerMode}")
-
             }
 
         }
@@ -305,13 +313,9 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun cancelTimer() {
-        _state.update { it.copy(timerMode = TimerMode.Idle) }
         pictureTimerJob?.cancel()
         pictureTimerJob = null
-
-        _state.update { it.copy(pictureTimerTimeElapsed = 3)}
-
-//        _takePictureTimerTimeElapsed.update { 3 }
+        _state.update { it.copy(timerMode = TimerMode.Idle, timerSecondsLeft = 0) }
         Log.d(TAG, "onEvent: picture timer job cancelled")
     }
 

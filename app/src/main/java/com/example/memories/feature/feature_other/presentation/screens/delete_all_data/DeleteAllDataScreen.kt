@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -32,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,8 +40,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,6 +86,7 @@ import com.example.memories.feature.feature_other.domain.model.DeletionStatus
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsTopBar
 import com.example.memories.feature.feature_other.presentation.viewmodels.DeleteAllDataViewModel
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
@@ -119,7 +116,6 @@ fun DeleteAllDataRoot(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteAllDataScreen(
     summary: UiState<DeleteAllDataSummary> = UiState.Loading,
@@ -140,28 +136,11 @@ fun DeleteAllDataScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Delete all data",
-                        fontFamily = Fraunces,
-                        fontSize = 25.sp
-                    )
-                },
-                navigationIcon = {
-                    if (deletion !is DeletionStatus.Success) {
-                        IconButton(onClick = onBackClick, enabled = !isDeleting) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Go back"
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
+            SettingsTopBar(
+                title = "Delete all data",
+                onBack = onBackClick,
+                showBack = deletion !is DeletionStatus.Success,
+                isBackEnabled = !isDeleting
             )
         },
         bottomBar = {

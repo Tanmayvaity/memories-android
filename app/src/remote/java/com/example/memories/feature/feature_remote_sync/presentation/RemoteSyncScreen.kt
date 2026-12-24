@@ -13,19 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.core.presentation.UiState
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsTopBar
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsValueRow
 import com.example.memories.feature.feature_remote_sync.domain.model.ProviderLinkAction
 import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
@@ -62,7 +57,6 @@ import com.example.memories.feature.feature_remote_sync.presentation.components.
 import com.example.memories.feature.feature_remote_sync.presentation.components.UsernameSheet
 import com.example.memories.feature.feature_remote_sync.presentation.components.displayTitle
 import com.example.memories.feature.feature_remote_sync.presentation.components.label
-import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 
 @Composable
@@ -218,27 +212,7 @@ fun RemoteSyncScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Remote sync",
-                        fontFamily = Fraunces,
-                        fontSize = 25.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
+            SettingsTopBar(title = "Remote sync", onBack = onBack)
         },
         bottomBar = {
             if (state.isSignedIn) {

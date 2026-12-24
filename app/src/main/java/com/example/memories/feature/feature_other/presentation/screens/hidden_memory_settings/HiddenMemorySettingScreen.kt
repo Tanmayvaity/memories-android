@@ -16,17 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +50,7 @@ import com.example.memories.feature.feature_other.presentation.screens.component
 import com.example.memories.feature.feature_other.presentation.screens.components.PinDismissReason
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsTopBar
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsValueRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SetupPinDialog
 import com.example.memories.feature.feature_other.presentation.screens.hidden_memory_settings.components.BiometricResultBottomSheet
@@ -69,7 +64,6 @@ import com.example.memories.feature.feature_other.presentation.viewmodels.Hidden
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingScreenState
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenMemorySettingViewModel
 import com.example.memories.feature.feature_other.presentation.viewmodels.HiddenScreenOneTimeEvent
-import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -92,7 +86,6 @@ fun HiddenMemorySettingRoot(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HiddenMemorySettingScreen(
     onBack: () -> Unit = {},
@@ -103,27 +96,7 @@ fun HiddenMemorySettingScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Hidden memories",
-                        fontFamily = Fraunces,
-                        fontSize = 23.sp
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Go back"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background
-                )
-            )
+            SettingsTopBar(title = "Hidden memories", onBack = onBack, titleSize = 23.sp)
         }
     ) { innerPadding ->
         when (state) {

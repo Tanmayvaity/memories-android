@@ -5,11 +5,9 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -22,13 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
@@ -81,6 +75,7 @@ import com.example.memories.core.presentation.MediaResult
 import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.MediaCaptureHost
 import com.example.memories.core.presentation.components.TagDeleteBottomSheet
+import com.example.memories.core.presentation.components.TopBarButton
 import com.example.memories.core.util.datePickerMillisToLocalDate
 import com.example.memories.core.util.formatDate
 import com.example.memories.feature.feature_memory.domain.model.MediaSlot
@@ -470,13 +465,10 @@ private fun MemoryTopBar(
             )
         },
         actions = {
-            SaveButton(
-                text = when {
-                    state.isLoading -> "Saving"
-                    isCreating -> "Create"
-                    else -> "Save"
-                },
+            TopBarButton(
+                text = if (isCreating) "Create" else "Save",
                 isLoading = state.isLoading,
+                loadingText = "Saving",
                 onClick = {
                     when (state.creationState) {
                         CreationState.CREATE -> {
@@ -507,40 +499,6 @@ private fun MemoryTopBar(
             scrolledContainerColor = MaterialTheme.colorScheme.background
         )
     )
-}
-
-@Composable
-private fun SaveButton(
-    text: String,
-    isLoading: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Button(
-        onClick = onClick,
-        enabled = !isLoading,
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.tertiary,
-            contentColor = colors.onTertiary,
-            disabledContainerColor = colors.tertiary,
-            disabledContentColor = colors.onTertiary
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.height(44.dp)
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                color = LocalContentColor.current,
-                strokeWidth = 2.dp,
-                modifier = Modifier
-                    .padding(end = 8.dp)
-                    .size(16.dp)
-            )
-        }
-        Text(text = text, fontWeight = FontWeight.SemiBold)
-    }
 }
 
 @Composable

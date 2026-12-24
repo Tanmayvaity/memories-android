@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +40,7 @@ import com.example.memories.core.presentation.components.AnimatedSegmentedRow
 import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.MediaCaptureHost
 import com.example.memories.core.presentation.components.MediaStrip
+import com.example.memories.core.presentation.components.TopBarButton
 import com.example.memories.core.presentation.components.rememberMediaPages
 import com.example.memories.core.util.startChooser
 import com.example.memories.feature.feature_media_edit.domain.model.FilterType
@@ -351,7 +351,8 @@ private fun MediaEditTopBar(
                 backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier.size(44.dp)
             )
-            NextButton(
+            TopBarButton(
+                text = "Next",
                 onClick = onNextClick,
                 enabled = isNextEnabled,
                 isLoading = isLoading,
@@ -362,40 +363,6 @@ private fun MediaEditTopBar(
             containerColor = MaterialTheme.colorScheme.background
         )
     )
-}
-
-@Composable
-private fun NextButton(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    isLoading: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Button(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(16.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = colors.tertiary,
-            contentColor = colors.onTertiary,
-            // Only faded when there is nothing to save, not while saving.
-            disabledContainerColor = colors.tertiary.copy(alpha = if (enabled) 1f else 0.4f),
-            disabledContentColor = colors.onTertiary
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.height(44.dp)
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                color = LocalContentColor.current,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(16.dp)
-            )
-        } else {
-            Text(text = "Next", fontWeight = FontWeight.SemiBold)
-        }
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

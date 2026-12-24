@@ -1,5 +1,6 @@
 package com.example.memories.feature.feature_camera.presentation.camera.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,6 +33,21 @@ import java.util.Locale
 // See-through, because the 16:9 preview runs behind the controls
 internal val ScrimColor = Ink.copy(alpha = 0.5f)
 internal val ControlColor = PaperText.copy(alpha = 0.12f).compositeOver(ScrimColor)
+
+/** Splits the preview into thirds with two vertical and two horizontal lines. */
+@Composable
+fun GridLines(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val color = Color.White.copy(alpha = 0.4f)
+        val stroke = 1.dp.toPx()
+        for (i in 1..2) {
+            val x = size.width * i / 3
+            val y = size.height * i / 3
+            drawLine(color, Offset(x, 0f), Offset(x, size.height), stroke)
+            drawLine(color, Offset(0f, y), Offset(size.width, y), stroke)
+        }
+    }
+}
 
 /** Zoom steps this camera can reach; hidden when it only has one. */
 @Composable

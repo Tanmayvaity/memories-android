@@ -66,6 +66,7 @@ import com.example.memories.feature.feature_camera.presentation.camera.component
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraSettingsSheet
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBar
 import com.example.memories.feature.feature_camera.presentation.camera.components.CameraTopBarHeight
+import com.example.memories.feature.feature_camera.presentation.camera.components.GridLines
 import com.example.memories.feature.feature_camera.presentation.camera.components.MicrophonePermissionCard
 import com.example.memories.feature.feature_camera.presentation.camera.components.TimerCountdown
 import com.example.memories.feature.feature_camera.presentation.camera.components.ZoomSelector
@@ -224,6 +225,10 @@ fun CameraScreen(
                     .aspectRatio(state.aspectRatio.ratio, matchHeightConstraintsFirst = true)
             ) {
                 CameraViewfinder(state = state, onEvent = onEvent)
+
+                if (cameraSettingsState?.gridLines == true) {
+                    GridLines(modifier = Modifier.fillMaxSize())
+                }
 
                 when {
                     isTimerRunning -> TimerCountdown(

@@ -220,11 +220,10 @@ fun MediaActions(
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MediaActionButton(onClick = onChange, enabled = canChange) {
-            Text(
-                text = "Change",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 16.dp),
+            Icon(
+                painter = painterResource(R.drawable.ic_swap),
+                contentDescription = "Change this media",
+                modifier = Modifier.size(18.dp),
             )
         }
         MediaActionButton(onClick = onRemove) {

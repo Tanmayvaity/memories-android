@@ -42,6 +42,7 @@ fun AnimatedSegmentedRow(
     icons: List<Int?> = emptyList(),
     indicatorColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     selectedTextColor: Color = MaterialTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier
@@ -70,6 +71,7 @@ fun AnimatedSegmentedRow(
                         .weight(1f)
                         .fillMaxHeight()
                         .clickable(
+                            enabled = enabled,
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() }
                         ) { onSelect(index) },

@@ -1,4 +1,4 @@
-package com.example.memories.feature.feature_memory.presentation.components
+package com.example.memories.core.presentation.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind

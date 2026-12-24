@@ -24,6 +24,7 @@ sealed class MediaEvents {
 //    data class OnRemoveBitmap(val page : Int) : MediaEvents()
 //
     data class OnAdjustTypeValueClick(val page : Int) : MediaEvents()
+    data class ResetAdjustments(val page : Int) : MediaEvents()
 //
 //    object BitmapToUri : MediaEvents()
 //
@@ -32,8 +33,6 @@ sealed class MediaEvents {
     data class AdjustTypeStateChange(val adjustType : AdjustType,val page : Int) : MediaEvents()
 //
     data class AdjustTypeValueChange(val value : Float, val page : Int) : MediaEvents()
-//
-    data class FilterTypeStateChange(val filterType : FilterType,val page : Int) : MediaEvents()
 //
     data class ApplyFilter(val page : Int,val filterType : FilterType) : MediaEvents()
 

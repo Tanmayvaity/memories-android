@@ -7,7 +7,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import com.example.memories.core.domain.model.MediaType
 import com.example.memories.core.domain.model.Result
+import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.UiState
+import com.example.memories.feature.feature_media_edit.domain.model.FilterType
 import com.example.memories.feature.feature_media_edit.domain.usecase.MediaUseCases
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -46,6 +48,13 @@ class MediaViewModel @Inject constructor(
         .cachedIn(viewModelScope)
 
 
+    /** The shader of each filter on its own, for the filter previews. */
+    val filterShaders: Map<FilterType, String> by lazy {
+        FilterType.entries.associateWith { type ->
+            mediaUseCases.composeShaderUseCase(type, emptyMap()).shaderCode
+        }
+    }
+
     private val _downloadEvents = Channel<MediaEditOneTimeEvents>()
     val downloadEvents = _downloadEvents.receiveAsFlow()
 
@@ -61,19 +70,6 @@ class MediaViewModel @Inject constructor(
                     )
                 }
             }
-
-            is MediaEvents.FilterTypeStateChange -> {
-                val currentPageState = _state.value.adjustStateMap[event.page] ?: AdjustState()
-                val filterType = event.filterType
-                _state.update {
-                    it.copy(
-                        adjustStateMap = it.adjustStateMap + (event.page to currentPageState.copy(
-                            filterType = filterType
-                        ))
-                    )
-                }
-            }
-
 
             is MediaEvents.AdjustTypeStateChange -> {
                 val currentPageState = _state.value.adjustStateMap[event.page] ?: AdjustState()
@@ -208,6 +204,23 @@ class MediaViewModel @Inject constructor(
                 }
             }
 
+            is MediaEvents.ResetAdjustments -> {
+                _state.update { st ->
+                    val adjustState = st.adjustStateMap[event.page] ?: AdjustState()
+                    val newValues = AdjustState().adjustTypeValues
+                    val step = mediaUseCases.composeShaderUseCase(
+                        adjustState.filterType,
+                        newValues
+                    )
+                    st.copy(
+                        adjustStateMap = st.adjustStateMap + (event.page to adjustState.copy(
+                            adjustTypeValues = newValues,
+                            shaderStep = step
+                        ))
+                    )
+                }
+            }
+
             is MediaEvents.ApplyFilter -> {
                 _state.update { st ->
                     val adjustState = st.adjustStateMap[event.page] ?: AdjustState()
@@ -227,11 +240,7 @@ class MediaViewModel @Inject constructor(
             }
 
             is MediaEvents.AddMediaUri -> {
-                _state.update {
-                    it.copy(
-                        uriMap = it.uriMap + (event.position to event.uriType)
-                    )
-                }
+                _state.update { it.withMedia(event.position, event.uriType) }
             }
 
             is MediaEvents.SelectWebMedia -> {
@@ -246,9 +255,7 @@ class MediaViewModel @Inject constructor(
                         )
                         val uriType = result.getOrNull()
                         if (uriType != null) {
-                            _state.update {
-                                it.copy(uriMap = it.uriMap + (event.position to uriType))
-                            }
+                            _state.update { it.withMedia(event.position, uriType) }
                         }
                     } finally {
                         _state.update {
@@ -353,6 +360,12 @@ class MediaViewModel @Inject constructor(
             }
         }
     }
+
+    /** Puts [media] in a slot. The edits made to the item it replaces are dropped. */
+    private fun EditorState.withMedia(position: Int, media: UriType) = copy(
+        uriMap = uriMap + (position to media),
+        adjustStateMap = adjustStateMap - position
+    )
 
     /** Copies the page's media to the cache. Returns the share chooser, or a message if it failed. */
     private suspend fun prepareShare(event: MediaEvents.ShareMedia): MediaEditOneTimeEvents {

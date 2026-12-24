@@ -5,7 +5,7 @@ import com.example.memories.R
 
 enum class FilterType(val displayName: String) {
     ORIGINAL("Original"),
-    GRAYSCALE("GrayScale"),
+    GRAYSCALE("Grayscale"),
     SEPIA("Sepia"),
     INVERT("Invert"),
     VINTAGE("Vintage"),

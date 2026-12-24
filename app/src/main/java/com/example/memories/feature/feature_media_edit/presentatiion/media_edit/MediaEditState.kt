@@ -1,7 +1,6 @@
 package com.example.memories.feature.feature_media_edit.presentatiion.media_edit
 
 import android.net.Uri
-import com.example.memories.R
 import com.example.memories.feature.feature_media_edit.domain.model.ShaderStep
 import com.example.memories.core.domain.model.MediaActionType
 import com.example.memories.core.domain.model.MediaType
@@ -14,12 +13,10 @@ import com.example.memories.feature.feature_media_edit.domain.model.FilterType
 //    val activeTool: EditTool = EditTool.FILTER,
 //)
 
-enum class EditTool(val label: String, val icon: Int) {
-        CROP("Crop", R.drawable.ic_crop),
-    ADJUST("Adjust", R.drawable.ic_adjust),
-    FILTER("Filters", R.drawable.ic_lux),
-    ROTATE("Rotate", R.drawable.ic_rotate),
-    MORE("More", R.drawable.ic_more_horizontal)
+enum class EditTool(val label: String) {
+    FILTER("Filters"),
+    ADJUST("Adjust"),
+    CROP("Crop")
 }
 
 enum class RotationDirection {
@@ -76,19 +73,7 @@ data class EditorState(
         return adjustStateMap[index]?.adjustTypeValues[type] ?: 0f
     }
 
-    fun isFilterOrAdjustOrRotateType(tool: EditTool): Boolean = tool != EditTool.MORE
-//        tool == EditTool.FILTER || tool == EditTool.ROTATE || tool == EditTool.
-
-
-    val isFilterType: Boolean = initialActiveTool == EditTool.FILTER
-    val  isAdjustType: Boolean = initialActiveTool == EditTool.ADJUST
-
-    val isCropType : Boolean = initialActiveTool == EditTool.CROP
-
-    val isRotateType: Boolean = initialActiveTool == EditTool.ROTATE
-
     fun hasMediaAt(page: Int): Boolean = uriMap[page]?.uri != null
-    fun isImageAt(page: Int): Boolean = uriMap[page]?.type?.isImageFile() == true
     fun isVideoAt(page: Int): Boolean = uriMap[page]?.type?.isVideoFile() == true
 }
 

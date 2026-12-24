@@ -9,6 +9,7 @@ data class CameraUseCases @Inject constructor(
     val zoomUseCase: ZoomUseCase,
     val getZoomRangeUseCase: GetZoomRangeUseCase,
     val takeMediaUseCase: TakeMediaUseCase,
+    val isShutterSoundRequiredUseCase: IsShutterSoundRequiredUseCase,
     val setAspectRatioUseCase: SetAspectRatioUseCase,
     val tapToFocusUseCase: TapToFocusUseCase,
     val resumeRecordingUseCase: ResumeRecordingUseCase,

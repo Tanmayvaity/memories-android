@@ -19,6 +19,7 @@ data class CameraState(
     val aspectRatio : AspectRatio = AspectRatio.RATIO_4_3,
     val videoState : VideoState = VideoState.Idle,
     val cameraSettingsState : CameraSettingsState? = null,
+    val isShutterSoundRequired : Boolean = false,
     val captureTimer : CaptureTimer = CaptureTimer.OFF,
     val timerMode : TimerMode = TimerMode.Idle,
     val timeElapsed : Long = 0L,

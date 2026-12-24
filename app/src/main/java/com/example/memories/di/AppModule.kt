@@ -33,6 +33,7 @@ import com.example.memories.feature.feature_camera.domain.usecase.BindToCameraUs
 import com.example.memories.feature.feature_camera.domain.usecase.CameraUseCases
 import com.example.memories.feature.feature_camera.domain.usecase.CancelRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.GetZoomRangeUseCase
+import com.example.memories.feature.feature_camera.domain.usecase.IsShutterSoundRequiredUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.PauseRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.ResumeRecordingUseCase
 import com.example.memories.feature.feature_camera.domain.usecase.SetAspectRatioUseCase
@@ -191,6 +192,7 @@ object AppModule {
             ZoomUseCase(repository),
             GetZoomRangeUseCase(repository),
             TakeMediaUseCase(repository),
+            IsShutterSoundRequiredUseCase(repository),
             SetAspectRatioUseCase(repository),
             TapToFocusUseCase(repository),
             ResumeRecordingUseCase(repository),

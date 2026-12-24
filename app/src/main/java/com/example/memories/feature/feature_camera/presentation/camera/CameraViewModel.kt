@@ -35,7 +35,9 @@ class CameraViewModel @Inject constructor(
     private val cameraSettingsUseCase: CameraSettingsUseCase
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow<CameraState>(CameraState())
+    private val _state = MutableStateFlow<CameraState>(
+        CameraState(isShutterSoundRequired = cameraUseCase.isShutterSoundRequiredUseCase())
+    )
     val state = _state.asStateFlow()
     private val _capturedMediaUri = MutableStateFlow<UriType>(UriType())
     val capturedMediaUri = _capturedMediaUri.asStateFlow()
@@ -188,7 +190,10 @@ class CameraViewModel @Inject constructor(
 
                     _state.update { it.copy(cameraMediaSaving = true) }
 
-                    val result = cameraUseCase.takeMediaUseCase(_state.value.mode)
+                    val result = cameraUseCase.takeMediaUseCase(
+                        cameraMode = _state.value.mode,
+                        playShutterSound = _state.value.cameraSettingsState?.shutterSound == true
+                    )
                     when (result) {
                         is Result.Error -> {
                             _mediaEventChannel.send(MediaResult.Error(result.error.message!!))

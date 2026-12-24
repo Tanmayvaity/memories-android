@@ -18,6 +18,7 @@ import com.example.memories.feature.feature_other.domain.usecase.CameraSettingsU
 import com.example.memories.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -51,7 +52,7 @@ class CameraViewModelTest {
     @Before
     fun setUp() {
         every { useCases.getZoomRangeUseCase() } returns zoomRange
-        coEvery { useCases.takeMediaUseCase(any()) } coAnswers { capture.await() }
+        coEvery { useCases.takeMediaUseCase(any(), any()) } coAnswers { capture.await() }
         every { settingsUseCase.observeState() } returns settings
         viewModel = CameraViewModel(useCases, settingsUseCase)
     }
@@ -103,17 +104,31 @@ class CameraViewModelTest {
     }
 
     @Test
+    fun `photo is taken with the saved shutter sound setting`() {
+        settings.value = CameraSettingsState(shutterSound = false)
+        viewModel.onEvent(CameraEvent.Take)
+
+        settings.value = CameraSettingsState(shutterSound = true)
+        viewModel.onEvent(CameraEvent.Take)
+
+        coVerifyOrder {
+            useCases.takeMediaUseCase(any(), playShutterSound = false)
+            useCases.takeMediaUseCase(any(), playShutterSound = true)
+        }
+    }
+
+    @Test
     fun `photo is taken once the picked time is over`() = runTest(mainDispatcherRule.dispatcher) {
         repeat(2) { viewModel.onEvent(CameraEvent.ChangeTimer) }
         viewModel.onEvent(CameraEvent.Timer)
 
         advanceTimeBy(9_500)
         assertEquals(1, viewModel.state.value.timerSecondsLeft)
-        coVerify(exactly = 0) { useCases.takeMediaUseCase(any()) }
+        coVerify(exactly = 0) { useCases.takeMediaUseCase(any(), any()) }
 
         advanceTimeBy(1_000)
         assertEquals(TimerMode.Idle, viewModel.state.value.timerMode)
-        coVerify(exactly = 1) { useCases.takeMediaUseCase(any()) }
+        coVerify(exactly = 1) { useCases.takeMediaUseCase(any(), any()) }
     }
 
     @Test
@@ -125,7 +140,7 @@ class CameraViewModelTest {
         advanceTimeBy(5_000)
 
         assertEquals(TimerMode.Idle, viewModel.state.value.timerMode)
-        coVerify(exactly = 0) { useCases.takeMediaUseCase(any()) }
+        coVerify(exactly = 0) { useCases.takeMediaUseCase(any(), any()) }
     }
 
     @Test

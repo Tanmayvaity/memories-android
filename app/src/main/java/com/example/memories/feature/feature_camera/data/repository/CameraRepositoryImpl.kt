@@ -21,6 +21,9 @@ class CameraRepositoryImpl @Inject constructor(
 ) : CameraRepository {
     override val zoomRange: StateFlow<ClosedFloatingPointRange<Float>> = cameraManager.zoomRange
 
+    override val isShutterSoundRequired: Boolean
+        get() = cameraManager.isShutterSoundRequired
+
     override fun setSurfaceCallback(callback: (SurfaceRequest) -> Unit) {
         cameraManager.setSurfaceRequestCallback(callback)
     }
@@ -42,9 +45,9 @@ class CameraRepositoryImpl @Inject constructor(
         cameraManager.setZoomRatio(ratio)
     }
 
-    override suspend  fun takePicture(): Result<UriType> {
+    override suspend  fun takePicture(playShutterSound: Boolean): Result<UriType> {
         val file = mediaManager.createMediaFile()
-        return cameraManager.takePicture(file)
+        return cameraManager.takePicture(file, playShutterSound)
     }
 
     override fun setAspectRatio(aspect: AspectRatio) {

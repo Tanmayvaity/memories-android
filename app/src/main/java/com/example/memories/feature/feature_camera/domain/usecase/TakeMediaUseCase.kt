@@ -13,11 +13,12 @@ class TakeMediaUseCase(
     val repository: CameraRepository
 ) {
     suspend operator fun invoke(
-        cameraMode: CameraMode
+        cameraMode: CameraMode,
+        playShutterSound: Boolean
     ): Result<UriType> {
 
         return if (cameraMode == CameraMode.PHOTO || cameraMode == CameraMode.PORTRAIT) {
-            repository.takePicture()
+            repository.takePicture(playShutterSound)
         } else {
             repository.takeVideo()
         }

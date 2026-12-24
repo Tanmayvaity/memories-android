@@ -14,6 +14,9 @@ interface CameraRepository {
     /** Smallest and largest zoom ratio of the bound camera. */
     val zoomRange: StateFlow<ClosedFloatingPointRange<Float>>
 
+    /** Some regions don't allow photos without the shutter sound. */
+    val isShutterSoundRequired: Boolean
+
     fun setSurfaceCallback(callback: (SurfaceRequest) -> Unit)
 
     suspend fun bindToCamera(
@@ -27,7 +30,7 @@ interface CameraRepository {
 
     fun setZoomRatio(ratio: Float)
 
-    suspend fun takePicture(): Result<UriType>
+    suspend fun takePicture(playShutterSound: Boolean): Result<UriType>
 
     fun setAspectRatio(aspect : AspectRatio)
 

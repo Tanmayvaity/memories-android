@@ -41,6 +41,7 @@ fun CameraSettingsRoot(
 
     CameraSettingsScreen(
         state = state,
+        isShutterSoundRequired = viewModel.isShutterSoundRequired,
         onEvent = viewModel::onEvent,
         onBack = onBack
     )
@@ -50,6 +51,7 @@ fun CameraSettingsRoot(
 @Composable
 fun CameraSettingsScreen(
     state: CameraSettingsState = CameraSettingsState(),
+    isShutterSoundRequired: Boolean = false,
     onEvent: (CameraSettingsEvents) -> Unit = {},
     onBack: () -> Unit = {}
 ) {
@@ -102,8 +104,13 @@ fun CameraSettingsScreen(
                 )
                 SettingsSwitchRow(
                     title = "Shutter sound",
-                    description = "Create a shutter sound when a photo is captured.",
-                    checked = state.shutterSound,
+                    description = if (isShutterSoundRequired) {
+                        "Always on, because your region requires it."
+                    } else {
+                        "Create a shutter sound when a photo is captured."
+                    },
+                    checked = state.shutterSound || isShutterSoundRequired,
+                    enabled = !isShutterSoundRequired,
                     onCheckedChange = { onEvent(CameraSettingsEvents.ShutterSoundToggle(it)) }
                 )
                 SettingsSwitchRow(

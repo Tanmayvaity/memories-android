@@ -45,6 +45,7 @@ import com.example.memories.ui.theme.MemoriesTheme
 @Composable
 fun CameraSettingsSheet(
     settings: CameraSettingsState,
+    isShutterSoundRequired: Boolean,
     aspectRatio: AspectRatio,
     captureTimer: CaptureTimer,
     onSettingClick: (CameraSetting) -> Unit,
@@ -62,6 +63,7 @@ fun CameraSettingsSheet(
         ) {
             CameraSettingsContent(
                 settings = settings,
+                isShutterSoundRequired = isShutterSoundRequired,
                 aspectRatio = aspectRatio,
                 captureTimer = captureTimer,
                 onSettingClick = onSettingClick,
@@ -75,6 +77,7 @@ fun CameraSettingsSheet(
 @Composable
 private fun CameraSettingsContent(
     settings: CameraSettingsState,
+    isShutterSoundRequired: Boolean,
     aspectRatio: AspectRatio,
     captureTimer: CaptureTimer,
     onSettingClick: (CameraSetting) -> Unit,
@@ -113,7 +116,7 @@ private fun CameraSettingsContent(
 
         SectionTitle(text = "Capture")
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            settingTiles(settings).chunked(2).forEach { tiles ->
+            settingTiles(settings, isShutterSoundRequired).chunked(2).forEach { tiles ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tiles.forEach { tile ->
                         SettingTileCard(
@@ -174,7 +177,12 @@ private fun SettingTileCard(
         modifier = modifier
             .clip(RoundedCornerShape(17.dp))
             .background(containerColor)
-            .toggleable(value = tile.isOn, role = Role.Switch, onValueChange = { onClick() })
+            .toggleable(
+                value = tile.isOn,
+                enabled = tile.enabled,
+                role = Role.Switch,
+                onValueChange = { onClick() }
+            )
             .padding(13.dp)
     ) {
         Icon(
@@ -207,13 +215,17 @@ private data class SettingTile(
     val title: String,
     @DrawableRes val icon: Int,
     val isOn: Boolean,
-    val onText: String = "On"
+    val onText: String = "On",
+    val enabled: Boolean = true
 )
 
-private fun settingTiles(settings: CameraSettingsState) = listOf(
+private fun settingTiles(settings: CameraSettingsState, isShutterSoundRequired: Boolean) = listOf(
     SettingTile(CameraSetting.GRID_LINES, "Grid lines", R.drawable.ic_grid, settings.gridLines),
     SettingTile(
-        CameraSetting.SHUTTER_SOUND, "Shutter sound", R.drawable.ic_volume_on, settings.shutterSound
+        CameraSetting.SHUTTER_SOUND, "Shutter sound", R.drawable.ic_volume_on,
+        isOn = settings.shutterSound || isShutterSoundRequired,
+        onText = if (isShutterSoundRequired) "Required in your region" else "On",
+        enabled = !isShutterSoundRequired
     ),
     SettingTile(
         CameraSetting.SAVE_LOCATION, "Save location", R.drawable.ic_location, settings.saveLocation
@@ -251,6 +263,7 @@ private fun CameraSettingsSheetPreview() {
                     mirrorImage = true,
                     flipCameraUsingSwipe = false
                 ),
+                isShutterSoundRequired = false,
                 aspectRatio = AspectRatio.RATIO_4_3,
                 captureTimer = CaptureTimer.THREE_SECONDS,
                 onSettingClick = {},

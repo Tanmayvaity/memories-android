@@ -320,6 +320,7 @@ fun CameraScreen(
     if (showSettings && cameraSettingsState != null) {
         CameraSettingsSheet(
             settings = cameraSettingsState,
+            isShutterSoundRequired = state.isShutterSoundRequired,
             aspectRatio = state.aspectRatio,
             captureTimer = state.captureTimer,
             onSettingClick = { onEvent(CameraEvent.ToggleSetting(it)) },

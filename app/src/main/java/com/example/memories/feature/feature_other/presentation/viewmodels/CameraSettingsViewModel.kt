@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.memories.core.domain.model.CameraSettingsState
+import com.example.memories.feature.feature_camera.domain.usecase.CameraUseCases
 import com.example.memories.feature.feature_other.domain.usecase.CameraSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,11 +15,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CameraSettingsViewModel @Inject constructor(
-    val cameraSettingsUseCase: CameraSettingsUseCase
+    val cameraSettingsUseCase: CameraSettingsUseCase,
+    cameraUseCases: CameraUseCases
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<CameraSettingsState>(CameraSettingsState())
     val state = _state.asStateFlow()
+
+    val isShutterSoundRequired = cameraUseCases.isShutterSoundRequiredUseCase()
 
 
     init {

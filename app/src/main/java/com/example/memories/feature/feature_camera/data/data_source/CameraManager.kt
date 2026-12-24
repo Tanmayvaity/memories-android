@@ -3,6 +3,7 @@ package com.example.memories.feature.feature_camera.data.data_source
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.Camera
+import android.media.MediaActionSound
 import android.net.Uri
 import android.util.Log
 import androidx.camera.core.CameraControl
@@ -75,6 +76,11 @@ class CameraManager(
     private var cameraRecording: Recording? = null
     private var isRecordingPaused = false
     private var mirrorSelfies = false
+    private val mediaActionSound = MediaActionSound().apply { load(MediaActionSound.SHUTTER_CLICK) }
+
+    /** Some regions don't allow photos without the shutter sound. */
+    val isShutterSoundRequired: Boolean
+        get() = CameraInfo.mustPlayShutterSound()
 
     private val _zoomRange = MutableStateFlow(1f..1f)
     val zoomRange = _zoomRange.asStateFlow()
@@ -260,7 +266,7 @@ class CameraManager(
         cameraControl?.setZoomRatio(ratio)
     }
 
-    suspend fun takePicture(file : File?): Result<UriType> {
+    suspend fun takePicture(file : File?, playShutterSound: Boolean): Result<UriType> {
 //        val file = createTempFile(context)
 
         if(file == null) return Result.Error(NullPointerException("File is null"))
@@ -280,6 +286,12 @@ class CameraManager(
                 .setMetadata(metadata)
                 .build()
             val imageSavedCallback = object : ImageCapture.OnImageSavedCallback {
+                override fun onCaptureStarted() {
+                    if (playShutterSound || isShutterSoundRequired) {
+                        mediaActionSound.play(MediaActionSound.SHUTTER_CLICK)
+                    }
+                }
+
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     Log.d(TAG, "${outputFileResults.savedUri}")
                     if (outputFileResults.savedUri == null) {

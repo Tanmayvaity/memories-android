@@ -26,22 +26,29 @@ class SaveToCacheStorageWithBitmapUseCase(
             val uri = media.uri?.toUri() ?: return@mapIndexedNotNull null
 
             if (media.type?.isVideoFile() == true) {
-                val cachedUri = mediaRepository.saveToCacheStorageWithUri(uri).getOrNull()
-                    ?: return Result.Error(Throwable("Returned Uri is null"))
+                val copy = mediaRepository.saveToCacheStorageWithUri(uri)
+                val cachedUri = copy.getOrNull()
+                    ?: return failure("Returned Uri is null", copy)
                 UriType(uri = cachedUri.toString(), type = media.type)
             } else {
                 val degrees = degreesList.getOrElse(index) { 0f }
                 val shaderCode = shaderCodeList.getOrNull(index)
                 val bitmap = if (shaderCode == null) {
-                    mediaRepository.uriToBitmap(uri, degrees).getOrNull()
+                    val decoded = mediaRepository.uriToBitmap(uri, degrees)
+                    decoded.getOrNull() ?: return failure("Bitmap is null", decoded)
                 } else {
                     mediaRepository.applyFilterToUri(uri, shaderCode, degrees)
-                } ?: return Result.Error(Throwable("Bitmap is null"))
+                        ?: return failure("Bitmap is null")
+                }
 
-                mediaRepository.saveToCacheStorage(uri, bitmap).getOrNull()
-                    ?: return Result.Error(Throwable("Returned Uri is null"))
+                val copy = mediaRepository.saveToCacheStorage(uri, bitmap)
+                copy.getOrNull() ?: return failure("Returned Uri is null", copy)
             }
         }
         return Result.Success(resultList)
     }
+
+    // Keeps the original error as the cause, so it still shows up in logs.
+    private fun failure(message: String, source: Result<*>? = null) =
+        Result.Error(Throwable(message, (source as? Result.Error)?.error))
 }

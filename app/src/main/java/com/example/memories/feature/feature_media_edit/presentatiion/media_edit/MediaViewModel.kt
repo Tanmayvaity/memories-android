@@ -184,59 +184,9 @@ class MediaViewModel @Inject constructor(
             is MediaEvents.ShareMedia -> {
                 _state.update { it.copy(isSharing = true) }
                 viewModelScope.launch {
-
-                    if (event.uri == null) {
-                        _downloadEvents.send(
-                            MediaEditOneTimeEvents.ShowSnackBar("No Media Selected")
-                        )
-                        _state.update { it.copy(isSharing = false) }
-                        return@launch
-                    }
-
-                    val media = state.value.uriMap[event.page]
-                    if (media == null) {
-                        _downloadEvents.send(
-                            MediaEditOneTimeEvents.ShowSnackBar("Media Null,Please try again")
-                        )
-                        _state.update { it.copy(isDownloading = false) }
-                        return@launch
-                    }
-
-                    val shader = state.value.adjustStateMap[event.page]?.shaderStep?.shaderCode
-
-                    val result = mediaUseCases.saveToCacheStorageWithBitmapUseCase(
-                        listOf(media),
-                        listOf(shader),
-                        listOf(event.degrees)
-                    )
-                    if (result.getOrNull() == null) {
-                        _downloadEvents.send(
-                            MediaEditOneTimeEvents.ShowSnackBar("Returned Uri is null")
-                        )
-                        return@launch
-                    }
-                    when (result) {
-                        is Result.Error -> {
-                            _downloadEvents.send(
-                                MediaEditOneTimeEvents.ShowSnackBar(result.error.message.toString())
-                            )
-                            _state.update { it.copy(isSharing = false) }
-                        }
-
-                        is Result.Success -> {
-                            if (result.data == null || result.data.isEmpty() || result.data.first().uri == null) {
-                                _downloadEvents.send(
-                                    MediaEditOneTimeEvents.ShowSnackBar("Returned Uri is null")
-                                )
-                                return@launch
-                            }
-                            _downloadEvents.send(
-                                MediaEditOneTimeEvents.ShowShareChooser(result.data!!.first().uri!!.toUri())
-                            )
-                            _state.update { it.copy(isSharing = false) }
-                        }
-                    }
-
+                    val shareEvent = prepareShare(event)
+                    _state.update { it.copy(isSharing = false) }
+                    _downloadEvents.send(shareEvent)
                 }
             }
 
@@ -402,5 +352,27 @@ class MediaViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Copies the page's media to the cache. Returns the share chooser, or a message if it failed. */
+    private suspend fun prepareShare(event: MediaEvents.ShareMedia): MediaEditOneTimeEvents {
+        val current = state.value
+        val media = current.uriMap[event.page]
+        if (event.uri == null || media == null) {
+            return MediaEditOneTimeEvents.ShowSnackBar("No Media Selected")
+        }
+
+        val result = mediaUseCases.saveToCacheStorageWithBitmapUseCase(
+            listOf(media),
+            listOf(current.adjustStateMap[event.page]?.shaderStep?.shaderCode),
+            listOf(event.degrees)
+        )
+        val sharedUri = result.getOrNull()?.firstOrNull()?.uri
+        if (sharedUri == null) {
+            Log.e(TAG, "Share failed", (result as? Result.Error)?.error)
+            val name = if (current.isVideoAt(event.page)) "video" else "photo"
+            return MediaEditOneTimeEvents.ShowSnackBar("Couldn't share this $name")
+        }
+        return MediaEditOneTimeEvents.ShowShareChooser(sharedUri.toUri())
     }
 }

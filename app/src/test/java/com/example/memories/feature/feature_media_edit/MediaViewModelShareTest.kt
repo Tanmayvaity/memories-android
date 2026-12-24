@@ -31,6 +31,7 @@ class MediaViewModelShareTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val video = UriType("content://video", Type.VIDEO_MP4)
+    private val photo = UriType("content://photo", Type.IMAGE_JPG)
     private val sharedUri = mockk<Uri>()
     private val saveToCache = mockk<SaveToCacheStorageWithBitmapUseCase>()
     private val useCases = mockk<MediaUseCases> {
@@ -61,6 +62,36 @@ class MediaViewModelShareTest {
             viewModel.downloadEvents.first()
         )
         assertFalse(viewModel.state.value.isSharing)
+    }
+
+    @Test
+    fun aFailedShareStopsTheSpinnerAndShowsAPlainMessage() = runTest {
+        coEvery { saveToCache(any(), any(), any()) } returns
+                Result.Error(Throwable("Returned Uri is null"))
+
+        listOf(video to "video", photo to "photo").forEach { (media, name) ->
+            val viewModel = viewModelWith(media)
+            viewModel.onEvent(MediaEvents.ShareMedia(mockk(), page = 0))
+
+            assertFalse(viewModel.state.value.isSharing)
+            assertEquals(
+                MediaEditOneTimeEvents.ShowSnackBar("Couldn't share this $name"),
+                viewModel.downloadEvents.first()
+            )
+        }
+    }
+
+    @Test
+    fun sharingAnEmptyPageStopsTheSpinner() = runTest {
+        val viewModel = MediaViewModel(useCases)
+
+        viewModel.onEvent(MediaEvents.ShareMedia(uri = null, page = 0))
+
+        assertFalse(viewModel.state.value.isSharing)
+        assertEquals(
+            MediaEditOneTimeEvents.ShowSnackBar("No Media Selected"),
+            viewModel.downloadEvents.first()
+        )
     }
 
     private fun viewModelWith(media: UriType) = MediaViewModel(useCases).apply {

@@ -1,6 +1,5 @@
 package com.example.memories.feature.feature_camera.presentation.camera.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.R
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.feature.feature_camera.domain.model.CameraMode
 import com.example.memories.ui.theme.Clay
@@ -83,10 +83,14 @@ fun CameraBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isRecording) {
-                SideButton(
-                    icon = if (isPaused) R.drawable.ic_play else R.drawable.ic_pause,
+                IconItem(
+                    drawableRes = if (isPaused) R.drawable.ic_play else R.drawable.ic_pause,
                     contentDescription = if (isPaused) "Resume recording" else "Pause recording",
-                    onClick = onPauseClick
+                    onClick = onPauseClick,
+                    color = PaperText,
+                    shape = RoundedCornerShape(18.dp),
+                    backgroundColor = ControlColor,
+                    modifier = Modifier.size(54.dp)
                 )
             } else {
                 Spacer(modifier = Modifier.size(54.dp))
@@ -99,10 +103,14 @@ fun CameraBottomBar(
                 enabled = enabled && !isSaving,
                 onClick = onShutterClick
             )
-            SideButton(
-                icon = R.drawable.ic_camera_flip,
+            IconItem(
+                drawableRes = R.drawable.ic_camera_flip,
                 contentDescription = "Switch camera",
-                onClick = onSwitchCamera
+                onClick = onSwitchCamera,
+                color = PaperText,
+                shape = RoundedCornerShape(18.dp),
+                backgroundColor = ControlColor,
+                modifier = Modifier.size(54.dp)
             )
         }
     }
@@ -202,29 +210,6 @@ private fun ShutterButton(
                 modifier = Modifier.size(32.dp)
             )
         }
-    }
-}
-
-@Composable
-private fun SideButton(
-    @DrawableRes icon: Int,
-    contentDescription: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(54.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(ControlColor)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = contentDescription,
-            tint = PaperText,
-            modifier = Modifier.size(24.dp)
-        )
     }
 }
 

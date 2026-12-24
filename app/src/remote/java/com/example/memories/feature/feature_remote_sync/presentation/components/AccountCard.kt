@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.LocalTheme
 import com.example.memories.R
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.MemoriesTheme
@@ -83,21 +84,17 @@ fun AccountCard(
                     SignedInPill(modifier = Modifier.padding(top = 9.dp))
                 }
                 if (username != null) {
-                    Surface(
+                    IconItem(
+                        drawableRes = R.drawable.ic_edit,
+                        contentDescription = "Edit username",
                         onClick = onUsernameClick,
+                        color = LocalContentColor.current,
                         shape = RoundedCornerShape(13.dp),
-                        color = LocalContentColor.current.copy(alpha = 0.12f),
-                        contentColor = LocalContentColor.current,
+                        iconSize = 18.dp,
+                        backgroundColor = LocalContentColor.current,
+                        alpha = 0.12f,
                         modifier = Modifier.align(Alignment.Top)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit),
-                            contentDescription = "Edit username",
-                            modifier = Modifier
-                                .padding(11.dp)
-                                .size(18.dp)
-                        )
-                    }
+                    )
                 }
             }
             if (canSetUsername) {

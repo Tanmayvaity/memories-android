@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -39,6 +38,7 @@ import com.example.memories.core.presentation.MenuItem
 import com.example.memories.core.presentation.components.ActionSelectorBottomSheet
 import com.example.memories.core.presentation.components.AddFirstMediaBox
 import com.example.memories.core.presentation.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.MediaCaptureHost
 import com.example.memories.core.presentation.components.MediaStrip
 import com.example.memories.core.presentation.components.rememberMediaPages
@@ -326,19 +326,30 @@ private fun MediaEditTopBar(
             )
         },
         navigationIcon = {
-            TopBarIconButton(
+            IconItem(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Go back",
                 onClick = onBackPress,
-                modifier = Modifier.padding(start = 16.dp)
+                color = MaterialTheme.colorScheme.onSurface,
+                shape = RoundedCornerShape(16.dp),
+                iconSize = 21.dp,
+                backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .size(44.dp)
             )
         },
         actions = {
-            TopBarIconButton(
+            IconItem(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = "More options",
                 onClick = onMoreClick,
-                enabled = isMoreEnabled
+                enabled = isMoreEnabled,
+                color = MaterialTheme.colorScheme.onSurface,
+                shape = RoundedCornerShape(16.dp),
+                iconSize = 21.dp,
+                backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(44.dp)
             )
             NextButton(
                 onClick = onNextClick,
@@ -351,34 +362,6 @@ private fun MediaEditTopBar(
             containerColor = MaterialTheme.colorScheme.background
         )
     )
-}
-
-@Composable
-private fun TopBarIconButton(
-    imageVector: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val colors = MaterialTheme.colorScheme
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = colors.secondaryContainer,
-            contentColor = colors.onSurface,
-            disabledContainerColor = colors.secondaryContainer.copy(alpha = 0.5f)
-        ),
-        modifier = modifier.size(44.dp)
-    ) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(21.dp)
-        )
-    }
 }
 
 @Composable

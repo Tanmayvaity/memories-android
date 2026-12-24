@@ -12,9 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,22 +73,17 @@ fun MediaViewerIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    IconButton(
+    IconItem(
+        painter = painter,
+        contentDescription = contentDescription,
         onClick = onClick,
+        color = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(16.dp),
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = colors.onSurface.copy(alpha = 0.14f),
-            contentColor = colors.onSurface
-        ),
+        iconSize = 22.dp,
+        backgroundColor = MaterialTheme.colorScheme.onSurface,
+        alpha = 0.14f,
         modifier = modifier.size(44.dp)
-    ) {
-        Icon(
-            painter = painter,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(22.dp)
-        )
-    }
+    )
 }
 
 /** Button below the media in a viewer; filled for the main action, otherwise outlined. */

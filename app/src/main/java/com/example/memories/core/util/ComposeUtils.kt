@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -112,7 +113,8 @@ fun PlayButton(modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
         imageVector = Icons.Default.PlayArrow,
         contentDescription = "Video media",
         modifier = modifier
-            .padding(8.dp),
+            .padding(8.dp)
+            .size(48.dp),
         alpha = 0.7f,
         color = MaterialTheme.colorScheme.primary,
         onClick = onClick

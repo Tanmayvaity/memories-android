@@ -26,13 +26,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -65,6 +64,7 @@ import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.model.UriType
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
@@ -534,20 +534,19 @@ private fun DetailTopButton(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    Surface(
+    IconItem(
+        painter = painter,
+        contentDescription = contentDescription,
         onClick = onClick,
+        color = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        Icon(
-            painter = painter,
-            contentDescription = contentDescription,
-            modifier = Modifier
-                .padding(12.dp)
-                .size(20.dp)
-        )
-    }
+        iconSize = 20.dp,
+        backgroundColor = MaterialTheme.colorScheme.surface,
+        alpha = 0.9f,
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .size(44.dp)
+    )
 }
 
 @PreviewLightDark

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,8 +22,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -219,43 +218,31 @@ fun MediaActions(
     canChange: Boolean = true,
 ) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MediaActionButton(onClick = onChange, enabled = canChange) {
-            Icon(
-                painter = painterResource(R.drawable.ic_swap),
-                contentDescription = "Change this media",
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        MediaActionButton(onClick = onRemove) {
-            Icon(
-                painter = painterResource(R.drawable.ic_close),
-                contentDescription = "Remove this media",
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
-
-/** Dark see-through button that stays readable on any photo. */
-@Composable
-private fun MediaActionButton(
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.Black.copy(alpha = 0.6f),
-        contentColor = Color.White,
-    ) {
-        Box(
-            modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            content()
-        }
+        IconItem(
+            drawableRes = R.drawable.ic_swap,
+            contentDescription = "Change this media",
+            onClick = onChange,
+            enabled = canChange,
+            shape = RoundedCornerShape(16.dp),
+            iconSize = 18.dp,
+            backgroundColor = Color.Black,
+            alpha = 0.6f,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(44.dp),
+        )
+        IconItem(
+            drawableRes = R.drawable.ic_close,
+            contentDescription = "Remove this media",
+            onClick = onRemove,
+            shape = RoundedCornerShape(16.dp),
+            iconSize = 18.dp,
+            backgroundColor = Color.Black,
+            alpha = 0.6f,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .size(44.dp),
+        )
     }
 }
 

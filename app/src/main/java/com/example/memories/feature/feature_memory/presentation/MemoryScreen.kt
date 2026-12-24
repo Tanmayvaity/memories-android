@@ -28,8 +28,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -80,6 +78,7 @@ import com.example.memories.core.domain.model.Type
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.domain.model.Video
 import com.example.memories.core.presentation.MediaResult
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.MediaCaptureHost
 import com.example.memories.core.presentation.components.TagDeleteBottomSheet
 import com.example.memories.core.util.datePickerMillisToLocalDate
@@ -457,23 +456,18 @@ private fun MemoryTopBar(
             )
         },
         navigationIcon = {
-            IconButton(
+            IconItem(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Go back",
                 onClick = onBackPress,
+                color = MaterialTheme.colorScheme.onSurface,
                 shape = RoundedCornerShape(16.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
+                iconSize = 21.dp,
+                backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier
                     .padding(start = 16.dp)
                     .size(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Go back",
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+            )
         },
         actions = {
             SaveButton(

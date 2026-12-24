@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,15 +19,58 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.memories.ui.theme.MemoriesTheme
+
+/** Icon button with its own background, 40dp unless [modifier] sets a size. Fades when it is disabled. */
+@Composable
+fun IconItem(
+    modifier : Modifier = Modifier,
+    painter: Painter,
+    contentDescription: String,
+    // color of the icon
+    color: Color = Color.White,
+    shape : Shape = CircleShape,
+    iconSize : Dp = 24.dp,
+    backgroundColor : Color = Color.LightGray,
+    alpha : Float = 1f,
+    onClick: () -> Unit = {},
+    onSelectedIconColorToggleColor : Color = color,
+    enabled : Boolean = true,
+) {
+    var selected by remember { mutableStateOf(false) }
+    val iconColor = if (selected && color != Color.LightGray) onSelectedIconColorToggleColor else color
+    val background = backgroundColor.copy(alpha = backgroundColor.alpha * alpha)
+    IconButton(
+        enabled = enabled,
+        onClick = {
+            selected = !selected
+            onClick()
+        },
+        shape = shape,
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = background,
+            contentColor = iconColor,
+            disabledContainerColor = background.copy(alpha = background.alpha * 0.5f),
+            disabledContentColor = iconColor.copy(alpha = 0.38f),
+        ),
+        modifier = modifier
+    ) {
+        Icon(
+            painter = painter,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
 
 @Composable
 fun IconItem(
@@ -43,26 +87,19 @@ fun IconItem(
     onSelectedIconColorToggleColor : Color = color,
     enabled : Boolean = true,
 ) {
-    var selected by remember { mutableStateOf(false) }
-    IconButton(
+    IconItem(
+        modifier = modifier,
+        painter = painterResource(drawableRes),
+        contentDescription = contentDescription,
+        color = color,
+        shape = shape,
+        iconSize = iconSize,
+        backgroundColor = backgroundColor,
+        alpha = alpha,
+        onClick = onClick,
+        onSelectedIconColorToggleColor = onSelectedIconColorToggleColor,
         enabled = enabled,
-        onClick = {
-            selected = !selected
-            onClick()
-        },
-        modifier = modifier
-            .clip(shape)
-            .background(backgroundColor.copy(alpha = alpha))
-
-    ) {
-        Icon(
-            painter = painterResource(drawableRes),
-            contentDescription = contentDescription,
-            tint = if(selected && color!=Color.LightGray) onSelectedIconColorToggleColor else color,
-            modifier = Modifier
-                .size(iconSize),
-        )
-    }
+    )
 }
 
 /**
@@ -93,28 +130,22 @@ fun IconItem(
     backgroundColor : Color = Color.LightGray,
     alpha : Float = 1f,
     onClick: () -> Unit = {},
-    onSelectedIconColorToggleColor : Color = color
+    onSelectedIconColorToggleColor : Color = color,
+    enabled : Boolean = true,
 ) {
-    var selected by remember { mutableStateOf(false) }
-    IconButton(
-        onClick = {
-            selected = !selected
-            onClick()
-        },
-        modifier = modifier
-            .clip(shape)
-            .background(backgroundColor.copy(alpha = alpha))
-        
-    ) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-            tint = if(selected && color!=Color.LightGray) onSelectedIconColorToggleColor else color,
-            modifier = Modifier
-                .size(iconSize)
-            ,
-        )
-    }
+    IconItem(
+        modifier = modifier,
+        painter = rememberVectorPainter(imageVector),
+        contentDescription = contentDescription,
+        color = color,
+        shape = shape,
+        iconSize = iconSize,
+        backgroundColor = backgroundColor,
+        alpha = alpha,
+        onClick = onClick,
+        onSelectedIconColorToggleColor = onSelectedIconColorToggleColor,
+        enabled = enabled,
+    )
 }
 
 @Preview

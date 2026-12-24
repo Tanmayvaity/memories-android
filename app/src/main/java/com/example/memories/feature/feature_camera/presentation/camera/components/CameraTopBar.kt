@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.R
+import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.feature.feature_camera.domain.model.AspectRatio
 import com.example.memories.feature.feature_camera.domain.model.CaptureTimer
 import com.example.memories.ui.theme.ClayTintDark
@@ -127,21 +128,16 @@ private fun CameraIconButton(
     modifier: Modifier = Modifier,
     isOn: Boolean = false
 ) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(ControlShape)
-            .background(if (isOn) PaperText else ControlColor)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = contentDescription,
-            tint = if (isOn) Ink else PaperText,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    IconItem(
+        drawableRes = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        color = if (isOn) Ink else PaperText,
+        shape = ControlShape,
+        iconSize = 20.dp,
+        backgroundColor = if (isOn) PaperText else ControlColor,
+        modifier = modifier.size(44.dp)
+    )
 }
 
 @Composable

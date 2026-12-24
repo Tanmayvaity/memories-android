@@ -394,7 +394,7 @@ fun MediaEditScreen(
         }
     }
 
-    if (showEditBottomSheet || state.isDownloading || state.isSharing) {
+    if (showEditBottomSheet) {
         MoreOptionsSheet(
             sheetState = sheetState,
             onDismiss = { showEditBottomSheet = false },
@@ -947,7 +947,7 @@ private fun MoreOptionsSheet(
                 icon = R.drawable.ic_download,
                 content = "Save a copy to your local gallery",
                 onClick = {
-                    onDownloadImage(0)
+                    if (!loadingState) onDownloadImage(0)
                 }
             ),
             MenuItem(
@@ -955,7 +955,7 @@ private fun MoreOptionsSheet(
                 icon = R.drawable.ic_share,
                 content = "Share without saving to your gallery",
                 onClick = {
-                    onSharingImage(1)
+                    if (!loadingState) onSharingImage(1)
                 }
             )
         )

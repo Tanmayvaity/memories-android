@@ -84,6 +84,7 @@ import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
 import com.example.memories.feature.feature_other.domain.model.DeletionStatus
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsErrorMessage
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSwitchRow
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsTopBar
@@ -169,7 +170,7 @@ fun DeleteAllDataScreen(
                 text = "Checking your data"
             )
 
-            is UiState.Error -> SummaryError(
+            is UiState.Error -> SettingsErrorMessage(
                 message = summary.message,
                 onRetry = onReloadClick,
                 modifier = Modifier.padding(innerPadding)
@@ -739,20 +740,6 @@ private fun ConfirmDeleteSheet(
             }
         }
     )
-}
-
-@Composable
-private fun SummaryError(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-    ) {
-        Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onRetry, shape = RoundedCornerShape(18.dp)) {
-            Text(text = "Try again")
-        }
-    }
 }
 
 private val DeleteAllDataSummary.memoriesText get() = count(memoryCount, "memory", "memories")

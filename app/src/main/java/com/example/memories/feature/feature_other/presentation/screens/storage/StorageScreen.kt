@@ -60,6 +60,7 @@ import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCount
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_other.domain.model.StorageStats
 import com.example.memories.feature.feature_other.presentation.screens.components.HiddenLockPrompt
+import com.example.memories.feature.feature_other.presentation.screens.components.SettingsErrorMessage
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsSection
 import com.example.memories.feature.feature_other.presentation.screens.components.SettingsTopBar
 import com.example.memories.feature.feature_other.presentation.screens.storage.components.ManageDataChoiceSheet
@@ -171,7 +172,7 @@ fun StorageScreen(
                 modifier = Modifier.padding(innerPadding)
             )
 
-            is UiState.Error -> StorageError(
+            is UiState.Error -> SettingsErrorMessage(
                 message = state.message,
                 onRetry = { onEvent(StorageEvents.Refresh) },
                 modifier = Modifier.padding(innerPadding)
@@ -441,20 +442,6 @@ private fun StorageActions(
                     Text(text = "Clear cache · $cacheSize", fontWeight = FontWeight.SemiBold)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StorageError(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
-    ) {
-        Text(text = message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onRetry, shape = RoundedCornerShape(18.dp)) {
-            Text(text = "Try again")
         }
     }
 }

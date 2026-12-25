@@ -2,6 +2,7 @@ package com.example.memories.feature.feature_remote_sync.data.data_source
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -33,13 +34,24 @@ class SessionDatastore(
             preferences[UID] = user.uid
             preferences[PASSWORD] = passwordCipher.encrypt(password)
             user.email?.let { preferences[EMAIL] = it }
-            user.displayName?.let { preferences[DISPLAY_NAME] = it }
-            user.username?.let { preferences[USERNAME] = it }
+            preferences.setProfile(user)
+        }
+    }
+
+    /** Updates the names, unless [user] signed out while the request was running. */
+    suspend fun updateProfile(user: RemoteUserData) {
+        context.datastore.edit { preferences ->
+            if (preferences[UID] == user.uid) preferences.setProfile(user)
         }
     }
 
     suspend fun clear() {
         context.datastore.edit { it.clear() }
+    }
+
+    private fun MutablePreferences.setProfile(user: RemoteUserData) {
+        user.displayName?.let { this[DISPLAY_NAME] = it } ?: remove(DISPLAY_NAME)
+        user.username?.let { this[USERNAME] = it } ?: remove(USERNAME)
     }
 
     private fun Preferences.toSession(): Session? {

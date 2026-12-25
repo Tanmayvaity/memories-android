@@ -7,6 +7,16 @@ data class RegisterRequest(
     val password: String,
 )
 
+/** A null field is left out of the JSON, and the backend keeps its current value. */
+data class UpdateUserRequest(
+    val username: String? = null,
+    val displayName: String? = null,
+)
+
+data class UsernameAvailabilityResponse(
+    val available: Boolean,
+)
+
 data class UserResponse(
     val id: String,
     val email: String,
@@ -24,6 +34,6 @@ data class UserResponse(
 /** The body of every error response from the backend. */
 data class ApiError(
     val message: String?,
-    /** What was wrong with each rejected [RegisterRequest] field, by field name; empty otherwise. */
+    /** What was wrong with each rejected request field, by field name; empty otherwise. */
     val fieldErrors: Map<String, String>?,
 )

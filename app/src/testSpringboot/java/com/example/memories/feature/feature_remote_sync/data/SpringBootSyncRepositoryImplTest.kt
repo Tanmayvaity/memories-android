@@ -5,6 +5,7 @@ import com.example.memories.feature.feature_remote_sync.data.data_source.Session
 import com.example.memories.feature.feature_remote_sync.data.remote.AuthService
 import com.example.memories.feature.feature_remote_sync.domain.model.AuthResult
 import com.example.memories.feature.feature_remote_sync.domain.model.RemoteUserData
+import com.example.memories.feature.feature_remote_sync.domain.model.UsernameResult
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -19,6 +20,8 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -177,6 +180,96 @@ class SpringBootSyncRepositoryImplTest {
         assertTrue(repository.isUserLoggedIn())
     }
 
+    @Test
+    fun getProfile_readsTheServerAndUpdatesTheSession() = runTest {
+        respond(200, NAMED_USER_JSON)
+
+        assertEquals(NAMED_USER, repository.getProfile("id-1"))
+
+        assertEquals("GET /api/me HTTP/1.1", server.takeRequest().requestLine)
+        coVerify { session.updateProfile(NAMED_USER) }
+    }
+
+    @Test
+    fun getProfile_ofAnotherUser_isNull() = runTest {
+        respond(200, NAMED_USER_JSON)
+
+        assertNull(repository.getProfile("id-2"))
+    }
+
+    @Test
+    fun isUsernameAvailable_asksTheServer() = runTest {
+        respond(200, """{"available":true}""")
+        respond(200, """{"available":false}""")
+
+        assertTrue(repository.isUsernameAvailable("ana.b", "id-1"))
+        assertFalse(repository.isUsernameAvailable("ana", "id-1"))
+
+        assertEquals("GET /api/usernames/ana.b/availability HTTP/1.1", server.takeRequest().requestLine)
+    }
+
+    @Test
+    fun claimUsername_patchesBothNamesAndUpdatesTheSession() = runTest {
+        respond(200, NAMED_USER_JSON)
+
+        assertEquals(
+            UsernameResult.Success("Ana B"),
+            repository.claimUsername("id-1", "ana.b", "Ana B"),
+        )
+
+        val request = server.takeRequest()
+        assertEquals("PATCH /api/me HTTP/1.1", request.requestLine)
+        assertEquals("""{"username":"ana.b","displayName":"Ana B"}""", request.body.readUtf8())
+        coVerify { session.updateProfile(NAMED_USER) }
+    }
+
+    @Test
+    fun claimUsername_withoutDisplayName_leavesItOutOfTheRequest() = runTest {
+        respond(200, NAMED_USER_JSON)
+
+        repository.claimUsername("id-1", "ana.b", null)
+
+        assertEquals("""{"username":"ana.b"}""", server.takeRequest().body.readUtf8())
+    }
+
+    @Test
+    fun claimUsername_failures_areMappedAndSaveNothing() = runTest {
+        respond(409, errorJson(409, "Username is already taken"))
+        respond(400, errorJson(400, "Validation failed", """{"username":"invalid"}"""))
+        respond(503, errorJson(503, "Service temporarily unavailable"))
+
+        assertEquals(UsernameResult.Taken, repository.claimUsername("id-1", "ana", null))
+        assertEquals(UsernameResult.Invalid, repository.claimUsername("id-1", "ana", null))
+        assertTrue(repository.claimUsername("id-1", "ana", null) is UsernameResult.Unknown)
+        coVerify(exactly = 0) { session.updateProfile(any()) }
+    }
+
+    @Test
+    fun claimUsername_serverUnreachable_isNoNetwork() = runTest {
+        server.shutdown()
+
+        assertEquals(UsernameResult.NoNetwork, repository.claimUsername("id-1", "ana", null))
+    }
+
+    @Test
+    fun updateDisplayName_alreadySaved_sendsNothing() = runTest {
+        every { session.session } returns flowOf(Session(USER, "password1"))
+
+        repository.updateDisplayName("ana")
+
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun updateDisplayName_changed_patchesOnlyTheDisplayName() = runTest {
+        every { session.session } returns flowOf(Session(USER, "password1"))
+        respond(200, NAMED_USER_JSON)
+
+        repository.updateDisplayName("Ana B")
+
+        assertEquals("""{"displayName":"Ana B"}""", server.takeRequest().body.readUtf8())
+    }
+
     private fun respond(code: Int, body: String) =
         server.enqueue(MockResponse().setResponseCode(code).setBody(body))
 
@@ -187,5 +280,8 @@ class SpringBootSyncRepositoryImplTest {
         val USER = RemoteUserData(uid = "id-1", email = "ana@example.com", displayName = "ana")
         const val USER_JSON =
             """{"id":"id-1","email":"ana@example.com","username":null,"displayName":"ana"}"""
+        val NAMED_USER = USER.copy(displayName = "Ana B", username = "ana.b")
+        const val NAMED_USER_JSON =
+            """{"id":"id-1","email":"ana@example.com","username":"ana.b","displayName":"Ana B"}"""
     }
 }

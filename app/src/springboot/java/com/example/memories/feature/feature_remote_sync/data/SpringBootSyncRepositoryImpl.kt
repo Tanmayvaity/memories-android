@@ -5,6 +5,7 @@ import com.example.memories.feature.feature_remote_sync.data.data_source.Session
 import com.example.memories.feature.feature_remote_sync.data.remote.ApiError
 import com.example.memories.feature.feature_remote_sync.data.remote.AuthService
 import com.example.memories.feature.feature_remote_sync.data.remote.RegisterRequest
+import com.example.memories.feature.feature_remote_sync.data.remote.UpdateUserRequest
 import com.example.memories.feature.feature_remote_sync.data.remote.UserResponse
 import com.example.memories.feature.feature_remote_sync.data.remote.basicCredentials
 import com.example.memories.feature.feature_remote_sync.domain.model.AuthResult
@@ -20,14 +21,13 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.net.HttpURLConnection
 
-/** Auth only for now: the backend has no endpoints for usernames or renaming yet. */
 class SpringBootSyncRepositoryImpl(
     private val authService: AuthService,
     private val sessionDatastore: SessionDatastore,
     private val externalScope: CoroutineScope,
 ) : RemoteSyncRepository {
 
-    override val supportsUsernames: Boolean = false
+    override val supportsUsernames: Boolean = true
 
     override suspend fun isUserLoggedIn(): Boolean = getCurrentUser() != null
 
@@ -70,18 +70,41 @@ class SpringBootSyncRepositoryImpl(
     }
 
     override suspend fun getProfile(uid: String): RemoteUserData? =
-        getCurrentUser()?.takeIf { it.uid == uid }
+        saveProfile(authService.getUser()).takeIf { it.uid == uid }
 
-    override suspend fun updateDisplayName(displayName: String) = throw notSupported()
+    override suspend fun updateDisplayName(displayName: String) {
+        // getProfile and claimUsername already saved the name when the use cases repeat it here.
+        if (displayName == getCurrentUser()?.displayName) return
+        saveProfile(authService.updateUser(UpdateUserRequest(displayName = displayName)))
+    }
 
     override suspend fun isUsernameAvailable(username: String, uid: String): Boolean =
-        throw notSupported()
+        authService.checkUsername(username).available
 
     override suspend fun claimUsername(
         uid: String,
         username: String,
         displayName: String?,
-    ): UsernameResult = UsernameResult.Unknown(notSupported())
+    ): UsernameResult = try {
+        val user = saveProfile(authService.updateUser(UpdateUserRequest(username, displayName)))
+        UsernameResult.Success(user.displayName)
+    } catch (e: HttpException) {
+        when (e.code()) {
+            HttpURLConnection.HTTP_CONFLICT -> UsernameResult.Taken
+            HttpURLConnection.HTTP_BAD_REQUEST -> UsernameResult.Invalid
+            else -> UsernameResult.Unknown(e)
+        }
+    } catch (e: IOException) {
+        Log.w(TAG, "can't reach the backend", e)
+        UsernameResult.NoNetwork
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        UsernameResult.Unknown(e)
+    }
+
+    private suspend fun saveProfile(response: UserResponse): RemoteUserData =
+        response.toUserData().also { sessionDatastore.updateProfile(it) }
 
     private suspend fun authenticate(
         password: String,
@@ -123,9 +146,6 @@ class SpringBootSyncRepositoryImpl(
             )
         }
     }
-
-    private fun notSupported() =
-        UnsupportedOperationException("The Spring Boot backend doesn't support this yet")
 
     private companion object {
         const val TAG = "SpringBootSyncRepository"

@@ -49,7 +49,7 @@ com.example.memories
 
 - `app/src/main` compiles into every flavor.
 - `app/src/remote` is **not a flavor**: it is a shared source dir added to `firebase` and `springboot` in the `sourceSets` block of `app/build.gradle.kts`. It holds the domain, presentation and navigation of `feature_remote_sync`, plus `di/RemoteSyncModule.kt`. It must never import Firebase. Its tests live in `app/src/testRemote` and run for both flavors.
-- `app/src/firebase` and `app/src/springboot` hold only `feature_remote_sync/data` (the `RemoteSyncRepository` implementation) and the Hilt module that binds it (`FirebaseModule` / `SpringBootModule`). The `springboot` one covers sign up, sign in and sign out only, and only debug builds have a server: `BACKEND_URL` from `local.properties` (default: the emulator's route to port 8080 on this computer). `app/src/springbootDebug` allows plain HTTP to it.
+- `app/src/firebase` and `app/src/springboot` hold only `feature_remote_sync/data` (the `RemoteSyncRepository` implementation) and the Hilt module that binds it (`FirebaseModule` / `SpringBootModule`). The `springboot` one covers sign up, sign in, sign out, the username and the display name, and only debug builds have a server: `BACKEND_URL` from `local.properties` (default: the emulator's route to port 8080 on this computer). `app/src/springbootDebug` allows plain HTTP to it.
 - `app/src/base` has no remote sync.
 
 `main` references `feature_remote_sync/navigation/RemoteSyncNavGraph.kt` — `createRemoteSyncGraph()` (real graph vs. empty body) and `const val IS_REMOTE_SYNC_ENABLED` (`true` for both remote flavors, `false` in `base`) — so it must exist in `app/src/base` *and* `app/src/remote` with an identical signature. `AppNavHost` always calls the graph; `OtherScreen` and `MemoryItemCard` gate on the constant.
@@ -99,6 +99,6 @@ Notification channels (`ON_THIS_DAY_CHANNEL`, `DAILY_REMINDER_CHANNEL`) are crea
 
 ### Testing
 
-- **JVM tests** (`app/src/test`) cover repositories, mappers, use cases, paging sources and `ThemeViewModel`. They use MockK (`mockk(relaxed = true)` + `coVerify`), `runTest`, `androidx.paging.testing`, and MockWebServer for the Retrofit sources. `testOptions.unitTests.isReturnDefaultValues = true` is what lets these touch Android stubs; Robolectric is used only by the Room migration test (`MemoryMigration1011Test`).
+- **JVM tests** (`app/src/test`) cover repositories, mappers, use cases, paging sources and `ThemeViewModel`. They use MockK (`mockk(relaxed = true)` + `coVerify`), `runTest`, `androidx.paging.testing`, and MockWebServer for the Retrofit sources. `testOptions.unitTests.isReturnDefaultValues = true` is what lets these touch Android stubs; Robolectric is used only by the Room migration test (`MemoryMigration1011Test`) and `SessionDatastoreTest` (`app/src/testSpringboot`).
 - ViewModel tests install `MainDispatcherRule` (`app/src/test/java/com/example/memories/util/`) to swap `Dispatchers.Main` for an `UnconfinedTestDispatcher`.
 - **Instrumented tests** (`app/src/androidTest`) are DAO/DataStore/MediaManager tests using `@RunWith(AndroidJUnit4::class)` with `Room.inMemoryDatabaseBuilder` — the runner is plain `AndroidJUnitRunner`, there is no Hilt test setup. Shared entity fixtures live in `TestEntities.kt`.

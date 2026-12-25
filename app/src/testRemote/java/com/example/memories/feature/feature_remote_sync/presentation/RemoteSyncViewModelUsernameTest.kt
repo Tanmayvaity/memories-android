@@ -104,6 +104,17 @@ class RemoteSyncViewModelUsernameTest {
     }
 
     @Test
+    fun signUp_showsTheSetUsernameRow() = runTest(mainDispatcherRule.dispatcher) {
+        coEvery { createUser(any(), any()) } returns AuthResult.Success(remoteUser)
+        val viewModel = signedOutViewModel()
+        backgroundScope.launch { viewModel.oneTimeUiEvents.collect {} }
+
+        viewModel.onEvent(RemoteSyncEvents.CreateUserEvent("tanmay@example.com", "secret1"))
+
+        assertTrue(viewModel.state.value.canSetUsername)
+    }
+
+    @Test
     fun usernamesUnsupported_neverOffersThem() = runTest(mainDispatcherRule.dispatcher) {
         every { supportsUsernames() } returns false
         coEvery { createUser(any(), any()) } returns AuthResult.Success(remoteUser)

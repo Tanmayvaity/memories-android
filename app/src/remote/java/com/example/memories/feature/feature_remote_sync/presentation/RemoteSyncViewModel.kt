@@ -142,7 +142,7 @@ class RemoteSyncViewModel @Inject constructor(
                         is Result.Error -> Log.e(TAG, "failed to set current user to ${result.user.uid}", update.error)
                     }
                     _state.update {
-                        it.copy(userState = UiState.Success(result.user))
+                        it.copy(userState = UiState.Success(result.user), isProfileLoaded = true)
                     }
                     offerUsername()
                 }

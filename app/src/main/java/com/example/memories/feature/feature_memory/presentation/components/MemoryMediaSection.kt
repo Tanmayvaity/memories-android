@@ -28,11 +28,11 @@ import androidx.compose.ui.unit.dp
 import com.example.memories.core.domain.model.Type
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.components.AddFirstMediaBox
-import com.example.memories.core.presentation.components.LoadingRing
 import com.example.memories.core.presentation.components.MediaActions
 import com.example.memories.core.presentation.components.MediaImage
 import com.example.memories.core.presentation.components.MediaPages
 import com.example.memories.core.presentation.components.MediaStrip
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.core.presentation.components.rememberMediaPages
 import com.example.memories.ui.theme.MemoriesTheme
 
@@ -120,7 +120,7 @@ private fun MediaPage(item: UriType?, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (item == null) {
-            LoadingRing()
+            ShimmerBox(Modifier.fillMaxSize(), radius = 0.dp)
             return@Box
         }
         val isVideo = item.type?.isVideoFile() == true

@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 
 // Pexels crops every "portrait" photo, the file that gets added, to 800 x 1200.
 private const val PHOTO_ASPECT_RATIO = 2f / 3f
+private const val VIDEO_LOADING_ASPECT_RATIO = 16f / 9f
 
 /** Picks a photo or a video from Pexels. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,7 +79,8 @@ fun WebMediaSelectorSheet(
                         PagedMediaGrid(
                             items = remoteImages,
                             key = { "photo-${it.id}" },
-                            gridState = imageGridState
+                            gridState = imageGridState,
+                            loadingAspectRatio = PHOTO_ASPECT_RATIO
                         ) { image ->
                             MediaGridCell(
                                 url = image.src.portrait,
@@ -92,7 +94,8 @@ fun WebMediaSelectorSheet(
                         PagedMediaGrid(
                             items = remoteVideos,
                             key = { "video-${it.id}" },
-                            gridState = videoGridState
+                            gridState = videoGridState,
+                            loadingAspectRatio = VIDEO_LOADING_ASPECT_RATIO
                         ) { video ->
                             MediaGridCell(
                                 url = video.image, // video thumbnail

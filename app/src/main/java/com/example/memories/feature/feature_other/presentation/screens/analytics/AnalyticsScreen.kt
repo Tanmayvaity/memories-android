@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -38,11 +39,12 @@ import com.example.memories.LocalTheme
 import com.example.memories.core.domain.model.DailyStat
 import com.example.memories.core.domain.model.MediaBreakdown
 import com.example.memories.core.presentation.components.AppTopBar
-import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.AnimatedSegmentedRow
+import com.example.memories.core.presentation.components.shimmerWhile
 import com.example.memories.feature.feature_other.domain.AnalyticsCalculator
 import com.example.memories.feature.feature_other.domain.model.AnalyticsData
 import com.example.memories.feature.feature_other.domain.model.AnalyticsPeriod
+import com.example.memories.feature.feature_other.domain.model.StreakInfo
 import com.example.memories.feature.feature_other.domain.model.TagCount
 import com.example.memories.feature.feature_other.presentation.screens.analytics.components.CalendarHeatmap
 import com.example.memories.feature.feature_other.presentation.screens.analytics.components.MediaBreakdownBar
@@ -104,11 +106,13 @@ fun AnalyticsScreen(
         }
     ) { innerPadding ->
         when (state) {
-            is AnalyticsState.Loading -> LoadingIndicator(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                text = "Crunching your memories"
+            is AnalyticsState.Loading -> AnalyticsContent(
+                modifier = Modifier.padding(innerPadding),
+                data = remember(period) { placeholderAnalytics(period) },
+                period = period,
+                onPeriodChange = onPeriodChange,
+                onTagClick = {},
+                isLoading = true
             )
 
             is AnalyticsState.Empty -> Box(
@@ -139,6 +143,16 @@ fun AnalyticsScreen(
     }
 }
 
+/** Never seen: only gives the shimmer blocks the size of the real numbers and charts. */
+@RequiresApi(Build.VERSION_CODES.O)
+private fun placeholderAnalytics(period: AnalyticsPeriod) = AnalyticsCalculator.compute(
+    dailyStats = emptyList(),
+    media = MediaBreakdown(0, 0, 0),
+    topTags = emptyList(),
+    total = 1000,
+    period = period
+).copy(since = LocalDate.now(), streak = StreakInfo(100, 100))
+
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 private fun AnalyticsContent(
@@ -147,6 +161,7 @@ private fun AnalyticsContent(
     onPeriodChange: (AnalyticsPeriod) -> Unit,
     onTagClick: (TagCount) -> Unit,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -156,35 +171,42 @@ private fun AnalyticsContent(
             .padding(top = 10.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TotalMemoriesCard(total = data.total, since = data.since, totalWords = data.totalWords)
+        TotalMemoriesCard(
+            total = data.total,
+            since = data.since,
+            totalWords = data.totalWords,
+            isLoading = isLoading
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StreakCard(label = "Current streak", days = data.streak.current, modifier = Modifier.weight(1f))
-            StreakCard(label = "Longest streak", days = data.streak.longest, modifier = Modifier.weight(1f))
+            StreakCard("Current streak", data.streak.current, isLoading, Modifier.weight(1f))
+            StreakCard("Longest streak", data.streak.longest, isLoading, Modifier.weight(1f))
         }
 
         ChartCard(
             title = if (period == AnalyticsPeriod.WEEK) "Memories per week" else "Memories per month",
+            isLoading = isLoading,
             action = { PeriodToggle(period = period, onChange = onPeriodChange) }
         ) {
             MemoriesBarChart(data = data.perPeriod)
         }
 
-        ChartCard(title = "Media breakdown") {
+        ChartCard(title = "Media breakdown", isLoading = isLoading) {
             MediaBreakdownBar(media = data.media)
         }
 
         TopTagChips(
             tags = data.topTags,
             onTagClick = onTagClick,
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 4.dp),
+            isLoading = isLoading
         )
 
-        ChartCard(title = "Activity") {
+        ChartCard(title = "Activity", isLoading = isLoading) {
             CalendarHeatmap(days = data.heatmap)
         }
 
-        ChartCard(title = "Words written") {
+        ChartCard(title = "Words written", isLoading = isLoading) {
             WordTrendChart(data = data.wordTrend)
         }
     }
@@ -207,6 +229,7 @@ private fun InsightCard(
 @Composable
 private fun ChartCard(
     title: String,
+    isLoading: Boolean,
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -227,7 +250,7 @@ private fun ChartCard(
                 )
                 action?.invoke()
             }
-            content()
+            Box(modifier = Modifier.shimmerWhile(isLoading)) { content() }
         }
     }
 }
@@ -252,7 +275,12 @@ private fun PeriodToggle(
 }
 
 @Composable
-private fun StreakCard(label: String, days: Int, modifier: Modifier = Modifier) {
+private fun StreakCard(
+    label: String,
+    days: Int,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
+) {
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     InsightCard(modifier = modifier) {
         Column(
@@ -274,7 +302,9 @@ private fun StreakCard(label: String, days: Int, modifier: Modifier = Modifier) 
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 30.sp,
                 lineHeight = 36.sp,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .shimmerWhile(isLoading)
             )
             Text(
                 text = if (days == 1) "day" else "days",

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.example.memories.core.presentation.components.ShimmerBox
+import com.example.memories.core.presentation.components.ShimmerChips
 import com.example.memories.core.presentation.components.dashedBorder
 import com.example.memories.ui.theme.MemoriesTheme
 
@@ -41,23 +42,15 @@ fun RecommendedTagsRow(
     if (tags.isEmpty() && !isLoading) return
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = if (isLoading && tags.isEmpty()) "Finding tags…" else "Suggested from your photos",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (isLoading) {
-                Spacer(Modifier.width(8.dp))
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.tertiary
-                )
-            }
-        }
-        if (tags.isNotEmpty()) {
-            Spacer(Modifier.size(6.dp))
+        Text(
+            text = if (isLoading && tags.isEmpty()) "Finding tags…" else "Suggested from your photos",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.size(6.dp))
+        if (tags.isEmpty()) {
+            ShimmerChips(chipHeight = 36.dp)
+        } else {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -66,6 +59,7 @@ fun RecommendedTagsRow(
                 tags.forEach { label ->
                     DashedTagChip(label = label, onClick = { onAccept(label) })
                 }
+                if (isLoading) ShimmerBox(Modifier.size(width = 84.dp, height = 36.dp), radius = 18.dp)
             }
         }
     }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -272,7 +271,7 @@ private fun MediaThumbnail(
         contentAlignment = Alignment.Center,
     ) {
         if (isLoading || item == null) {
-            LoadingRing()
+            ShimmerBox(Modifier.fillMaxSize(), radius = 0.dp)
             return@Box
         }
         MediaImage(item = item, contentDescription = contentDescription, modifier = imageModifier)
@@ -323,14 +322,5 @@ fun MediaImage(item: UriType, contentDescription: String?, modifier: Modifier = 
         modifier = Modifier
             .fillMaxSize()
             .then(modifier),
-    )
-}
-
-@Composable
-fun LoadingRing(modifier: Modifier = Modifier) {
-    CircularProgressIndicator(
-        color = MaterialTheme.colorScheme.tertiary,
-        strokeWidth = 2.dp,
-        modifier = modifier.size(20.dp),
     )
 }

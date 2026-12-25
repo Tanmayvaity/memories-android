@@ -54,9 +54,9 @@ import coil3.request.ImageRequest
 import coil3.video.videoFramePercent
 import com.example.memories.R
 import com.example.memories.core.domain.model.UriType
-import com.example.memories.core.presentation.components.LoadingRing
 import com.example.memories.core.presentation.components.MediaActions
 import com.example.memories.core.presentation.components.MediaPages
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.feature.feature_media_edit.presentatiion.media_edit.AdjustState
 import kotlin.math.PI
 import kotlin.math.abs
@@ -81,9 +81,7 @@ fun EditMediaPager(
         val slot = pages.slots[page]
         val item = pages.media[slot]
         if (item == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                LoadingRing()
-            }
+            ShimmerBox(Modifier.fillMaxSize().padding(horizontal = 20.dp), radius = 22.dp)
             return@HorizontalPager
         }
         val actions: @Composable BoxScope.() -> Unit = {

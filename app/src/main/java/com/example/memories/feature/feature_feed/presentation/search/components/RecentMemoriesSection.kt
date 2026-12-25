@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.ErrorStateCard
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
 
@@ -31,7 +31,15 @@ fun RecentMemoriesSection(
         SectionStateContainer(
             state = recentMemoriesState,
             loadingContent = {
-                LoadingIndicator(text = "Loading Memories", modifier = Modifier.height(64.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    userScrollEnabled = false,
+                ) {
+                    items(5) {
+                        ShimmerBox(Modifier.size(width = 112.dp, height = 136.dp), radius = 20.dp)
+                    }
+                }
             },
             emptyContent = {
                 SectionEmptyRow(

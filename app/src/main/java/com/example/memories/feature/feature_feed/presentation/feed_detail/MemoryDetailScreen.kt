@@ -43,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -65,7 +64,6 @@ import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.domain.model.UriType
 import com.example.memories.core.presentation.components.IconItem
-import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.MediaPager
 import com.example.memories.core.presentation.components.MemoryDeleteBottomSheet
 import com.example.memories.core.util.formatDate
@@ -76,6 +74,7 @@ import com.example.memories.core.util.toLocalDate
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.FullScreenMediaDialog
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.MemoryActionBar
+import com.example.memories.feature.feature_feed.presentation.feed_detail.components.MemoryDetailPlaceholder
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.MemorySyncStatus
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.MemoryTagChips
 import com.example.memories.feature.feature_feed.presentation.feed_detail.components.ShareMemoryCardDialog
@@ -293,10 +292,7 @@ fun MemoryDetailScreen(
                 }
             }
             if (isLoading) {
-                LoadingIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = "Fetching Memory"
-                )
+                MemoryDetailPlaceholder()
             }
             AnimatedVisibility(
                 visible = !isScrollingDown,

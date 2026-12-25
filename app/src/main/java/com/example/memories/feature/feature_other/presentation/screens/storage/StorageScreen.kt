@@ -55,7 +55,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.memories.LocalTheme
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.UiState
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerBox
+import com.example.memories.core.presentation.components.shimmerWhile
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_other.domain.model.StorageStats
@@ -160,11 +161,10 @@ fun StorageScreen(
         }
     ) { innerPadding ->
         when (state) {
-            is UiState.Loading -> LoadingIndicator(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                text = "Calculating storage"
+            is UiState.Loading -> StorageContent(
+                stats = placeholderStats,
+                isLoading = true,
+                modifier = Modifier.padding(innerPadding)
             )
 
             is UiState.Success -> StorageContent(
@@ -231,8 +231,20 @@ fun StorageScreen(
     }
 }
 
+/** Never seen: only gives the shimmer blocks the width of a real size. */
+private val placeholderStats = StorageStats(
+    appBytes = 100_000_000L,
+    dataBytes = 200_000_000L,
+    cacheBytes = 100_000_000L,
+    total = 300_000_000L
+)
+
 @Composable
-private fun StorageContent(stats: StorageStats, modifier: Modifier = Modifier) {
+private fun StorageContent(
+    stats: StorageStats,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
+) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val memoriesColor = colors.tertiary
@@ -246,34 +258,44 @@ private fun StorageContent(stats: StorageStats, modifier: Modifier = Modifier) {
             .padding(horizontal = 20.dp)
             .padding(top = 18.dp, bottom = 20.dp)
     ) {
-        TotalSize(size = Formatter.formatFileSize(context, stats.total))
-        Spacer(modifier = Modifier.height(20.dp))
-        StorageBar(
-            segments = listOf(
-                stats.userBytes to memoriesColor,
-                stats.cacheBytes to cacheColor,
-                stats.appBytes to appColor
-            )
+        TotalSize(
+            size = Formatter.formatFileSize(context, stats.total),
+            isLoading = isLoading
         )
+        Spacer(modifier = Modifier.height(20.dp))
+        if (isLoading) {
+            ShimmerBox(Modifier.fillMaxWidth().height(14.dp), radius = 7.dp)
+        } else {
+            StorageBar(
+                segments = listOf(
+                    stats.userBytes to memoriesColor,
+                    stats.cacheBytes to cacheColor,
+                    stats.appBytes to appColor
+                )
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
         SettingsSection(title = "Storage breakdown") {
             BreakdownRow(
                 color = memoriesColor,
                 title = "User memories",
                 description = "Photos, videos & entries",
-                size = Formatter.formatShortFileSize(context, stats.userBytes)
+                size = Formatter.formatShortFileSize(context, stats.userBytes),
+                isLoading = isLoading
             )
             BreakdownRow(
                 color = cacheColor,
                 title = "Cache",
                 description = "Temporary files & preloads",
-                size = Formatter.formatShortFileSize(context, stats.cacheBytes)
+                size = Formatter.formatShortFileSize(context, stats.cacheBytes),
+                isLoading = isLoading
             )
             BreakdownRow(
                 color = appColor,
                 title = "App",
                 description = "The installed app itself",
                 size = Formatter.formatShortFileSize(context, stats.appBytes),
+                isLoading = isLoading,
                 showDivider = false
             )
         }
@@ -293,7 +315,7 @@ private fun StorageContent(stats: StorageStats, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TotalSize(size: String) {
+private fun TotalSize(size: String, isLoading: Boolean) {
     val colors = MaterialTheme.colorScheme
     // "1.42 GB" is drawn as a large number with a small unit.
     val unitStart = size.indexOfLast { it.isWhitespace() }.takeIf { it >= 0 } ?: size.length
@@ -325,7 +347,8 @@ private fun TotalSize(size: String) {
             fontFamily = Fraunces,
             fontWeight = FontWeight.SemiBold,
             fontSize = 56.sp,
-            lineHeight = 64.sp
+            lineHeight = 64.sp,
+            modifier = Modifier.shimmerWhile(isLoading)
         )
     }
 }
@@ -357,6 +380,7 @@ private fun BreakdownRow(
     title: String,
     description: String,
     size: String,
+    isLoading: Boolean,
     showDivider: Boolean = true
 ) {
     val colors = MaterialTheme.colorScheme
@@ -387,7 +411,8 @@ private fun BreakdownRow(
         Text(
             text = size,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.shimmerWhile(isLoading)
         )
     }
     if (showDivider) {

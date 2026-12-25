@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -69,7 +71,7 @@ import com.example.memories.core.domain.model.MediaModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.AppendStateFooter
 import com.example.memories.core.presentation.components.ErrorStateCard
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.core.util.startChooser
 import com.example.memories.core.util.startMediaChooser
 import com.example.memories.core.util.startMultiShareChooser
@@ -364,15 +366,34 @@ private fun MediaGrid(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 AppendStateFooter(
                     appendState = mediaItems.loadState.append,
-                    onRetry = { mediaItems.retry() }
+                    onRetry = { mediaItems.retry() },
+                    loadingContent = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            repeat(3) { MediaGridItemPlaceholder(Modifier.weight(1f)) }
+                        }
+                    }
                 )
             }
         }
 
-        refresh is LoadState.Loading -> LoadingIndicator(
-            modifier = Modifier.fillMaxSize(),
-            showText = false
-        )
+        refresh is LoadState.Loading -> LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+            userScrollEnabled = false,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { // month
+                ShimmerBox(
+                    Modifier
+                        .padding(top = 10.dp, bottom = 3.dp)
+                        .wrapContentWidth(Alignment.Start)
+                        .size(width = 150.dp, height = 16.dp)
+                )
+            }
+            items(21) { MediaGridItemPlaceholder() }
+        }
 
         refresh is LoadState.Error -> ErrorStateCard(
             modifier = Modifier.padding(20.dp),
@@ -388,6 +409,11 @@ private fun MediaGrid(
             )
         }
     }
+}
+
+@Composable
+private fun MediaGridItemPlaceholder(modifier: Modifier = Modifier) {
+    ShimmerBox(modifier.aspectRatio(1f), radius = 16.dp)
 }
 
 /** "November 2026 · 342 MB"; the size is left out until [bytes] is known. */

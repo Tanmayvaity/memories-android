@@ -3,6 +3,7 @@ package com.example.memories.feature.feature_feed.presentation.feed
 import com.example.memories.feature.feature_feed.presentation.feed.components.DayHeader
 import com.example.memories.feature.feature_feed.presentation.feed.components.FeedCreateSheet
 import com.example.memories.feature.feature_feed.presentation.feed.components.FeedTopBar
+import com.example.memories.feature.feature_feed.presentation.feed.components.MemoryItemCardPlaceholder
 import com.example.memories.feature.feature_feed.presentation.feed.components.SyncStatusBanner
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -234,6 +235,7 @@ fun FeedScreen(
     ) { innerPadding ->
         PagedListContainer(
             items = memories,
+            loadingItem = { MemoryItemCardPlaceholder() },
             modifier = Modifier.padding(innerPadding),
             lazyListState = lazyListState,
             contentPadding = PaddingValues(

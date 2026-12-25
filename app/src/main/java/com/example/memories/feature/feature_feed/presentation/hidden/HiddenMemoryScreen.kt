@@ -46,6 +46,7 @@ import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.presentation.common.MemoryAction
 import com.example.memories.feature.feature_feed.presentation.common.MemoryListItem
 import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
+import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCardPlaceholder
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.components.SearchTextField
 import com.example.memories.feature.feature_feed.presentation.feed.components.DayHeader
@@ -147,6 +148,7 @@ fun HiddenMemoryScreen(
             )
             PagedListContainer(
                 items = memories,
+                loadingItem = { MemoryRowCardPlaceholder() },
                 lazyListState = lazyListState,
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

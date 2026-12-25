@@ -3,7 +3,6 @@ package com.example.memories.feature.feature_feed.presentation.common
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.example.memories.core.presentation.components.LoadingIndicator
 import com.example.memories.core.presentation.components.ErrorStateCard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -65,6 +64,7 @@ fun <T> SectionStateContainer(
 fun <T> MemoriesStateContent(
     memoryState: SectionState<List<T>>,
     modifier: Modifier = Modifier,
+    loadingContent: @Composable () -> Unit,
     emptyContent: @Composable () -> Unit,
     successContent: @Composable (List<T>) -> Unit,
 ) {
@@ -75,7 +75,7 @@ fun <T> MemoriesStateContent(
     ) { state ->
         SectionStateContainer(
             state = state,
-            loadingContent = { LoadingIndicator(showText = true) },
+            loadingContent = loadingContent,
             errorContent = { ErrorStateCard(onRetryClick = {}) },
             emptyContent = emptyContent,
             successContent = successContent

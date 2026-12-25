@@ -14,9 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.memories.LocalTheme
+import com.example.memories.core.presentation.components.shimmerWhile
 import com.example.memories.ui.theme.CardDark
 import com.example.memories.ui.theme.Fraunces
 import com.example.memories.ui.theme.Ink
+import com.example.memories.ui.theme.MemoriesTheme
 import com.example.memories.ui.theme.PaperText
 import com.example.memories.ui.theme.PaperTextSoft
 import java.time.LocalDate
@@ -31,6 +33,7 @@ fun TotalMemoriesCard(
     since: LocalDate?,
     totalWords: Int,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
 ) {
     val sinceText = since?.let {
         "Since ${it.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))}"
@@ -44,30 +47,37 @@ fun TotalMemoriesCard(
         color = if (LocalTheme.current) CardDark else Ink,
         contentColor = PaperText
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "TOTAL MEMORIES",
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.8.sp,
-                color = PaperTextSoft
-            )
-            Text(
-                text = total.grouped(),
-                fontFamily = Fraunces,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 54.sp,
-                lineHeight = 60.sp,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-            Text(
-                text = listOfNotNull(sinceText, wordsText).joinToString(" · "),
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = PaperTextSoft,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+        // The shimmer takes its colors from the theme, and the light ones don't fit this card.
+        MemoriesTheme(darkTheme = true) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "TOTAL MEMORIES",
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.8.sp,
+                    color = PaperTextSoft
+                )
+                Text(
+                    text = total.grouped(),
+                    fontFamily = Fraunces,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 54.sp,
+                    lineHeight = 60.sp,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .shimmerWhile(isLoading)
+                )
+                Text(
+                    text = listOfNotNull(sinceText, wordsText).joinToString(" · "),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = PaperTextSoft,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .shimmerWhile(isLoading)
+                )
+            }
         }
     }
 }

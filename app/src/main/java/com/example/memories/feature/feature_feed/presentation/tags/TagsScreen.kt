@@ -46,7 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.R
 import com.example.memories.core.presentation.components.AppTopBar
 import com.example.memories.core.presentation.components.ErrorStateCard
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.core.presentation.components.TagDeleteBottomSheet
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
@@ -58,6 +58,7 @@ import com.example.memories.feature.feature_feed.presentation.search.components.
 import com.example.memories.feature.feature_feed.presentation.tags.components.SortTagsBottomSheet
 import com.example.memories.feature.feature_feed.presentation.tags.components.TagActionsBottomSheet
 import com.example.memories.feature.feature_feed.presentation.tags.components.TagCard
+import com.example.memories.feature.feature_feed.presentation.tags.components.TagCardPlaceholder
 import com.example.memories.feature.feature_feed.presentation.tags.components.TagFormBottomSheet
 import com.example.memories.navigation.AppScreen
 import com.example.memories.ui.theme.Fraunces
@@ -161,10 +162,14 @@ fun TagsScreen(
             SectionStateContainer(
                 state = tagsState,
                 loadingContent = {
-                    LoadingIndicator(
-                        showText = true,
-                        text = "Loading Tags"
-                    )
+                    LazyColumn(
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        userScrollEnabled = false
+                    ) {
+                        item { ShimmerBox(Modifier.size(width = 90.dp, height = 12.dp)) } // tag count
+                        items(8) { TagCardPlaceholder() }
+                    }
                 },
 
                 emptyContent = {

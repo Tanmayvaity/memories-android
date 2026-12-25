@@ -75,7 +75,8 @@ import coil3.compose.AsyncImage
 import com.example.memories.R
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.core.presentation.components.GeneralAlertSheet
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerBox
+import com.example.memories.core.presentation.components.ShimmerChips
 import com.example.memories.core.util.formatDate
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_feed.domain.model.TagWithMemoryCountModel
@@ -321,6 +322,7 @@ private fun MemoriesTab(
         }
         PagedListContainer(
             items = memories,
+            loadingItem = { MemoryListRowPlaceholder(startPadding = 45.dp) }, // 45: the checkbox
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemKey = { it.memory.memoryId },
@@ -409,7 +411,9 @@ private fun SearchesAndTagsTab(
         item {
             SectionStateContainer(
                 state = tags,
-                loadingContent = { SectionLoading() },
+                loadingContent = {
+                    ShimmerChips(chipHeight = 28.dp, modifier = Modifier.padding(vertical = 10.dp))
+                },
                 emptyContent = { CenterMessage("No tags found", height = 120.dp) },
                 errorContent = { CenterMessage("Something went wrong", height = 120.dp) },
                 successContent = { tagList ->
@@ -469,7 +473,7 @@ private fun SearchesAndTagsTab(
                 )
             }
 
-            is SectionState.Loading -> item { SectionLoading() }
+            is SectionState.Loading -> items(3) { MemoryListRowPlaceholder() }
             is SectionState.Empty -> item { CenterMessage("No recent searches", height = 120.dp) }
             is SectionState.Error -> item { CenterMessage("Something went wrong", height = 120.dp) }
         }
@@ -539,6 +543,29 @@ private fun MemoryListRow(
                 }
             }
             trailingContent()
+        }
+    }
+}
+
+/** Stands in for a [MemoryListRow] while the list loads. */
+@Composable
+private fun MemoryListRowPlaceholder(startPadding: Dp = 11.dp) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = startPadding, top = 11.dp, end = 12.dp, bottom = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShimmerBox(Modifier.size(44.dp), radius = 13.dp) // media
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                ShimmerBox(Modifier.fillMaxWidth(0.6f).height(14.dp)) // title
+                ShimmerBox(Modifier.fillMaxWidth(0.4f).height(11.dp)) // date and file count
+            }
         }
     }
 }
@@ -659,16 +686,6 @@ private fun ClayTextButton(text: String, onClick: () -> Unit, modifier: Modifier
     ) {
         Text(text = text, fontWeight = FontWeight.SemiBold)
     }
-}
-
-@Composable
-private fun SectionLoading() {
-    LoadingIndicator(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp),
-        showText = false
-    )
 }
 
 @Composable

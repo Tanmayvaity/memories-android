@@ -110,6 +110,7 @@ import com.example.memories.core.presentation.components.AppTopBar
 import com.example.memories.core.presentation.components.HeadingText
 import com.example.memories.core.presentation.components.IconItem
 import com.example.memories.core.presentation.components.LargeHeadingText
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.core.util.PlayButton
 import com.example.memories.core.util.formatDate
 import com.example.memories.core.util.formatTime
@@ -273,6 +274,7 @@ fun HistoryScreen(
 
                             PagedListContainer(
                                 items = memoriesByMonth,
+                                loadingItem = { HistoryMemoryCardPlaceholder(showDateHeader = true) },
                                 lazyListState = lazyListState,
                                 itemContent = { memory ->
                                     when (memory) {
@@ -470,6 +472,7 @@ private fun ListModeContent(
             AnimatedPane {
                 PagedListContainer(
                     items = memoriesByMonth,
+                    loadingItem = { HistoryMemoryCardPlaceholder(showDateHeader = true) },
                     lazyListState = lazyListState,
                     itemContent = { memory ->
                         when (memory) {
@@ -596,6 +599,7 @@ private fun CompactCalendarLayout(
         ) { state ->
             MemoriesStateContent(
                 memoryState = state,
+                loadingContent = { MemoryListPlaceholder() },
                 emptyContent = {
                     EmptyResultPlaceHolder(
                         emptyText = "No memories for this date",
@@ -669,6 +673,7 @@ fun AdaptiveCalendarLayout(
                 ) { state ->
                     MemoriesStateContent(
                         memoryState = state,
+                        loadingContent = { MemoryListPlaceholder() },
                         emptyContent = {
                             EmptyResultPlaceHolder(
                                 emptyText = "No memories for this date",
@@ -754,6 +759,66 @@ private fun MemoryList(
                     onNavigateToMemoryDetail(item.memory.memoryId)
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun MemoryListPlaceholder() {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = false
+    ) {
+        items(3) { HistoryMemoryCardPlaceholder() }
+    }
+}
+
+/** Stands in for a [HistoryMemoryCard] while the memories load. */
+@Composable
+private fun HistoryMemoryCardPlaceholder(showDateHeader: Boolean = false) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(8.dp)
+    ) {
+        if (showDateHeader) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ShimmerBox(Modifier.size(width = 26.dp, height = 24.dp)) // day
+                ShimmerBox(Modifier.size(width = 26.dp, height = 12.dp)) // weekday
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ShimmerBox(Modifier.fillMaxWidth(0.4f).height(14.dp)) // time
+                        ShimmerBox(Modifier.fillMaxWidth(0.8f).height(18.dp)) // title
+                        ShimmerBox(Modifier.fillMaxWidth(0.6f).height(14.dp)) // text
+                    }
+                    ShimmerBox(Modifier.size(75.dp)) // media
+                }
+                // "View Detail" button
+                ShimmerBox(
+                    modifier = Modifier
+                        .size(width = 112.dp, height = 40.dp)
+                        .align(Alignment.End),
+                    radius = 20.dp
+                )
+            }
         }
     }
 }

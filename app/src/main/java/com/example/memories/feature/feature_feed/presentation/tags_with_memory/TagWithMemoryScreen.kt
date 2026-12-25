@@ -34,6 +34,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.memories.core.domain.model.MemoryModel
 import com.example.memories.core.domain.model.MemoryWithMediaModel
 import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCard
+import com.example.memories.feature.feature_feed.presentation.components.MemoryRowCardPlaceholder
 import com.example.memories.feature.feature_feed.presentation.components.PagedListContainer
 import com.example.memories.feature.feature_feed.presentation.search.components.EmptyResultPlaceHolder
 import com.example.memories.feature.feature_feed.presentation.tags.components.memoryCountLabel
@@ -87,6 +88,7 @@ fun TagWithMemoryScreen(
         Box(modifier = Modifier.padding(innerPadding)) {
             PagedListContainer(
                 items = memories,
+                loadingItem = { MemoryRowCardPlaceholder() },
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 itemKey = { it.memory.memoryId },

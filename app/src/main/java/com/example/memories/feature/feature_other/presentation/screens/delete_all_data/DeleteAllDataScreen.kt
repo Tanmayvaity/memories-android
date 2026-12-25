@@ -49,15 +49,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -77,8 +74,8 @@ import com.example.memories.LocalTheme
 import com.example.memories.R
 import com.example.memories.core.presentation.UiState
 import com.example.memories.core.presentation.components.GeneralAlertSheet
-import com.example.memories.core.presentation.components.LoadingIndicator
-import com.example.memories.core.presentation.components.shimmerEffect
+import com.example.memories.core.presentation.components.ShimmerBox
+import com.example.memories.core.presentation.components.shimmerWhile
 import com.example.memories.core.util.hideWithCallback
 import com.example.memories.feature.feature_other.presentation.HiddenLockActions
 import com.example.memories.feature.feature_other.domain.model.DeleteAllDataSummary
@@ -163,12 +160,20 @@ fun DeleteAllDataScreen(
         modifier = Modifier.imePadding()
     ) { innerPadding ->
         when (summary) {
-            is UiState.Loading -> LoadingIndicator(
+            is UiState.Loading -> Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                text = "Checking your data"
-            )
+                    .padding(innerPadding)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                SummaryContent(summary = placeholderSummary)
+                ShimmerBox(
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .fillMaxWidth()
+                        .height(72.dp),
+                    radius = 22.dp
+                ) // hidden memories switch
+            }
 
             is UiState.Error -> SettingsErrorMessage(
                 message = summary.message,
@@ -223,17 +228,23 @@ fun DeleteAllDataScreen(
     }
 }
 
+/** Never seen: only gives the shimmer blocks the size of the real text. */
+private val placeholderSummary = DeleteAllDataSummary(
+    includesHidden = true,
+    memoryCount = 100,
+    hiddenMemoryCount = 0,
+    mediaCount = 100,
+    tagCount = 10,
+    databaseBytes = 10_000_000L,
+    mediaBytes = 100_000_000L,
+    isReloading = true
+)
+
+/** What gets deleted; shimmers while [DeleteAllDataSummary.isReloading]. */
 @Composable
-private fun ConfirmContent(
-    summary: DeleteAllDataSummary,
-    confirmationText: String,
-    onConfirmationTextChange: (String) -> Unit,
-    onIncludeHiddenChange: (Boolean) -> Unit
-) {
+private fun SummaryContent(summary: DeleteAllDataSummary) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val isConfirmed = confirmationText == DELETE_CONFIRMATION
-
     Headline(
         icon = R.drawable.ic_delete,
         iconBackground = colors.error,
@@ -258,6 +269,19 @@ private fun ConfirmContent(
         mediaValue = Formatter.formatShortFileSize(context, summary.mediaBytes),
         isLoading = summary.isReloading
     )
+}
+
+@Composable
+private fun ConfirmContent(
+    summary: DeleteAllDataSummary,
+    confirmationText: String,
+    onConfirmationTextChange: (String) -> Unit,
+    onIncludeHiddenChange: (Boolean) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val isConfirmed = confirmationText == DELETE_CONFIRMATION
+
+    SummaryContent(summary)
     SettingsSection(modifier = Modifier.padding(top = 12.dp)) {
         SettingsSwitchRow(
             title = "Delete hidden memories too",
@@ -524,15 +548,6 @@ private fun Headline(
         Spacer(modifier = Modifier.height(20.dp))
     }
 }
-
-/** Covers the content with a shimmer of the same size. */
-@Composable
-private fun Modifier.shimmerWhile(isLoading: Boolean): Modifier =
-    if (!isLoading) this
-    else clip(RoundedCornerShape(8.dp))
-        .shimmerEffect()
-        .drawWithContent {} // draws nothing, so the outdated text stays hidden
-        .clearAndSetSemantics {}
 
 /** The three kinds of data with their size or status at the end. */
 @Composable

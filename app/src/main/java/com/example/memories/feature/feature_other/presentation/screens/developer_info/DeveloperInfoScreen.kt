@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.memories.LocalTheme
 import com.example.memories.R
 import com.example.memories.core.presentation.UiState
+import com.example.memories.core.presentation.components.ShimmerBox
 import com.example.memories.feature.feature_other.domain.model.GithubUserInfo
 import com.example.memories.feature.feature_other.presentation.screens.components.LightStatusBarIcons
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.DeveloperInfoSkeleton
@@ -53,7 +54,6 @@ import com.example.memories.feature.feature_other.presentation.screens.developer
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.DeveloperProfileCard
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.OfflineProfile
 import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.ProjectCard
-import com.example.memories.feature.feature_other.presentation.screens.developer_info.components.SkeletonBlock
 import com.example.memories.feature.feature_other.presentation.viewmodels.DeveloperScreenViewModel
 import com.example.memories.ui.theme.CardDark
 import com.example.memories.ui.theme.Fraunces
@@ -209,9 +209,12 @@ private fun DeveloperHeader(
                 style = MaterialTheme.typography.titleSmall
             )
         } else {
-            SkeletonBlock(width = 190.dp, height = 36.dp, color = PaperText.copy(alpha = 0.16f))
-            Spacer(modifier = Modifier.height(20.dp))
-            SkeletonBlock(width = 128.dp, height = 16.dp, color = PaperText.copy(alpha = 0.1f))
+            // The band is dark in both themes, so the shimmer needs the dark colors.
+            MemoriesTheme(darkTheme = true) {
+                ShimmerBox(Modifier.size(width = 190.dp, height = 36.dp))
+                Spacer(modifier = Modifier.height(20.dp))
+                ShimmerBox(Modifier.size(width = 128.dp, height = 16.dp))
+            }
         }
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.memories.R
 import com.example.memories.core.domain.model.TagModel
 import com.example.memories.core.presentation.components.ErrorStateCard
-import com.example.memories.core.presentation.components.LoadingIndicator
+import com.example.memories.core.presentation.components.ShimmerChips
 import com.example.memories.feature.feature_feed.presentation.common.SectionState
 import com.example.memories.feature.feature_feed.presentation.common.SectionStateContainer
 import com.example.memories.ui.theme.MemoriesTheme
@@ -41,7 +40,11 @@ fun ExploreByCategorySection(
         SectionStateContainer(
             state = tagsState,
             loadingContent = {
-                LoadingIndicator(text = "Loading Tags", modifier = Modifier.height(64.dp))
+                // 6dp above and below: the real chips take 48dp to stay easy to tap.
+                ShimmerChips(
+                    chipHeight = 36.dp,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                )
             },
             emptyContent = {
                 SectionEmptyRow(

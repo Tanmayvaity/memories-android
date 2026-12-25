@@ -10,11 +10,12 @@ import androidx.paging.LoadState
 @Composable
 fun AppendStateFooter(
     appendState: LoadState,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    loadingContent: @Composable () -> Unit
 ) {
     when (appendState) {
         is LoadState.Loading -> {
-            LoadingIndicator(showText = false)
+            loadingContent()
         }
 
         is LoadState.Error -> {

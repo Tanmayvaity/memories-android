@@ -19,11 +19,13 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.example.memories.core.presentation.components.AppendStateFooter
 import com.example.memories.core.presentation.components.ErrorStateCard
-import com.example.memories.core.presentation.components.LoadingIndicator
+
+private const val LOADING_ITEM_COUNT = 5
 
 @Composable
 fun <T : Any> PagedListContainer(
     items: LazyPagingItems<T>,
+    loadingItem: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(16.dp),
@@ -49,11 +51,13 @@ fun <T : Any> PagedListContainer(
 
     when {
         refresh is LoadState.Loading && items.itemCount == 0 -> {
-            Box(
+            LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+                contentPadding = contentPadding,
+                verticalArrangement = verticalArrangement,
+                userScrollEnabled = false,
             ) {
-                LoadingIndicator(showText = true)
+                items(LOADING_ITEM_COUNT) { loadingItem() }
             }
         }
 
@@ -84,7 +88,8 @@ fun <T : Any> PagedListContainer(
                 item {
                     AppendStateFooter(
                         appendState = items.loadState.append,
-                        onRetry = { items.retry() }
+                        onRetry = { items.retry() },
+                        loadingContent = loadingItem
                     )
                 }
             }

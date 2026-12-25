@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.memories.core.presentation.components.ShimmerChips
 import com.example.memories.feature.feature_other.domain.model.TagCount
 
 /** The most-used tags with their memory counts. Tapping one opens its memories. */
@@ -28,6 +29,7 @@ fun TopTagChips(
     tags: List<TagCount>,
     onTagClick: (TagCount) -> Unit,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier) {
@@ -42,6 +44,10 @@ fun TopTagChips(
                 .padding(horizontal = 2.dp)
                 .semantics { heading() }
         )
+        if (isLoading) {
+            ShimmerChips(chipHeight = 34.dp, modifier = Modifier.padding(vertical = 7.dp))
+            return@Column
+        }
         if (tags.isEmpty()) {
             Text(
                 text = "No tags used yet",

@@ -5,11 +5,14 @@ import com.example.memories.feature.feature_remote_sync.domain.model.AuthResult
 import com.example.memories.feature.feature_remote_sync.domain.model.UsernameResult
 
 interface RemoteSyncRepository {
-    val isUserLoggedIn: Boolean
+    /** False hides every username prompt, for a backend that has no usernames. */
+    val supportsUsernames: Boolean
 
-    fun getCurrentUser(): RemoteUserData?
+    suspend fun isUserLoggedIn(): Boolean
 
-    fun signOut()
+    suspend fun getCurrentUser(): RemoteUserData?
+
+    suspend fun signOut()
 
     suspend fun updateDisplayName(displayName: String)
 

@@ -12,6 +12,7 @@ data class RemoteSyncUseCaseWrapper(
     val getCurrentUserUseCase: GetCurrentUserUseCase,
     val signOutUseCase: SignOutUseCase,
     val updateDisplayNameUseCase: UpdateDisplayNameUseCase,
+    val supportsUsernamesUseCase: SupportsUsernamesUseCase,
     val getProfileUseCase: GetProfileUseCase,
     val checkUsernameAvailableUseCase: CheckUsernameAvailableUseCase,
     val claimUsernameUseCase: ClaimUsernameUseCase,

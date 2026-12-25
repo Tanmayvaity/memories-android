@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalKotlinGradlePluginApi::class)
 
+import com.android.build.api.variant.BuildConfigField
 import com.google.gms.googleservices.GoogleServicesPlugin
 import org.gradle.kotlin.dsl.kotlin
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -16,13 +17,13 @@ plugins {
     alias(libs.plugins.gms.google.services)
 }
 
+val localProperties = Properties().apply {
+    load(FileInputStream(rootProject.file("local.properties")))
+}
+
 android {
     namespace = "com.example.memories"
     compileSdk = 36
-
-    val file = rootProject.file("local.properties")
-    val properties = Properties()
-    properties.load(FileInputStream(file))
 
     flavorDimensions += "backend"
 
@@ -34,7 +35,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String","apiKey",properties.getProperty("API_KEY"))
+        buildConfigField("String","apiKey",localProperties.getProperty("API_KEY"))
 
     }
 
@@ -109,6 +110,20 @@ googleServices{
 
 
 androidComponents{
+    onVariants(selector().withFlavor("backend" to "springboot")) { variant ->
+        val backendUrl = if (variant.buildType == "debug") {
+            // The default is this computer as seen from the emulator. For a phone, set BACKEND_URL to
+            // http://localhost:8080/ in local.properties and run `adb reverse tcp:8080 tcp:8080`.
+            localProperties.getProperty("BACKEND_URL", "http://10.0.2.2:8080/")
+        } else {
+            // TODO: the production URL. Until there is one, release builds can't reach any server.
+            "https://backend.invalid/"
+        }
+        variant.buildConfigFields?.put(
+            "backendUrl",
+            BuildConfigField("String", "\"$backendUrl\"", null)
+        )
+    }
     ksp{
         arg("room.schemaLocation", "$projectDir/schemas")
     }

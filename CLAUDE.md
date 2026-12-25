@@ -49,7 +49,7 @@ com.example.memories
 
 - `app/src/main` compiles into every flavor.
 - `app/src/remote` is **not a flavor**: it is a shared source dir added to `firebase` and `springboot` in the `sourceSets` block of `app/build.gradle.kts`. It holds the domain, presentation and navigation of `feature_remote_sync`, plus `di/RemoteSyncModule.kt`. It must never import Firebase. Its tests live in `app/src/testRemote` and run for both flavors.
-- `app/src/firebase` and `app/src/springboot` hold only `feature_remote_sync/data` (the `RemoteSyncRepository` implementation) and the Hilt module that binds it (`FirebaseModule` / `SpringBootModule`). The `springboot` implementation is a placeholder: every call fails until the backend is wired in.
+- `app/src/firebase` and `app/src/springboot` hold only `feature_remote_sync/data` (the `RemoteSyncRepository` implementation) and the Hilt module that binds it (`FirebaseModule` / `SpringBootModule`). The `springboot` one covers sign up, sign in and sign out only, and only debug builds have a server: `BACKEND_URL` from `local.properties` (default: the emulator's route to port 8080 on this computer). `app/src/springbootDebug` allows plain HTTP to it.
 - `app/src/base` has no remote sync.
 
 `main` references `feature_remote_sync/navigation/RemoteSyncNavGraph.kt` — `createRemoteSyncGraph()` (real graph vs. empty body) and `const val IS_REMOTE_SYNC_ENABLED` (`true` for both remote flavors, `false` in `base`) — so it must exist in `app/src/base` *and* `app/src/remote` with an identical signature. `AppNavHost` always calls the graph; `OtherScreen` and `MemoryItemCard` gate on the constant.

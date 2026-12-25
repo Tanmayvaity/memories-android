@@ -8,9 +8,11 @@ import com.example.memories.feature.feature_remote_sync.domain.model.UsernameAva
 data class RemoteSyncState(
     val authMode: AuthMode = AuthMode.LOGIN,
     val userState: UiState<RemoteUserData>? = null,
+    val isRestoringSession: Boolean = false,
     val localRetention: LocalRetention = LocalRetention.Default,
     val syncOverCellular: Boolean = false,
     val syncHiddenMemories: Boolean = false,
+    val supportsUsernames: Boolean = false,
     val isProfileLoaded: Boolean = false,
     val usernameAvailability: UsernameAvailability = UsernameAvailability.Idle,
     val isSavingUsername: Boolean = false,
@@ -20,4 +22,8 @@ data class RemoteSyncState(
 
     val isAuthLoading: Boolean
         get() = userState is UiState.Loading
+
+    val canSetUsername: Boolean
+        get() = supportsUsernames && isProfileLoaded &&
+                (userState as? UiState.Success)?.data?.username == null
 }

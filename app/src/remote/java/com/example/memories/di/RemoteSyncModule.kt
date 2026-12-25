@@ -15,6 +15,7 @@ import com.example.memories.feature.feature_remote_sync.domain.usecase.IsUserLog
 import com.example.memories.feature.feature_remote_sync.domain.usecase.RemoteSyncUseCaseWrapper
 import com.example.memories.feature.feature_remote_sync.domain.usecase.SignInWithEmailAndPasswordUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.SignOutUseCase
+import com.example.memories.feature.feature_remote_sync.domain.usecase.SupportsUsernamesUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.UpdateDisplayNameUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.CheckUsernameAvailableUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.ClaimUsernameUseCase
@@ -46,6 +47,7 @@ object RemoteSyncModule {
             getCurrentUserUseCase = GetCurrentUserUseCase(remoteSyncRepository),
             signOutUseCase = SignOutUseCase(remoteSyncRepository, appSettingRepository),
             updateDisplayNameUseCase = updateDisplayNameUseCase,
+            supportsUsernamesUseCase = SupportsUsernamesUseCase(remoteSyncRepository),
             getProfileUseCase = GetProfileUseCase(remoteSyncRepository),
             checkUsernameAvailableUseCase = CheckUsernameAvailableUseCase(remoteSyncRepository),
             claimUsernameUseCase = ClaimUsernameUseCase(remoteSyncRepository, updateDisplayNameUseCase),

@@ -6,5 +6,5 @@ import com.example.memories.feature.feature_remote_sync.domain.repository.Remote
 class GetCurrentUserUseCase(
     private val remoteSyncRepository: RemoteSyncRepository,
 ) {
-    operator fun invoke(): RemoteUserData? = remoteSyncRepository.getCurrentUser()
+    suspend operator fun invoke(): RemoteUserData? = remoteSyncRepository.getCurrentUser()
 }

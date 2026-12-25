@@ -32,7 +32,12 @@ class RemoteSyncViewModel @Inject constructor(
     private val appSettingRepository: AppSettingRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(RemoteSyncState())
+    private val _state = MutableStateFlow(
+        RemoteSyncState(
+            isRestoringSession = true,
+            supportsUsernames = remoteSyncUseCases.supportsUsernamesUseCase(),
+        )
+    )
     val state = _state.asStateFlow()
 
     private val _oneTimeUiEvents = Channel<RemoteSyncUiEvent>()
@@ -87,7 +92,8 @@ class RemoteSyncViewModel @Inject constructor(
             val currentUser = remoteSyncUseCases.getCurrentUserUseCase()
             _state.update {
                 it.copy(
-                    userState = currentUser?.let { user -> UiState.Success(user) }
+                    userState = currentUser?.let { user -> UiState.Success(user) },
+                    isRestoringSession = false,
                 )
             }
             // Not prompting here: the sheet is offered after sign-in / sign-up, not on every visit.
@@ -111,7 +117,7 @@ class RemoteSyncViewModel @Inject constructor(
                     val profile = loadProfile(result.user.uid, result.user.displayName)
                     // Only when the read worked: a failed read must not ask a user who has a handle.
                     if (profile is Result.Success && profile.data?.username == null) {
-                        _oneTimeUiEvents.send(RemoteSyncUiEvent.ShowUsernameSheet)
+                        offerUsername()
                     }
                 }
                 else -> {
@@ -138,7 +144,7 @@ class RemoteSyncViewModel @Inject constructor(
                     _state.update {
                         it.copy(userState = UiState.Success(result.user))
                     }
-                    _oneTimeUiEvents.send(RemoteSyncUiEvent.ShowUsernameSheet)
+                    offerUsername()
                 }
                 else -> {
                     Log.w(TAG, "sign up failed: $result", (result as? AuthResult.Unknown)?.cause)
@@ -146,6 +152,12 @@ class RemoteSyncViewModel @Inject constructor(
                     _oneTimeUiEvents.send(RemoteSyncUiEvent.ShowToast(result.toErrorMessage()))
                 }
             }
+        }
+    }
+
+    private suspend fun offerUsername() {
+        if (_state.value.supportsUsernames) {
+            _oneTimeUiEvents.send(RemoteSyncUiEvent.ShowUsernameSheet)
         }
     }
 

@@ -8,12 +8,13 @@ import com.example.memories.feature.feature_remote_sync.domain.repository.Remote
 class FirebaseSyncRepositoryImpl(
     private val firebaseManager: FirebaseManager
 ) : RemoteSyncRepository {
-    override val isUserLoggedIn: Boolean
-        get() = firebaseManager.isUserLoggedIn
+    override val supportsUsernames: Boolean = true
 
-    override fun getCurrentUser(): RemoteUserData? = firebaseManager.getCurrentUser()
+    override suspend fun isUserLoggedIn(): Boolean = firebaseManager.isUserLoggedIn
 
-    override fun signOut() {
+    override suspend fun getCurrentUser(): RemoteUserData? = firebaseManager.getCurrentUser()
+
+    override suspend fun signOut() {
         firebaseManager.signOut()
     }
 

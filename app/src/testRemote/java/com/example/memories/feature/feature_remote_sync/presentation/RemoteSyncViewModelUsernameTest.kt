@@ -14,6 +14,7 @@ import com.example.memories.feature.feature_remote_sync.domain.usecase.GetCurren
 import com.example.memories.feature.feature_remote_sync.domain.usecase.GetProfileUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.RemoteSyncUseCaseWrapper
 import com.example.memories.feature.feature_remote_sync.domain.usecase.SignInWithEmailAndPasswordUseCase
+import com.example.memories.feature.feature_remote_sync.domain.usecase.SupportsUsernamesUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.CreateUserWithEmailAndPasswordUseCase
 import com.example.memories.feature.feature_remote_sync.domain.usecase.UpdateDisplayNameUseCase
 import com.example.memories.util.MainDispatcherRule
@@ -21,6 +22,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -42,6 +44,7 @@ class RemoteSyncViewModelUsernameTest {
     private val getCurrentUser = mockk<GetCurrentUserUseCase>()
     private val signIn = mockk<SignInWithEmailAndPasswordUseCase>()
     private val createUser = mockk<CreateUserWithEmailAndPasswordUseCase>()
+    private val supportsUsernames = mockk<SupportsUsernamesUseCase>()
     private val getProfile = mockk<GetProfileUseCase>()
     private val checkAvailable = mockk<CheckUsernameAvailableUseCase>()
     private val claimUsername = mockk<ClaimUsernameUseCase>()
@@ -54,6 +57,7 @@ class RemoteSyncViewModelUsernameTest {
         getCurrentUserUseCase = getCurrentUser,
         signOutUseCase = mockk(relaxed = true),
         updateDisplayNameUseCase = updateDisplayName,
+        supportsUsernamesUseCase = supportsUsernames,
         getProfileUseCase = getProfile,
         checkUsernameAvailableUseCase = checkAvailable,
         claimUsernameUseCase = claimUsername,
@@ -72,16 +76,17 @@ class RemoteSyncViewModelUsernameTest {
     private val remoteUser = RemoteUserData(UID, "tanmay@example.com", displayName = null)
 
     init {
+        every { supportsUsernames() } returns true
         coEvery { updateDisplayName(any()) } returns Result.Success(Unit)
     }
 
     private fun signedOutViewModel(): RemoteSyncViewModel {
-        every { getCurrentUser() } returns null
+        coEvery { getCurrentUser() } returns null
         return RemoteSyncViewModel(useCases, appSettings)
     }
 
     private fun signedInViewModel(profile: RemoteUserData?, authName: String? = null): RemoteSyncViewModel {
-        every { getCurrentUser() } returns RemoteUserData(UID, "tanmay@example.com", authName)
+        coEvery { getCurrentUser() } returns RemoteUserData(UID, "tanmay@example.com", authName)
         coEvery { getProfile(UID) } returns Result.Success(profile)
         return RemoteSyncViewModel(useCases, appSettings)
     }
@@ -96,6 +101,24 @@ class RemoteSyncViewModelUsernameTest {
         viewModel.onEvent(RemoteSyncEvents.CreateUserEvent("tanmay@example.com", "secret1"))
 
         assertTrue(RemoteSyncUiEvent.ShowUsernameSheet in events)
+    }
+
+    @Test
+    fun usernamesUnsupported_neverOffersThem() = runTest(mainDispatcherRule.dispatcher) {
+        every { supportsUsernames() } returns false
+        coEvery { createUser(any(), any()) } returns AuthResult.Success(remoteUser)
+        coEvery { signIn(any(), any()) } returns AuthResult.Success(remoteUser)
+        coEvery { getProfile(UID) } returns Result.Success(remoteUser)
+        val viewModel = signedOutViewModel()
+        val events = mutableListOf<RemoteSyncUiEvent>()
+        backgroundScope.launch { viewModel.oneTimeUiEvents.collect { events += it } }
+
+        viewModel.onEvent(RemoteSyncEvents.CreateUserEvent("tanmay@example.com", "secret1"))
+        viewModel.onEvent(RemoteSyncEvents.SignInEvent("tanmay@example.com", "secret1"))
+
+        assertTrue(viewModel.state.value.isSignedIn)
+        assertFalse(RemoteSyncUiEvent.ShowUsernameSheet in events)
+        assertFalse(viewModel.state.value.canSetUsername)
     }
 
     @Test
@@ -137,6 +160,20 @@ class RemoteSyncViewModelUsernameTest {
 
         assertFalse(RemoteSyncUiEvent.ShowUsernameSheet in events)
         assertFalse(viewModel.state.value.isProfileLoaded)
+    }
+
+    @Test
+    fun restore_isRestoringUntilTheUserIsKnown() = runTest(mainDispatcherRule.dispatcher) {
+        val savedUser = CompletableDeferred<RemoteUserData?>()
+        coEvery { getCurrentUser() } coAnswers { savedUser.await() }
+        coEvery { getProfile(UID) } returns Result.Success(remoteUser)
+        val viewModel = RemoteSyncViewModel(useCases, appSettings)
+        assertTrue(viewModel.state.value.isRestoringSession)
+
+        savedUser.complete(remoteUser)
+
+        assertFalse(viewModel.state.value.isRestoringSession)
+        assertTrue(viewModel.state.value.isSignedIn)
     }
 
     @Test

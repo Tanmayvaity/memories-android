@@ -220,6 +220,8 @@ fun RemoteSyncScreen(
             }
         }
     ) { innerPadding ->
+        // Until it's known who is signed in, the "Not signed in" card would flash.
+        if (state.isRestoringSession) return@Scaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -237,7 +239,7 @@ fun RemoteSyncScreen(
                 when (userState) {
                     is UiState.Success -> AccountCard(
                         user = userState.data,
-                        canSetUsername = state.isProfileLoaded && userState.data.username == null,
+                        canSetUsername = state.canSetUsername,
                         onUsernameClick = { onShowUsernameSheetChange(true) }
                     )
 

@@ -7,7 +7,6 @@ import com.example.memories.feature.feature_remote_sync.domain.repository.Remote
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -35,7 +34,7 @@ class SignOutUseCaseTest {
     @Test
     fun invoke_whenSignOutFails_returnsErrorAndKeepsCurrentUser() = runTest {
         val failure = IllegalStateException("auth unavailable")
-        every { remoteSyncRepository.signOut() } throws failure
+        coEvery { remoteSyncRepository.signOut() } throws failure
 
         val result = useCase()
 
